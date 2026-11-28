@@ -170,8 +170,11 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
   chk('unconfirmed, temperature does not cap the tier: the gold tie stays at the face', E.scoreColour(gold, low).tier <= 2 && E.scoreColour(gold, med).tier <= 2);
   chk('unconfirmed: the gold tie is marked to check in daylight, with the tier it would drop to', E.scoreColour(gold, med).checkDaylight && E.scoreColour(gold, med).tierConfirmed > E.scoreColour(gold, med).tier);
   chk('confirmed cool: the mark goes, the tier is the one it was marked to drop to', !E.scoreColour(gold, cool).checkDaylight && E.scoreColour(gold, cool).tier === E.scoreColour(gold, med).tierConfirmed);
-  chk('confirmed cool, as read: the lean is the reading\'s own', cool.confidence === 'confirmed' && cool.lean === med.lean && cool.undertone === 'cool');
-  chk('confirmed warm against a cool reading: a moderate warm lean, the reading kept beside it', warm.tempLevel === 'warm' && warm.lean === 0.5 && warm.tempRead === 'cool' && warm.leanRead === med.leanRead);
+  const clear = E.PARAMS.clearLean, deep = pr({ white:'#f2f2f2' }, 'cool'), deepRead = E.analyseProfile({ samples: { white:'#f2f2f2', skin:'#7f4a3e', hair:'#1a1412', eyes:'#2a1c14' }, manual: {}, useWhite:true, hairStyle:'none', season:'winter', undertone:'cool' });
+  chk('confirmed cool on a moderate cool reading: a clear lean (1.23: the test is a difference seen in daylight)', cool.confidence === 'confirmed' && med.lean > -clear && cool.lean === -clear && cool.undertone === 'cool', cool.lean + ' ' + med.lean);
+  chk('confirmed cool on a stronger cool reading: the reading\'s own lean', deepRead.leanRead < -clear && deepRead.lean === deepRead.leanRead && deep.lean === -clear);
+  chk('confirmed warm against a cool reading: a clear warm lean, the reading kept beside it', warm.tempLevel === 'warm' && warm.lean === clear && warm.tempRead === 'cool' && warm.leanRead === med.leanRead);
+  chk('the test\'s own pair comes out as seen: confirmed cool, navy at the face and camel off it; confirmed warm, the reverse', E.scoreColour('#1d2a44', cool).tier <= 2 && E.scoreColour('#c19a6b', cool).tier > 2 && E.scoreColour('#c19a6b', warm).tier <= 2);
   chk('confirmed neutral: lean 0', neu.tempLevel === 'neutral' && neu.lean === 0);
   chk('confirmed warm: the gold tie suits the face', E.scoreColour(gold, warm).tier === 1);
   chk('an unknown test result is ignored', pr({ white:'#f2f2f2' }, 'blue').confidence === 'medium');
@@ -191,6 +194,13 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
   const fr = W(base({ scarf: P('#c19a6b', 'scarf', 'cashmere') }), { glasses: { on: true, frame: 'gold' } });
   const gl = a => E.checkOutfit(fr, a).find(c => c.id === 'glasses');
   chk('gold frames and a warm scarf: noted once confirmed cool, not at low or medium confidence', gl(cool) && gl(cool).score === 0.8 && !gl(low) && !gl(med));
+  // white on fair skin: the white exception holds for the contrast rule too (1.23), so a white shirt stays at the face
+  const fairLch = (L, C, h) => { const r = h * Math.PI / 180; return window.VC.labToHex([L, C * Math.cos(r), C * Math.sin(r)]); };
+  const fair = E.analyseProfile({ samples: { white: null, skin: fairLch(86.5, 14, 57), hair: fairLch(13, 7, 52), eyes: '#7d8f66' }, manual: { skin: true, hair: true, eyes: true }, useWhite: true, hairStyle: 'none', season: 'winter' });
+  const wt = E.scoreColour('#f7f6f2', fair), wc = wt.rules.find(r => r.id === 'contrast');
+  chk('white on fair, high-contrast skin: at the face, its weak separation a note on both rules', wt.tier <= 2 && wc.score >= E.PARAMS.whiteMergeFloor && /still frames the face/.test(wc.text), wt.tier + ' ' + wc.score);
+  const lg = E.scoreColour('#d4d6d9', fair);
+  chk('a light grey as close to the same skin is no white: no exception for it', lg.tier > 2 && !/still frames the face/.test(lg.rules.find(r => r.id === 'contrast').text));
   const conf = se => E.analyseProfile(E.seasonProfile(Object.assign({}, D.demo, { season: se }), se)).confidence;
   chk('an estimated tan keeps the winter reading\'s confidence, so no colour moves between seasons for confidence alone', conf('winter') === 'good' && conf('summer') === 'good' && conf('autumn') === 'good', ['winter', 'summer', 'autumn'].map(conf).join(' '));
   chk('the daylight test settles the undertone in every season', E.analyseProfile(Object.assign(E.seasonProfile(Object.assign({}, D.demo, { undertone: 'warm' }), 'summer'))).confidence === 'confirmed');
@@ -206,7 +216,8 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
   chk('mixed clash: fails, marks the temperature-only piece, no "is a note" sentence', mixed && mixed.score === 0.3 && /temperature only, a note on its own/.test(mixed.text) && !/check it in daylight/.test(mixed.text));
   // temperature that tips a colour already weaker on another rule is not "temperature alone"
   const raph = E.analyseProfile({ samples: { white:null, skin:'#b88f78', hair:'#2a2018', eyes:'#3b2618' }, manual: { skin:true, hair:true, eyes:true }, useWhite:true, hairStyle:'short', season:'winter', undertone:'cool' });
-  const orange = E.scoreColour('#c76b2f', raph);
+  // the lean pinned at a moderate cool, where merging is weaker than temperature for this orange (a clear lean makes temperature the weakest)
+  const orange = E.scoreColour('#c76b2f', Object.assign({}, raph, { lean: -0.5 }));
   chk('a colour weaker on merge than on temperature is not temperature-only', orange.tier > 2 && orange.tempOnly === false);
   const gold = E.scoreColour('#d0bc87', low);
   chk('a gold tie against a cool reading is temperature-only', gold.tier > 2 && gold.tempOnly === true);

@@ -12,6 +12,7 @@
      the section is where How it works explains it. Change a threshold here, and the text with it. */
   const PARAMS = {
     neutralHue: 57, leanSpan: 12,                  // B §3  skin hue read as neutral, and ±12° to fully cool or warm (half the 45–70° range of skin hues)
+    clearLean: 0.8,                                // B §3, §7  a lean this strong is clear: a photo reading with white paper is then good confidence, and the daylight test sets at least this
     tempWeight: { low: 0, medium: 0.5, good: 1, confirmed: 1 },   // B §3, §8  how much the temperature rule counts, by how sure the undertone reading is; it caps a tier only once confirmed
     contrastMedium: 25, contrastHigh: 45,          // B §3  low under 25, medium to 45, high above
     bandLoMin: 8, bandLoFactor: 0.5,               // B §4  lower bound = max(8, 0.5 × contrast)
