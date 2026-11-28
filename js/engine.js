@@ -172,17 +172,20 @@
     // An estimated tan is worked out from the winter skin, so how clear the undertone reads is the
     // winter reading's: the tan moves the hue by a degree or two, and the undertone not at all.
     const clearHue = profile.tanFrom && profile.tanFrom.estimate && profile.tanFrom.hue != null ? profile.tanFrom.hue : h;
-    if (confidence === 'medium' && Math.abs((clearHue - PARAMS.neutralHue) / PARAMS.leanSpan) > 0.8) confidence = 'good';
+    if (confidence === 'medium' && Math.abs((clearHue - PARAMS.neutralHue) / PARAMS.leanSpan) > PARAMS.clearLean) confidence = 'good';
     // The daylight test (navy against camel at the jaw, by a window), recorded on the You tab, settles
     // the undertone: it is seen on the person, not inferred from one hue angle of a photo or a pick by
-    // name. A result that agrees with the reading keeps its strength; one that overrules it gives a
-    // moderate lean that way (the test says which way, not how far), and neutral is neutral.
+    // name. A cool or warm result is a difference seen in daylight, so it is a clear lean: at least
+    // PARAMS.clearLean, the strength at which a photo reading counts as clear (a reading that agrees and
+    // is stronger keeps its own). Neutral is neutral. Until 1.23 an overruling result gave only ±0.5,
+    // too weak for camel, the test's own colour, ever to leave the face of someone who saw it look muddy.
     const undertone = UNDERTONES.indexOf(profile.undertone) >= 0 ? profile.undertone : null;
     let lean = leanRead;
     const confRead = confidence;   // how the skin itself was read, before the daylight test
     if (undertone) {
       confidence = 'confirmed';
-      if (undertone !== tempRead) lean = undertone === 'neutral' ? 0 : undertone === 'cool' ? -0.5 : 0.5;
+      if (undertone === 'neutral') lean = 0;
+      else { const sg = undertone === 'cool' ? -1 : 1; lean = sg * Math.max(sg * leanRead, PARAMS.clearLean); }
     }
     const tempLevel = levelOf(lean);
 
@@ -260,22 +263,28 @@
     const sep = Math.max(dL, dE * 1.2);
     const lo = Math.max(8, p.contrast * 0.5);
     const hi = p.contrast * PARAMS.bandHiFactor + PARAMS.bandHiAdd;
-    const sContrast = sep < lo ? falloff(sep, lo, 999, 20) : falloff(dL, 0, hi, 20);
+    // A white or near-white lighter than the skin is the exception (B), here and in merging below: a white
+    // collar is the classic frame of the face [Flusser p. 123], so too little separation from fair skin is
+    // a note for it, never a failing. Both rules measure the same closeness, so the exception holds for
+    // both (until 1.23 it lifted merging only, and the contrast rule failed white on fair skin anyway).
+    const whiteish = ok[1] < PARAMS.whiteC && lab[0] >= p.lab.skin[0] + PARAMS.whiteAboveL;
+    let sContrast = sep < lo ? falloff(sep, lo, 999, 20) : falloff(dL, 0, hi, 20);
+    if (whiteish && sep < lo) sContrast = Math.max(sContrast, PARAMS.whiteMergeFloor);
     rules.push({
       id: 'contrast', level: 'A/B', score: sContrast,
       text: sContrast >= 0.99
         ? 'Separation from your skin (' + round(sep) + ') and lightness step (' + round(dL) + ') sit inside your face-contrast band (' + round(lo) + '–' + round(hi) + ').'
-        : sep < lo
+        : sep < lo && whiteish
+          ? 'Little separation from your skin (' + round(sep) + ' vs at least ' + round(lo) + '), but a white lighter than the skin still frames the face: best as the light half of a step under a darker layer.'
+          : sep < lo
           ? 'Too little separation from your skin (' + round(sep) + ' vs at least ' + round(lo) + '): little definition at the face.'
           : 'Heavier contrast against your skin (' + round(dL) + ') than your own colouring carries (up to ' + round(hi) + '): the clothes can dominate the face.'
     });
 
     // 2. Merging (A)
     let sMerge = dE < PARAMS.mergeFrom ? 0 : dE < PARAMS.mergeTo ? (dE - PARAMS.mergeFrom) / (PARAMS.mergeTo - PARAMS.mergeFrom) : 1;
-    // A white or near-white lighter than the skin is the exception (B): CIEDE2000 weighs lightness
-    // differences less near white, so white comes out "close" to fair skin, yet a white collar is the
-    // classic frame of the face [Flusser p. 123]. Its weak separation is a note, never a failing.
-    const whiteish = ok[1] < PARAMS.whiteC && lab[0] >= p.lab.skin[0] + PARAMS.whiteAboveL;
+    // The white exception (above): CIEDE2000 weighs lightness differences less near white, so white
+    // comes out "close" to fair skin, yet a white collar is the classic frame of the face.
     if (whiteish) sMerge = Math.max(sMerge, PARAMS.whiteMergeFloor);
     if (sMerge < 1) {
       rules.push({
@@ -296,10 +305,12 @@
     // reading in good light, in full. Either way temperature caps a tier (the weakest rule, below)
     // only once the daylight test has confirmed the undertone: until then it is one rule of four in
     // the score, as How it works (section 8) says.
-    let sTempFull;
-    if (p.tempLevel === 'neutral') sTempFull = 1 - Math.abs(tColour) * 0.25;
-    else sTempFull = 1 - Math.max(0, -tColour * p.lean);
-    sTempFull = clamp(sTempFull, 0, 1);
+    const tempScore = function (lean) {
+      return clamp(p.tempLevel === 'neutral' ? 1 - Math.abs(tColour) * 0.25 : 1 - Math.max(0, -tColour * lean), 0, 1);
+    };
+    const sTempFull = tempScore(p.lean);
+    // confirming a cool or warm reading makes it a clear one (analyseProfile): the lean that would give
+    const sTempConf = p.tempLevel === 'neutral' ? sTempFull : tempScore((p.lean < 0 ? -1 : 1) * Math.max(Math.abs(p.lean), PARAMS.clearLean));
     const tw = p.tempWeight != null ? p.tempWeight : 1;
     const sTemp = 1 - tw * (1 - sTempFull);
     const tGate = p.confidence === 'confirmed';
@@ -407,7 +418,7 @@
     // Until the daylight test is recorded: the tier this colour would have if it confirmed the reading
     // (temperature in full, and able to cap the tier). A colour at the face that would drop is marked
     // on the palette, "against your undertone reading: check it in daylight".
-    const tierConfirmed = tGate ? tier : tierOf(clamp(raw + CW.temp * (sTempFull - sTemp), 0, 1), Math.min(othersMin, sTempFull));
+    const tierConfirmed = tGate ? tier : tierOf(clamp(raw + CW.temp * (sTempConf - sTemp), 0, 1), Math.min(othersMin, sTempConf));
 
     return {
       hex: hex, lab: lab, lch: lch, oklch: ok, neutral: neutral,

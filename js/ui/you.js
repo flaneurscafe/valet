@@ -33,7 +33,7 @@
   function nearestNamed(key, hex) {
     const lab = VC.hexToLab(hex);
     if (key === 'skin') {
-      const lch = VC.labToLch(lab), lean = (lch[2] - 57) / 8;
+      const lch = VC.labToLch(lab), lean = (lch[2] - E.PARAMS.neutralHue) / E.PARAMS.leanSpan;   // the engine's own scale (±12° since 1.23)
       const d = F.skin.depths.slice().sort(function (x, y) { return Math.abs(x.L - lab[0]) - Math.abs(y.L - lab[0]); })[0];
       return { id: d.id, tone: lean < -0.35 ? 'pink' : lean > 0.35 ? 'golden' : 'neutral' };
     }
