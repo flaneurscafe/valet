@@ -197,7 +197,8 @@ button.conf { font: inherit; cursor: pointer; }
 .scale.chroma { background: linear-gradient(90deg, #a9a49b, #c0503a); }
 .scale-ends { display: flex; justify-content: space-between; font: 0.72rem var(--sans); color: var(--muted); }
 .conf { font: 0.75rem var(--sans); padding: 0.05rem 0.45rem; border-radius: 99px; border: 1px solid var(--rule); }
-.conf.low { color: var(--bad); } .conf.medium { color: var(--warn); } .conf.good { color: var(--good); }
+.conf.low { color: var(--bad); } .conf.medium { color: var(--warn); } .conf.good, .conf.confirmed { color: var(--good); }
+.conf.confirmed { border-color: var(--good); }
 .ladder { display: block; width: 100%; height: auto; margin-top: 0.35rem; overflow: visible; }
 .ladder .bar { stroke: var(--rule); }
 .ladder .feat { stroke: var(--sheet); stroke-width: 2; paint-order: stroke; filter: drop-shadow(0 0 1px rgba(0,0,0,0.6)); }
@@ -1416,3 +1417,22 @@ ul.sources { list-style: none; padding-left: 0; }
 .dr-how p { margin: 0.5rem 0 0; }
 /* the next step offered after a garment is added or saved (My garments) */
 .dr-note .cl-next { display: inline-flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.35rem; }
+
+/* Tier moves between seasons (profile card): the first few of each group, the rest on a click; all when printed */
+.gl-chips .cap-more { display: none; }
+.gl-chips.open .cap-more { display: inline-flex; }
+.cap-btn { align-self: center; }
+@media print { .gl-chips .cap-more { display: inline-flex; } .cap-btn { display: none; } }
+
+/* "Check in daylight": a colour at the face that pulls against an undertone reading not yet confirmed (engine.js, checkDaylight) */
+.swatch.day .chip::after, .day-key { content: ''; position: absolute; right: 3px; top: 3px; width: 0.8rem; height: 0.8rem; border-radius: 50%;
+  border: 1.5px solid #fff; background: linear-gradient(90deg, #1d2a44 50%, #c19a6b 50%); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.5); }
+.day-key { position: relative; display: inline-block; right: auto; top: 0.1rem; }
+.print-card .pc-c.day i { position: relative; }
+.print-card .pc-c.day i::after { content: ''; position: absolute; right: 2pt; top: 2pt; width: 7pt; height: 7pt; border-radius: 50%; border: 1pt solid #fff;
+  background: linear-gradient(90deg, #1d2a44 50%, #c19a6b 50%); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.print-card .day-key { width: 8pt; height: 8pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.print-card .pc-moves { break-inside: avoid; margin-bottom: 4pt; }
+.print-card .pc-mv { display: flex; flex-wrap: wrap; gap: 3pt 10pt; }
+.print-card .pc-mv .pc-c { display: inline-flex; }
+.print-card .pc-mv em { color: #666; font-style: normal; font-size: 7.5pt; }

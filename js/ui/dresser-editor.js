@@ -140,9 +140,10 @@
       .filter(function (q) { return q.j.state !== 'out'; }).slice(0, 8);
     // What still works in this place, given the other pieces (suggest.js, fitFor).
     const fit = DR.S().fitMark !== false ? E.fitFor(DR.engineOutfit(), a, k) : null;
+    // near the face, the Palette's "check in daylight" mark (study.js, dayNote) on the colours it carries there
     const sw = function (hex, name, tier, extra) {
-      const j = fit && fit.byHex[hex.toLowerCase()];
-      return '<button type="button" class="swatch t' + tier + (hex.toLowerCase() === x.hex.toLowerCase() ? ' sel' : '') + (j && j.state !== 'ok' ? ' fit-' + j.state : '') + '" data-hex="' + hex + '" title="' + esc(name) + ': tier ' + tier + (j && j.why ? '. ' + esc(j.why) : '') + '">' +
+      const j = fit && fit.byHex[hex.toLowerCase()], day = p.face ? window.VSTUDY.dayNote(E.scoreColour(hex, a), a) : '';
+      return '<button type="button" class="swatch t' + tier + (hex.toLowerCase() === x.hex.toLowerCase() ? ' sel' : '') + (j && j.state !== 'ok' ? ' fit-' + j.state : '') + (day ? ' day' : '') + '" data-hex="' + hex + '" title="' + esc(name) + ': tier ' + tier + esc(day) + (j && j.why ? '. ' + esc(j.why) : '') + '">' +
         '<span class="chip" style="background:' + hex + '">' + DR.tt(tier) + '</span><span class="sname">' + esc(name) + '</span>' + (extra || '') + '</button>';
     };
     const lib = D.colours.map(function (c) { return { hex: c.hex, name: c.name, family: c.family, tier: E.scoreColour(c.hex, a).tier }; })

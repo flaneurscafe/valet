@@ -68,7 +68,7 @@
         const w = corrected(st, 'skin'), s2 = corrected(p, 'skin');
         if (w && s2) {
           p.samples.skin = halfway(w, s2); p.manual.skin = true; delete p.named.skin; p.skinWhite = null;
-          p.tanFrom = { manual: !!(st.manual && st.manual.skin), white: st.samples.white, estimate: true, half: true };
+          p.tanFrom = { manual: !!(st.manual && st.manual.skin), white: st.samples.white, estimate: true, half: true, hue: VC.labToLch(VC.hexToLab(w))[2] };
         }
       }
     } else {
@@ -78,7 +78,7 @@
       p.manual.skin = true;          // already a true colour; nothing to correct
       delete p.named.skin;
       // Temperature confidence follows the winter reading it was derived from.
-      p.tanFrom = { manual: !!(st.manual && st.manual.skin), white: st.samples.white, estimate: su.mode !== 'same', half: season === 'autumn' };
+      p.tanFrom = { manual: !!(st.manual && st.manual.skin), white: st.samples.white, estimate: su.mode !== 'same', half: season === 'autumn', hue: VC.labToLch(VC.hexToLab(w))[2] };
     }
     return p;
   }
@@ -93,6 +93,8 @@
     long: { label: 'long hair', edge: 1, area: 0.85, feature: 'hair' }
   };
   const EYE_AREA = 0.08;
+  /* The results the daylight test can record (profile.undertone); anything else is "not done". */
+  const UNDERTONES = ['cool', 'warm', 'neutral'];
   /* The iris is the smallest feature of the face. At talking distance it spans well under a degree
      of visual angle, so its edge with the skin lies at higher spatial frequencies than the hairline's,
      where the eye's contrast sensitivity falls (Campbell and Robson 1968): the same lightness step
@@ -160,13 +162,29 @@
     // Temperature lean from the skin's hue angle.
     const skinLch = VC.labToLch(lab.skin);
     const h = skinLch[2];
-    const lean = clamp((h - PARAMS.neutralHue) / PARAMS.leanSpan, -1, 1); // -1 cool .. +1 warm
-    const tempLevel = lean < -0.35 ? 'cool' : lean > 0.35 ? 'warm' : 'neutral';
+    const leanRead = clamp((h - PARAMS.neutralHue) / PARAMS.leanSpan, -1, 1); // -1 cool .. +1 warm
+    const levelOf = function (l) { return l < -0.35 ? 'cool' : l > 0.35 ? 'warm' : 'neutral'; };
+    const tempRead = levelOf(leanRead);
     const src = profile.tanFrom || { manual: !!(profile.manual && profile.manual.skin), white: whiteFor(profile, 'skin') };
     const byHand = src.manual;
     const whiteOk = !byHand && !!(profile.useWhite && src.white) && !VC.whiteProblem(src.white);
     let confidence = whiteOk ? 'medium' : 'low';
-    if (confidence === 'medium' && Math.abs(lean) > 0.8 && !(profile.tanFrom && profile.tanFrom.estimate)) confidence = 'good';
+    // An estimated tan is worked out from the winter skin, so how clear the undertone reads is the
+    // winter reading's: the tan moves the hue by a degree or two, and the undertone not at all.
+    const clearHue = profile.tanFrom && profile.tanFrom.estimate && profile.tanFrom.hue != null ? profile.tanFrom.hue : h;
+    if (confidence === 'medium' && Math.abs((clearHue - PARAMS.neutralHue) / PARAMS.leanSpan) > 0.8) confidence = 'good';
+    // The daylight test (navy against camel at the jaw, by a window), recorded on the You tab, settles
+    // the undertone: it is seen on the person, not inferred from one hue angle of a photo or a pick by
+    // name. A result that agrees with the reading keeps its strength; one that overrules it gives a
+    // moderate lean that way (the test says which way, not how far), and neutral is neutral.
+    const undertone = UNDERTONES.indexOf(profile.undertone) >= 0 ? profile.undertone : null;
+    let lean = leanRead;
+    const confRead = confidence;   // how the skin itself was read, before the daylight test
+    if (undertone) {
+      confidence = 'confirmed';
+      if (undertone !== tempRead) lean = undertone === 'neutral' ? 0 : undertone === 'cool' ? -0.5 : 0.5;
+    }
+    const tempLevel = levelOf(lean);
 
     // Chroma: how vivid the person's own colouring is. An unweighted mean on purpose: the eyes
     // are small, but they are where people look.
@@ -187,9 +205,11 @@
       band: [Math.max(PARAMS.bandLoMin, contrast * PARAMS.bandLoFactor), contrast * PARAMS.bandHiFactor + PARAMS.bandHiAdd],
       depth: depth, depthLevel: depthLevel,
       skinHue: h, lean: lean, tempLevel: tempLevel, confidence: confidence,
+      // what the photo or the pick by name reads, before any daylight test; and how much temperature counts (rules.js)
+      leanRead: leanRead, tempRead: tempRead, undertone: undertone, tempWeight: PARAMS.tempWeight[confidence],
       // the skin was read from a photo with a white reference (not typed in or picked by name, not read
       // without white): only then does a clash with it fail an outfit (checkOutfit, the face rule)
-      skinMeasured: confidence !== 'low',
+      skinMeasured: confRead !== 'low',   // the daylight test settles the undertone, not the skin's colour
       chroma: chroma, chromaLevel: chromaLevel,
       hairStyle: style, hairLabel: H.label,
       redness: profile.redness || 'none', underEye: profile.underEye || 'none'
@@ -269,17 +289,31 @@
     // 3. Temperature (B)
     const tColour = neutral ? VC.hueTemperature(lch[2]) * Math.min(1, C / 25) * 0.6
       : VC.hueTemperature(lch[2]) * Math.min(1, C / 25);
-    let sTemp;
-    if (p.tempLevel === 'neutral') sTemp = 1 - Math.abs(tColour) * 0.25;
-    else sTemp = 1 - Math.max(0, -tColour * p.lean);
-    sTemp = clamp(sTemp, 0, 1);
+    // How far the colour pulls against the undertone (sTempFull, as if the reading were confirmed), and
+    // how much of that counts: the reading's confidence sets the weight (PARAMS.tempWeight). One hue
+    // angle from a photo without white, or a skin picked by name, says little about undertone, so
+    // there it counts for nothing until the daylight test settles it; with white, half; a clear
+    // reading in good light, in full. Either way temperature caps a tier (the weakest rule, below)
+    // only once the daylight test has confirmed the undertone: until then it is one rule of four in
+    // the score, as How it works (section 8) says.
+    let sTempFull;
+    if (p.tempLevel === 'neutral') sTempFull = 1 - Math.abs(tColour) * 0.25;
+    else sTempFull = 1 - Math.max(0, -tColour * p.lean);
+    sTempFull = clamp(sTempFull, 0, 1);
+    const tw = p.tempWeight != null ? p.tempWeight : 1;
+    const sTemp = 1 - tw * (1 - sTempFull);
+    const tGate = p.confidence === 'confirmed';
     const tWord = tColour > 0.3 ? 'warm' : tColour < -0.3 ? 'cool' : 'temperature-neutral';
+    const TEMP_SO = {
+      low: ' Your undertone reading is low confidence, so this does not count yet: the daylight test on the You tab settles it.',
+      medium: ' Your undertone reading is medium confidence, so this counts half until the daylight test on the You tab confirms it.',
+      good: ' It lowers the score; it can keep the colour from the face on its own only once the daylight test on the You tab confirms your undertone.'
+    };
     rules.push({
-      id: 'temp', level: 'B', score: sTemp,
-      text: sTemp >= 0.85
+      id: 'temp', level: 'B', score: sTemp, full: sTempFull,
+      text: sTempFull >= 0.85
         ? 'A ' + tWord + ' colour that agrees with your ' + p.tempLevel + ' colouring.'
-        : 'A ' + tWord + ' colour against your ' + p.tempLevel + ' colouring: the temperatures pull against each other at the face.' +
-          (p.confidence === 'low' ? ' Your temperature reading is low confidence, so check this one in daylight.' : '')
+        : 'A ' + tWord + ' colour against your ' + p.tempLevel + ' colouring: the temperatures pull against each other at the face.' + (TEMP_SO[p.confidence] || '')
     });
 
     // 4. Chroma (B)
@@ -345,13 +379,16 @@
     }
 
     const CW = PARAMS.colourWeights;
-    const score = clamp(CW.contrast * sContrast + CW.merge * sMerge + CW.temp * sTemp + CW.chroma * sChroma - simPenalty, 0, 1);
+    const raw = CW.contrast * sContrast + CW.merge * sMerge + CW.temp * sTemp + CW.chroma * sChroma - simPenalty;
+    const score = clamp(raw, 0, 1);
     // Weakest rule: a colour is only as good at the face as its worst failing. Redness counts here
     // too, as it is a fact of the skin the person has told us: a strong red or green beside a
     // marked redness cannot be a face colour however well it does otherwise. (The general
     // simultaneous-contrast notes stay in the score only: they are small pushes, not failings.)
     const sRed = rules.filter(function (r) { return r.id === 'red'; }).reduce(function (m, r) { return Math.min(m, r.score); }, 1);
-    const weakest = Math.min(sContrast, sMerge, sTemp, sChroma, sRed);
+    // Temperature joins the weakest rule only once the undertone is confirmed (above).
+    const othersMin = Math.min(sContrast, sMerge, sChroma, sRed);
+    const weakest = tGate ? Math.min(othersMin, sTemp) : othersMin;
 
     const tierOf = function (sc, wk) {
       if (sc >= PARAMS.tier1Score && wk >= PARAMS.tier1Floor) return 1;
@@ -366,12 +403,16 @@
     // tier 1 or 2, and temperature is also its weakest rule (a colour that is weaker on another rule is not
     // a clash of temperature alone, even if temperature tips it). A low-confidence temperature reading
     // makes such a clash a note (checkOutfit).
-    const othersMin = Math.min(sContrast, sMerge, sChroma, sRed);
-    const tierNoTemp = sTemp >= 1 ? tier : tierOf(clamp(score + CW.temp * (1 - sTemp), 0, 1), othersMin);
+    const tierNoTemp = sTemp >= 1 ? tier : tierOf(clamp(raw + CW.temp * (1 - sTemp), 0, 1), othersMin);
+    // Until the daylight test is recorded: the tier this colour would have if it confirmed the reading
+    // (temperature in full, and able to cap the tier). A colour at the face that would drop is marked
+    // on the palette, "against your undertone reading: check it in daylight".
+    const tierConfirmed = tGate ? tier : tierOf(clamp(raw + CW.temp * (sTempFull - sTemp), 0, 1), Math.min(othersMin, sTempFull));
 
     return {
       hex: hex, lab: lab, lch: lch, oklch: ok, neutral: neutral,
-      temperature: tColour, score: score, tier: tier, tempOnly: tier > 2 && tierNoTemp <= 2 && sTemp <= othersMin, rules: rules
+      temperature: tColour, score: score, tier: tier, tempOnly: tier > 2 && tierNoTemp <= 2 && sTemp <= othersMin,
+      tierConfirmed: tierConfirmed, checkDaylight: tier <= 2 && tierConfirmed > tier, rules: rules
     };
   }
 
@@ -589,6 +630,22 @@
      is seen before the face (A: the step is measured; B: where it becomes too much is the
      convention of section 4). Metal frames are thin lines and clear frames show the skin through
      them, so only acetate is judged. Frame lightness by material is Valet's working value. */
+  /* Any other judgement against the undertone (the metal worn, frames beside a colour) weighs it as
+     the colour rule does (section 7): base is the score it has against a confirmed undertone; the
+     reading's confidence scales how far below 1 it goes (PARAMS.tempWeight: nothing at low, half at
+     medium), and until the daylight test confirms the undertone it is at most a note, never a
+     failure. tempSays(p) is the clause the text adds, saying so, or ''. */
+  function tempWeigh(p, base) {
+    const w = p.tempWeight != null ? p.tempWeight : 1;
+    const capped = p.confidence === 'confirmed' ? base : Math.max(base, 0.5);
+    return Math.round((1 - w * (1 - capped)) * 1000) / 1000;   // 0.45 stays 0.45
+  }
+  function tempSays(p) {
+    return p.confidence === 'confirmed' ? ''
+      : p.confidence === 'medium' ? ' Your undertone reading is medium confidence, so this counts half, and only as a note, until the daylight test on the You tab confirms it.'
+        : ' Until the daylight test on the You tab confirms your undertone, this is a note, not a failure.';
+  }
+
   /* The frame's own temperature: gold warm, silver cool; an acetate frame by its hue, scaled down
      for low chroma as any colour is (section 7), so black and grey frames are neutral. */
   /* The glasses worn with an outfit (o.acc.glasses), or null. */
@@ -664,8 +721,8 @@
     const deliberate = spread(all.filter(function (c) { return c.tier === 2; }).sort(byScore), 6);
     const below = spread(all.filter(function (c) { return c.tier === 3; }).sort(byScore), 5);
     const tests = [];
-    if (p.confidence !== 'good') tests.push({ title: 'Temperature: navy against camel', pair: ['#1d2a44', '#c19a6b'],
-      text: 'Hold both at the jaw by a window. If navy looks clean and camel faintly muddy, the cool reading holds. Your temperature confidence is ' + p.confidence + '.' });
+    if (p.confidence !== 'confirmed') tests.push({ title: 'Undertone: navy against camel', pair: ['#1d2a44', '#c19a6b'], undertone: true,
+      text: 'Hold both at the jaw by a window. If navy looks clean and camel faintly muddy, you are cool; if camel looks warm and alive and navy hard, warm; if neither wins, neutral. Your undertone reads ' + p.tempRead + ' with ' + p.confidence + ' confidence. Record the result on the You tab (Daylight test): temperature then counts in full.' });
     if (p.chromaLevel !== 'clear' || p.chroma > 20) tests.push({ title: 'Clear or soft: cobalt against slate', pair: ['#2a52be', '#5a6f8c'],
       text: 'If cobalt makes the skin clearer and the eyes brighter, you carry clear colour. If it wears you and slate looks calm, lean soft. Your chroma reads ' + p.chromaLevel + ' (C* ' + round(p.chroma) + ').' });
     if (Math.abs(p.contrast - 25) < 6 || Math.abs(p.contrast - 45) < 6) tests.push({ title: 'Contrast: optic white against écru', pair: ['#f7f6f2', '#ece4d2'],
@@ -702,10 +759,10 @@
   window.VENGINE = {
     ORDER: ORDER, part: part,
     // the helpers the files in js/checks/ share with this one
-    kit: { VC: VC, G: G, PARAMS: PARAMS, FACE: FACE, SLOTS: SLOTS, P: P, SCALE_TEXT: SCALE_TEXT, round: round, look: look, seenColours: seenColours, bestAtFace: bestAtFace, skinReasons: skinReasons, stepOver: stepOver, scoreCached: scoreCached, okc: okc, wardrobeNeutral: wardrobeNeutral, hueDist: hueDist, samePattern: samePattern, suitWorn: suitWorn, colourName: colourName, framesOf: framesOf, frameWeight: frameWeight, frameTemp: frameTemp, watchRange: watchRange, isNeutral: isNeutral },
+    kit: { VC: VC, G: G, PARAMS: PARAMS, FACE: FACE, SLOTS: SLOTS, P: P, SCALE_TEXT: SCALE_TEXT, round: round, look: look, seenColours: seenColours, bestAtFace: bestAtFace, skinReasons: skinReasons, stepOver: stepOver, scoreCached: scoreCached, okc: okc, wardrobeNeutral: wardrobeNeutral, hueDist: hueDist, samePattern: samePattern, suitWorn: suitWorn, colourName: colourName, framesOf: framesOf, frameWeight: frameWeight, frameTemp: frameTemp, watchRange: watchRange, isNeutral: isNeutral, tempWeigh: tempWeigh, tempSays: tempSays },
     analyseProfile: analyseProfile, bodyRatios: bodyRatios, scoreColour: scoreColour,
-    RULES: RULES, PARAMS: PARAMS, stepOver: stepOver, seenColours: seenColours, bestAtFace: bestAtFace, ruleOf: ruleOf, kindOf: kindOf, wardrobeNeutral: wardrobeNeutral, checkOutfit: checkOutfit, verdict: verdict, penalty: penalty, SECTIONS: SECTIONS, sectionOf: sectionOf, watchRange: watchRange, summary: summary, look: look, SLOTS: SLOTS, FACE: FACE, TIER_TEXT: TIER_TEXT, corrected: corrected, HAIR: HAIR,
+    RULES: RULES, PARAMS: PARAMS, stepOver: stepOver, seenColours: seenColours, bestAtFace: bestAtFace, ruleOf: ruleOf, kindOf: kindOf, wardrobeNeutral: wardrobeNeutral, checkOutfit: checkOutfit, verdict: verdict, penalty: penalty, SECTIONS: SECTIONS, sectionOf: sectionOf, watchRange: watchRange, summary: summary, look: look, SLOTS: SLOTS, FACE: FACE, TIER_TEXT: TIER_TEXT, corrected: corrected, HAIR: HAIR, UNDERTONES: UNDERTONES,
     okc: okc, hueDist: hueDist, scoreCached: scoreCached, round: round, G: G,
-    echoes: echoes, hairShown: hairShown, frameWeight: frameWeight, frameTemp: frameTemp, framesOf: framesOf, skinClashes: skinClashes, skinReasons: skinReasons, seasonProfile: seasonProfile, TAN: TAN, SEASONS4: SEASONS4, SKIN_OF: SKIN_OF
+    echoes: echoes, tempWeigh: tempWeigh, tempSays: tempSays, hairShown: hairShown, frameWeight: frameWeight, frameTemp: frameTemp, framesOf: framesOf, skinClashes: skinClashes, skinReasons: skinReasons, seasonProfile: seasonProfile, TAN: TAN, SEASONS4: SEASONS4, SKIN_OF: SKIN_OF
   };
 })();

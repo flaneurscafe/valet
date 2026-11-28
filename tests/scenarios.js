@@ -142,29 +142,70 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
     const o2 = base({shirt:P(sh,'shirt','poplin'), jacket:P(grey(shirtL - lo * 0.5),'jacket','hopsack')});
     chk('a step at 90% of the bound: a note', o1, aW, cs => cs.some(c => c.id === 'step' && c.score === 0.65));
     chk('a step at half the bound: a failure', o2, aW, cs => cs.some(c => c.id === 'step' && c.score === 0.35)); }
-  // temperature: with a low-confidence reading, a clash of temperature alone is a note
-  { const skin = { white:null, skin:'#814c35', hair:'#1a1412', eyes:'#2a1c14' };
-    const low = E.analyseProfile({ samples: skin, manual: { skin:true, hair:true, eyes:true }, useWhite:true, hairStyle:'none', season:'winter' });
-    const good = E.analyseProfile({ samples: Object.assign({}, skin, { white:'#f2f2f2' }), manual: {}, useWhite:true, hairStyle:'none', season:'winter' });
+  // temperature: a clash of temperature alone keeps a colour from the face only once the daylight test has
+  // confirmed the undertone (1.23), and even then it is a note
+  { const skin = { white:null, skin:'#7f4a3e', hair:'#1a1412', eyes:'#2a1c14' };
+    const low = E.analyseProfile({ samples: skin, manual: { skin:true, hair:true, eyes:true }, useWhite:true, hairStyle:'none', season:'winter', undertone:'cool' });
+    const good = E.analyseProfile({ samples: Object.assign({}, skin, { white:'#f2f2f2' }), manual: {}, useWhite:true, hairStyle:'none', season:'winter', undertone:'cool' });
     const gold = base({shirt:P(col('White'),'shirt','poplin'), tie:P('#d0bc87','tie','repsilk')});
-    chk('the reading is cool in both, low and trustworthy confidence', gold, low, () => low.tempLevel === 'cool' && good.tempLevel === 'cool' && low.confidence === 'low' && good.confidence !== 'low');
+    chk('the reading is cool in both, confirmed by the daylight test; the skin typed in is still not measured', gold, low, () => low.tempLevel === 'cool' && good.tempLevel === 'cool' && low.confidence === 'confirmed' && good.confidence === 'confirmed' && low.skinMeasured === false && good.skinMeasured === true);
     chk('gold tie, skin typed in: a note that says the skin was entered by hand (1.16)', gold, low, cs => cs.some(c => c.id === 'face' && c.score === 0.6 && /entered by hand/.test(c.text)));
-    chk('gold tie, cool skin, trustworthy reading: also a note since 1.15 (temperature alone never fails)', gold, good, cs => cs.some(c => c.id === 'face' && c.score === 0.6 && !/low confidence/.test(c.text)));
+    chk('gold tie, cool skin, measured and confirmed: also a note since 1.15 (temperature alone never fails)', gold, good, cs => cs.some(c => c.id === 'face' && c.score === 0.6 && !/low confidence/.test(c.text)));
     const flat = base({shirt:P('#7a5a48','shirt','poplin'), tie:P('#d0bc87','tie','repsilk')});   // a shirt that merges with the skin, besides the tie
     chk('temperature plus another clash, measured skin: still a failure', flat, good, cs => cs.some(c => c.id === 'face' && c.score === 0.3));
     chk('the same with the skin typed in: a note (1.16)', flat, low, cs => cs.some(c => c.id === 'face' && c.score === 0.6 && /entered by hand/.test(c.text))); }
 }
 
+// ---- 1.23: the undertone reading weighed by its confidence; the daylight test settles it ----
+{
+  const chk = (name, ok, why) => { count++; if (!ok) { fails++; console.log('✗', name, why ? '\n   ' + why : ''); } else if (process.env.VERBOSE) console.log('✓', name); };
+  const skin = { white:null, skin:'#814c35', hair:'#1a1412', eyes:'#2a1c14' };
+  const pr = (extra, u) => E.analyseProfile(Object.assign({ samples: Object.assign({}, skin, extra.white ? { white: extra.white } : {}), manual: extra.white ? {} : { skin:true, hair:true, eyes:true }, useWhite:true, hairStyle:'none', season:'winter' }, u ? { undertone: u } : {}));
+  const low = pr({}), med = pr({ white:'#f2f2f2' }), cool = pr({ white:'#f2f2f2' }, 'cool'), warm = pr({ white:'#f2f2f2' }, 'warm'), neu = pr({ white:'#f2f2f2' }, 'neutral');
+  const temp = (h, a) => E.scoreColour(h, a).rules.find(r => r.id === 'temp');
+  const gold = '#d0bc87';
+  chk('a skin typed in reads cool with low confidence; with white paper, medium', low.confidence === 'low' && med.confidence === 'medium' && low.tempLevel === 'cool' && med.tempLevel === 'cool', low.confidence + ' ' + med.confidence);
+  chk('low confidence: temperature counts for nothing (the rule scores 1, and says why)', temp(gold, low).score === 1 && temp(gold, low).full < 0.85 && /does not count yet/.test(temp(gold, low).text));
+  chk('medium confidence: temperature counts half', Math.abs((1 - temp(gold, med).score) - 0.5 * (1 - temp(gold, med).full)) < 1e-9 && /counts half/.test(temp(gold, med).text));
+  chk('unconfirmed, temperature does not cap the tier: the gold tie stays at the face', E.scoreColour(gold, low).tier <= 2 && E.scoreColour(gold, med).tier <= 2);
+  chk('unconfirmed: the gold tie is marked to check in daylight, with the tier it would drop to', E.scoreColour(gold, med).checkDaylight && E.scoreColour(gold, med).tierConfirmed > E.scoreColour(gold, med).tier);
+  chk('confirmed cool: the mark goes, the tier is the one it was marked to drop to', !E.scoreColour(gold, cool).checkDaylight && E.scoreColour(gold, cool).tier === E.scoreColour(gold, med).tierConfirmed);
+  chk('confirmed cool, as read: the lean is the reading\'s own', cool.confidence === 'confirmed' && cool.lean === med.lean && cool.undertone === 'cool');
+  chk('confirmed warm against a cool reading: a moderate warm lean, the reading kept beside it', warm.tempLevel === 'warm' && warm.lean === 0.5 && warm.tempRead === 'cool' && warm.leanRead === med.leanRead);
+  chk('confirmed neutral: lean 0', neu.tempLevel === 'neutral' && neu.lean === 0);
+  chk('confirmed warm: the gold tie suits the face', E.scoreColour(gold, warm).tier === 1);
+  chk('an unknown test result is ignored', pr({ white:'#f2f2f2' }, 'blue').confidence === 'medium');
+  chk('no colour is marked once confirmed', D.colours.every(c => !E.scoreColour(c.hex, cool).checkDaylight));
+  chk('a mark is only ever at the face, and only for a drop', D.colours.every(c => { const s = E.scoreColour(c.hex, med); return !s.checkDaylight || (s.tier <= 2 && s.tierConfirmed > s.tier); }));
+  chk('confirming never lifts a colour: the tier marked is the floor', D.colours.every(c => E.scoreColour(c.hex, cool).tier >= E.scoreColour(c.hex, med).tier));
+  const sm = a => E.summary(a).tests.some(t => t.undertone);
+  chk('the summary asks for the daylight test until it is recorded', sm(low) && sm(med) && !sm(cool) && !sm(neu));
+  // the metal and the frames are judged against the undertone too, so they are weighed the same way
+  const gw = W(base({}), { watch: { on: true, metal: 'gold', size: 38, strap: 'bracelet' } });
+  const metal = a => E.checkOutfit(gw, a).find(c => c.id === 'metal');
+  chk('gold watch, low confidence: not held against a cool reading, and the check says why', metal(low).score === 1 && /not held against you/.test(metal(low).text));
+  chk('gold watch, medium confidence: a note at half weight, never a failure', metal(med).score === 0.75 && /counts half/.test(metal(med).text));
+  chk('gold watch, good confidence unconfirmed: a note, not a failure', metal(pr({ white:'#f2f2f2' })).score >= 0.5);
+  chk('gold watch, confirmed cool: a failure, as before 1.23, with no confidence clause', metal(cool).score === 0.45 && !/daylight test/.test(metal(cool).text), JSON.stringify(metal(cool)));
+  chk('gold watch, confirmed warm: one metal, nothing against it', metal(warm).score === 1 && !/not held/.test(metal(warm).text));
+  const fr = W(base({ scarf: P('#c19a6b', 'scarf', 'cashmere') }), { glasses: { on: true, frame: 'gold' } });
+  const gl = a => E.checkOutfit(fr, a).find(c => c.id === 'glasses');
+  chk('gold frames and a warm scarf: noted once confirmed cool, not at low or medium confidence', gl(cool) && gl(cool).score === 0.8 && !gl(low) && !gl(med));
+  const conf = se => E.analyseProfile(E.seasonProfile(Object.assign({}, D.demo, { season: se }), se)).confidence;
+  chk('an estimated tan keeps the winter reading\'s confidence, so no colour moves between seasons for confidence alone', conf('winter') === 'good' && conf('summer') === 'good' && conf('autumn') === 'good', ['winter', 'summer', 'autumn'].map(conf).join(' '));
+  chk('the daylight test settles the undertone in every season', E.analyseProfile(Object.assign(E.seasonProfile(Object.assign({}, D.demo, { undertone: 'warm' }), 'summer'))).confidence === 'confirmed');
+}
+
 // ---- 1.14.1: the review of 1.14 ----
 {
   const chk = (name, ok) => { count++; if (!ok) { fails++; console.log('✗', name); } else if (process.env.VERBOSE) console.log('✓', name); };
-  const skin = { white:null, skin:'#814c35', hair:'#1a1412', eyes:'#2a1c14' };
-  const low = E.analyseProfile({ samples: Object.assign({}, skin, { white: '#f2f2f2' }), manual: {}, useWhite: true, hairStyle: 'none', season: 'winter' });   // measured since 1.16: a typed skin makes every clash a note
+  const skin = { white:null, skin:'#7f4a3e', hair:'#1a1412', eyes:'#2a1c14' };
+  const low = E.analyseProfile({ samples: Object.assign({}, skin, { white: '#f2f2f2' }), manual: {}, useWhite: true, hairStyle: 'none', season: 'winter', undertone: 'cool' });   // measured since 1.16: a typed skin makes every clash a note; confirmed since 1.23, so temperature can cap a tier
   // a failing face check with one temperature-only piece: that piece is marked, the "is a note" sentence is not added
   const mixed = E.checkOutfit(base({shirt:P('#7a5a48','shirt','poplin'), tie:P('#d0bc87','tie','repsilk')}), low).find(c => c.id === 'face');
   chk('mixed clash: fails, marks the temperature-only piece, no "is a note" sentence', mixed && mixed.score === 0.3 && /temperature only, a note on its own/.test(mixed.text) && !/check it in daylight/.test(mixed.text));
   // temperature that tips a colour already weaker on another rule is not "temperature alone"
-  const raph = E.analyseProfile({ samples: { white:null, skin:'#b88f78', hair:'#2a2018', eyes:'#3b2618' }, manual: { skin:true, hair:true, eyes:true }, useWhite:true, hairStyle:'short', season:'winter' });
+  const raph = E.analyseProfile({ samples: { white:null, skin:'#b88f78', hair:'#2a2018', eyes:'#3b2618' }, manual: { skin:true, hair:true, eyes:true }, useWhite:true, hairStyle:'short', season:'winter', undertone:'cool' });
   const orange = E.scoreColour('#c76b2f', raph);
   chk('a colour weaker on merge than on temperature is not temperature-only', orange.tier > 2 && orange.tempOnly === false);
   const gold = E.scoreColour('#d0bc87', low);
@@ -217,7 +258,7 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
   chk('tie against shirt: a sparse foulard on the same cream ground still merges with the shirt', notes(E.checkOutfit(creamAvg, aW), 'tie').length === 1);
 
   // temperature alone never fails
-  const kyle = E.analyseProfile({ samples: { white: '#f2f2f2', skin: '#814c35', hair: '#1a1412', eyes: '#2a1c14' }, manual: {}, useWhite: true, hairStyle: 'short', season: 'winter' });
+  const kyle = E.analyseProfile({ samples: { white: '#f2f2f2', skin: '#7f4a3e', hair: '#1a1412', eyes: '#2a1c14' }, manual: {}, useWhite: true, hairStyle: 'short', season: 'winter', undertone: 'cool' });
   const goldTie = base({ shirt: P('#f7f6f2', 'shirt', 'poplin'), tie: P('#d0bc87', 'tie', 'repsilk') });
   const fg = E.checkOutfit(goldTie, kyle).find(c => c.id === 'face');
   chk('temperature alone: a note with a measured skin too', fg && fg.score === 0.6 && /temperature alone is a note/.test(fg.text), fg && fg.text);
@@ -366,7 +407,7 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
   const st = o => E.checkOutfit(o, aW).find(c => c.id === 'step');
   count++; if (!(st(flat).score < 0.5 && st(white).score >= 0.85 && /\(#f7f6f2 collar\)/.test(st(white).text))) { fails++; console.log('✗ a white collar sets the step at the neck', st(flat), st(white)); }
   // the skin is checked against the collar as well as the body: a collar in a clashing colour is named
-  const bad = base({ shirt: P('#f7f6f2', 'shirt', 'poplin', { collarHex: '#c8a24a' }) });
+  const bad = base({ shirt: P('#f7f6f2', 'shirt', 'poplin', { collarHex: '#e0218a' }) });   // a vivid magenta: too strong at the face (a gold one was a clash of temperature alone, which since 1.23 needs the daylight test)
   const f = E.checkOutfit(bad, aW).find(c => c.id === 'face');
   count++; if (!(f && f.score < 0.85 && /collar/.test(f.text))) { fails++; console.log('✗ a clashing collar colour is named at the face', f); }
   count++; if (!E.skinClashes(bad, aW).some(x => x.piece === 'shirt collar')) { fails++; console.log('✗ skinClashes lists the collar'); }

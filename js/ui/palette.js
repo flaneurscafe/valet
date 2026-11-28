@@ -1,12 +1,14 @@
 /* SPDX-FileCopyrightText: 2026 Budgie Perruche <https://flaneurs.cafe/contact/>
    SPDX-License-Identifier: GPL-3.0-or-later */
 /* Valet — The Palette tab: tiers and the colour map, the study, build around one colour, saved combinations, what goes together.
-   Part of the interface; the parts share window.VAPP (see core.js). */
+   Its decisions (the study as an outfit, a combination's verdict, what goes together) are in
+   js/study.js, tested by tests/palette.js. Part of the interface; the parts share window.VAPP (see core.js). */
 // @ts-check
 (function () {
   'use strict';
   const V = window.VAPP;
   const { $, $$, D, E, VC, coreRows, esc, save, showTab } = V;
+  const ST = window.VSTUDY;
   Object.assign(V, { fillSelects, nameOf, renderColour, study, tt, warmPairs });
 
   /* ---------- Palette tab ---------- */
@@ -18,12 +20,8 @@
      stands for a position the rules know: near the face is the layer next to the neck, the accent
      is worn as a scarf (a small piece near the face, without the tie-against-shirt rules), below the
      belt is trousers. ---- */
-  const PLACES = [
-    { key: 'face', slot: 'shirt', kind: 'shirt', label: 'Near the face', hint: 'a shirt, knit or jacket', face: true },
-    { key: 'accent', slot: 'scarf', kind: 'scarf', label: 'Accent', hint: 'a tie, scarf or pocket square', face: true },
-    { key: 'below', slot: 'trousers', kind: 'trousers', label: 'Below the belt', hint: 'trousers', face: false }
-  ];
-  const placeBy = {}; PLACES.forEach(function (p) { placeBy[p.key] = p; });
+  const PLACES = ST.PLACES;   // the study's places and its decisions: js/study.js
+  const placeBy = ST.placeBy;
   function study() {
     if (!V.state.study) V.state.study = { face: '#c3d7ee', accent: null, below: '#8e9196', active: 'face' };
     if (!placeBy[V.state.study.active]) V.state.study.active = 'face';
@@ -33,15 +31,7 @@
   /* The study as an outfit for the rules. over: { place, hex } shows one colour in a place without
      keeping it; withActive gives the selected place a piece even when it is empty, so the palette can
      be marked for it. */
-  function studyOutfit(over, withActive, src) {
-    const st = src || study(), o = { study: true };   // the study checks colours only: no cloth, formality or season
-    PLACES.forEach(function (p) {
-      const hex = over && over.place === p.key ? over.hex : st[p.key];
-      if (hex) o[p.slot] = { hex: hex, name: nameOf(hex), kind: p.kind, pat: { type: 'solid' } };
-      else if (withActive && p.key === st.active) o[p.slot] = { hex: '#808080', name: 'empty', kind: p.kind, pat: { type: 'solid' } };
-    });
-    return o;
-  }
+  function studyOutfit(over, withActive, src) { return ST.studyOutfit(src || study(), over, withActive, nameOf); }
   const filled = function () { return PLACES.filter(function (p) { return study()[p.key]; }); };
 
   function nameOf(hex) {
@@ -59,37 +49,20 @@
      rows of the card), so the split still says something on a deep skin, where nearly everything scores high.
      Tier 2: the wardrobe neutrals apart, since they sit here for being a little weak at the face, not
      for being loud, and the Dresser never counts them as the outfit's one colour. */
-  const T1_STRONG = 0.9, T1_MAX = 21;
-  function tierGroups(t, items) {
-    if (t === 1) {   // items arrive sorted best first
-      const strong = items.filter(function (s, i) { return s.score >= T1_STRONG && i < T1_MAX; });
-      return [['Strongest for you', strong], ['Also safe', items.slice(strong.length)]];
-    }
-    if (t === 2) return [['Neutrals: fine at the face beside a darker or stronger layer; never counted as the outfit\'s one colour', items.filter(function (s) { return E.wardrobeNeutral(s.hex); })],
-      ['Colours: one per outfit, as its deliberate colour', items.filter(function (s) { return !E.wardrobeNeutral(s.hex); })]];
-    return [[null, items]];
-  }
-  /* While the undertone reading is low confidence, the colours whose tier would change if the
-     navy-against-camel test reads clearly cool, or clearly warm. */
-  function tempDepends(a) {
-    if (!a || a.confidence !== 'low') return null;
-    const cool = Object.assign({}, a, { tempLevel: 'cool', lean: -0.5, _sc: {} }), warm = Object.assign({}, a, { tempLevel: 'warm', lean: 0.5, _sc: {} });
-    const out = { cool: [], warm: [] };
-    D.colours.forEach(function (c) {
-      const t = E.scoreColour(c.hex, a).tier, tc = E.scoreColour(c.hex, cool).tier, tw = E.scoreColour(c.hex, warm).tier;
-      if (tc !== t) out.cool.push(c.name + ' T' + t + ' becomes T' + tc);
-      if (tw !== t) out.warm.push(c.name + ' T' + t + ' becomes T' + tw);
-    });
-    return out.cool.length || out.warm.length ? out : null;
-  }
-  function tempDependsText(dep, a) {
-    return 'Your undertone reads ' + (a || V.analysis).tempLevel + ' with low confidence, so some tiers depend on the daylight test (navy against camel). ' +
-      (dep.cool.length ? 'If it reads cool: ' + dep.cool.join('; ') + '. ' : '') + (dep.warm.length ? 'If it reads warm: ' + dep.warm.join('; ') + '.' : '');
+  const tierGroups = ST.tierGroups;
+  /* Until the daylight test is recorded, a colour at the face that pulls against the undertone reading
+     carries a mark: it would drop a tier if the test confirms the reading (engine.js, checkDaylight).
+     One line under the tiers says what the mark means. */
+  const dayTitle = ST.dayNote;
+  function dayLegend(n, a) {
+    return n + ' colour' + (n > 1 ? 's' : '') + ' near the face ' + (n > 1 ? 'carry' : 'carries') + ' this mark: ' + (n > 1 ? 'they pull' : 'it pulls') + ' against your ' + a.tempLevel + ' undertone reading (' + a.confidence +
+      ' confidence) and would drop a tier if the daylight test confirms it. Hold navy and camel at the jaw by a window, and record which wins on the You tab (Daylight test).';
   }
   function swatchHtml(s, sel) {
-    return '<button class="swatch t' + s.tier + (s.hex.toLowerCase() === sel ? ' sel' : '') + '" data-hex="' + s.hex + '" title="' + esc(s.name) + ': tier ' + s.tier + ', score ' + s.score.toFixed(2) + '">' +
+    const day = dayTitle(s, V.analysis);
+    return '<button class="swatch t' + s.tier + (s.hex.toLowerCase() === sel ? ' sel' : '') + (day ? ' day' : '') + '" data-hex="' + s.hex + '" title="' + esc(s.name) + ': tier ' + s.tier + ', score ' + s.score.toFixed(2) + esc(day) + '">' +
       '<span class="chip" style="background:' + s.hex + '">' + tt(s.tier) + '</span>' +
-      '<span class="sname">' + esc(s.name) + '</span><span class="sr-only">, tier ' + s.tier + '</span></button>';
+      '<span class="sname">' + esc(s.name) + '</span><span class="sr-only">, tier ' + s.tier + esc(day) + '</span></button>';
   }
   const selHex = function () { return (study()[study().active] || '').toLowerCase(); };
   function renderPalette() {
@@ -107,8 +80,8 @@
       html += [1, 2, 3, 4].map(function (t) {
         return block(tt(t) + ' ' + TIER_HEAD[t], E.TIER_TEXT[t].note, scored.filter(function (s) { return s.tier === t; }).sort(function (a, b) { return b.score - a.score; }), t);
       }).join('');
-      const dep = tempDepends(V.analysis);
-      if (dep) html += '<p class="small muted tier-dep">' + esc(tempDependsText(dep)) + '</p>';
+      const nDay = scored.filter(function (s) { return s.checkDaylight; }).length;
+      if (nDay) html += '<p class="small muted tier-dep"><span class="day-key" aria-hidden="true"></span> ' + esc(dayLegend(nDay, V.analysis)) + '</p>';
     } else {
       html += FAMILIES.map(function (f) {
         return block(f[1], '', scored.filter(function (s) { return s.family === f[0]; }).sort(function (a, b) { return b.lab[0] - a.lab[0]; }));
@@ -147,7 +120,7 @@
   function listWords(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
   function markFit() {
     const pl = activePlace(), on = V.state.fitMark !== false && !!V.analysis;
-    fit = on ? E.fitFor(studyOutfit(null, true), V.analysis, pl.slot) : null;
+    fit = on ? ST.fitMarks(study(), V.analysis, nameOf) : null;
     $$('#palette .swatch').forEach(function (b) {
       const j = fit && fit.byHex[b.dataset.hex.toLowerCase()];
       b.classList.toggle('fit-out', !!j && j.state === 'out'); b.classList.toggle('fit-care', !!j && j.state === 'care');
@@ -377,12 +350,18 @@
     // the step between layers at the face, as the Dresser measures it (engine.js, checkOutfit)
     const lo = Math.round(a.band[0]), hi = Math.round(a.band[1]);
     // the same bands as the engine's metal check (cool under -0.35, warm over 0.35)
-    const metal = a.tempLevel === 'cool' ? 'Silver, steel, white gold or gunmetal; your colouring is cool, so gold is a stray warm note.'
-      : a.tempLevel === 'warm' ? 'Yellow gold or rose gold agree with your warm colouring; silver is the cooler alternative.'
-        : 'Either suits a neutral undertone' + (a.confidence === 'low' ? '; while that reading is low confidence, silver is the safer choice' : '') + '.';
+    // weighed like the Dresser's metal check (engine.js, tempWeigh): settled only once the daylight test confirms the undertone
+    const unsure = a.confidence === 'confirmed' ? '' : a.confidence === 'low'
+      ? ' Your undertone reading is low confidence, so the Dresser does not hold either metal against you yet; the daylight test (navy against camel) decides.'
+      : ' Your undertone reading is ' + a.confidence + ' confidence, so the Dresser notes the other metal but never fails it until the daylight test confirms the reading.';
+    const metal = (a.tempLevel === 'cool' ? 'Silver, steel, white gold or gunmetal suit a cool undertone; gold is a stray warm note.'
+      : a.tempLevel === 'warm' ? 'Yellow gold or rose gold suit a warm undertone; silver is the cooler alternative.'
+        : 'Either suits a neutral undertone.') + (a.tempLevel === 'neutral' ? '' : unsure);
     const sm = E.summary(a);
-    const moves = D.colours.map(function (c) { return { name: c.name, hex: c.hex, a: E.scoreColour(c.hex, a).tier, b: other ? E.scoreColour(c.hex, other).tier : null }; })
-      .filter(function (x) { return x.b && x.a !== x.b && Math.min(x.a, x.b) <= 2; });
+    // what the other end of the year changes at the face, grouped and in full (the profile card shows the same, shortened)
+    const moves = other ? ST.tierMoves(a, other, D.colours, { a: season, b: otherName }) : [];
+    const nDay = scored.filter(function (s) { return s.checkDaylight; }).length;
+    const dchip = function (s) { return s.checkDaylight ? chip(s.hex, s.name).replace('class="pc-c"', 'class="pc-c day"') : chip(s.hex, s.name); };
     let h = '<h1>Palette card' + (V.state.name ? ': ' + esc(V.state.name) : '') + '</h1>' +
       '<p class="pc-sub">Valet, ' + new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) + '. For your ' + season + ' colouring (' + (skinNow === 'summer' ? 'with a tan' : skinNow === 'autumn' ? 'half the summer tan' : 'untanned') + '). Printed colours are approximate: go by the names, and check cloth in daylight.</p>' +
       '<h2>Your colouring</h2><div class="pc-feats">' +
@@ -395,10 +374,13 @@
         const list = scored.filter(function (s) { return s.tier === t; }).sort(function (x, y) { return y.score - x.score; });
         const groups = tierGroups(t, list).filter(function (g) { return g[1].length; });
         return '<div class="pc-tier"><h3>T' + t + ' ' + TIER_HEAD[t] + ': ' + E.TIER_TEXT[t].note + '</h3>' +
-          (list.length ? groups.map(function (g) { return (g[0] && groups.length > 1 ? '<p class="pc-sub2">' + esc(g[0]) + '</p>' : '') + '<div class="pc-sw">' + g[1].map(function (s) { return chip(s.hex, s.name); }).join('') + '</div>'; }).join('') : '<p>None in the library.</p>') + '</div>';
+          (list.length ? groups.map(function (g) { return (g[0] && groups.length > 1 ? '<p class="pc-sub2">' + esc(g[0]) + '</p>' : '') + '<div class="pc-sw">' + g[1].map(dchip).join('') + '</div>'; }).join('') : '<p>None in the library.</p>') + '</div>';
       }).join('') +
-      (tempDepends(a) ? '<p>' + esc(tempDependsText(tempDepends(a), a)) + '</p>' : '') +
-      (moves.length ? '<h3>In ' + otherName + '</h3><p>' + moves.map(function (x) { return esc(x.name) + ' T' + x.a + ' becomes T' + x.b; }).join('; ') + '.</p>' : '') +
+      (nDay ? '<p class="pc-note"><span class="day-key"></span> ' + esc(dayLegend(nDay, a)) + '</p>' : '') +
+      (moves.length ? '<h2>In ' + otherName + '</h2><p class="pc-note">Only what changes near the face; a move between T3 and T4 changes nothing you wear there.</p>' + moves.map(function (g) {
+        return '<div class="pc-moves"><h3>' + esc(g.title) + ' <span class="pc-note">(' + g.items.length + '; ' + esc(g.note) + ')</span></h3><div class="pc-mv">' +
+          g.items.map(function (x) { return '<span class="pc-c"><i style="background:' + x.hex + '"></i>' + esc(x.name) + ' T' + x.a + ' → T' + x.b + ' <em>' + esc(x.why.short) + '</em></span>'; }).join('') + '</div></div>';
+      }).join('') : '') +
       '<h2>Rules of thumb for you</h2><ul>' +
       '<li><strong>Light-dark step at the face:</strong> the layers near your face should differ by ' + lo + ' to ' + hi + ' in lightness (L*), about as much as your own features do. Less looks flat; much more takes over the face.</li>' +
       '<li><strong>Pattern near the face:</strong> a pattern\'s own light-dark contrast up to ' + hi + '. At most two patterns, at different scales, sharing a colour, with one plain layer.</li>' +
@@ -603,30 +585,8 @@
   /* The study's judgement of a combination, the same as its place cards and its summary: each
      place judged against the others (the palette marks: light-dark step, frame, near matches),
      and the rules between the colours as a group. The worst decides the mark. */
-  function placeProblems(c) {
-    const o = studyOutfit(null, false, c), out = [];
-    if (PLACES.filter(function (p) { return c[p.key]; }).length < 2) return out;
-    PLACES.forEach(function (p) {
-      if (!o[p.slot]) return;
-      const j = E.fitFor(o, V.analysis, p.slot).judge(o[p.slot].hex, o[p.slot].name);
-      if (j && j.state !== 'ok') {
-        const same = out.find(function (x) { return x.why === j.why; });
-        if (same) { same.places.push(p.label); if (j.state === 'out') same.state = 'out'; }
-        else out.push({ places: [p.label], state: j.state, why: j.why });
-      }
-    });
-    return out.sort(function (x, y) { return Number(y.state === 'out') - Number(x.state === 'out'); });
-  }
-  function comboVerdict(c) {
-    const o = studyOutfit(null, false, c), n = PLACES.filter(function (p) { return c[p.key]; }).length;
-    const checks = E.checkOutfit(o, V.analysis).filter(function (x) { return x.group === 'colour' && x.id !== 'step' && x.id !== 'frame'; });
-    const pp = placeProblems(c);
-    const fails = checks.filter(function (x) { return x.score < 0.5; }).length + pp.filter(function (x) { return x.state === 'out'; }).length;
-    const warns = checks.filter(function (x) { return x.score >= 0.5 && x.score < 0.85; }).length + pp.filter(function (x) { return x.state !== 'out'; }).length;
-    const worstCheck = checks.filter(function (x) { return x.score < 0.85; }).sort(function (x, y) { return x.score - y.score; })[0];
-    const first = pp.length && (pp[0].state === 'out' || !worstCheck || worstCheck.score >= 0.5) ? pp[0].places.join(' and ') + ': ' + pp[0].why : worstCheck && worstCheck.text;
-    return { st: fails ? 'no' : warns ? 'meh' : 'ok', mark: fails ? '✕' : warns ? '!' : '✓', why: first || (n < 2 ? 'One colour on its own.' : 'No rule between these colours is broken.') };
-  }
+  function placeProblems(c) { return ST.placeProblems(c, V.analysis, nameOf); }
+  function comboVerdict(c) { return ST.comboVerdict(c, V.analysis, nameOf); }
   function renderCombos() {
     const box = $('#combos'), list = combos(), st = study();
     const same = function (c) { return PLACES.every(function (p) { return (c[p.key] || '') === (st[p.key] || ''); }); };
@@ -685,53 +645,13 @@
      the same as putting the pair in the study and reading the marks). Under it, a few tested
      combinations of three, all from the core palette. Pair results are kept until the profile
      or season changes. ---- */
-  let pairFace = null; let pairStudyFace; let pairCache = { key: null, v: {}, trios: null };
+  let pairFace = null; let pairStudyFace; let pairCache = Object.assign(ST.newCache(), { key: null });
   // the analysis is rebuilt whenever anything in the profile or the season changes, so it is the key
   function pairKey() { return V.analysis; }
-  function judgePair(c) {
-    const k = PLACES.map(function (p) { return c[p.key] || ''; }).join('|');
-    if (!(k in pairCache.v)) pairCache.v[k] = comboVerdict(c);
-    return pairCache.v[k];
-  }
-  function coreSets() {
-    const sm = E.summary(V.analysis), uniq = function (l) { const seen = {}; return l.filter(function (c) { const k = c.hex.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }); };
-    return { face: uniq(sm.neutrals.concat(sm.colours, sm.deliberate)), accent: uniq(sm.colours.concat(sm.deliberate, sm.neutrals)), below: uniq(sm.neutrals.concat(sm.below)) };
-  }
-  /* Which colours could pass in one place, given the others: one fitFor for the place judges every
-     library colour at once (the palette marks). A colour must be 'ok' there to pass the study, so
-     this only skips colours that would fail; each survivor is still judged in full (judgePair). */
-  function okInPlace(c, place) {
-    const slot = PLACES.find(function (p) { return p.key === place; }).slot;
-    return E.fitFor(studyOutfit(null, false, c), V.analysis, slot).byHex;
-  }
-  function tested() {
-    if (pairCache.trios) return pairCache.trios;
-    const S = coreSets(), out = [], usedAcc = {}, usedBelow = {};
-    const passes = function (byHex, hex) { const j = byHex[hex.toLowerCase()]; return !j || j.state === 'ok'; };
-    S.face.forEach(function (f) {
-      // the best colour below the belt for this face colour, then the best accent with both
-      const okBelow = okInPlace({ face: f.hex }, 'below');
-      const belows = S.below.filter(function (b) { return b.hex !== f.hex && passes(okBelow, b.hex) && judgePair({ face: f.hex, below: b.hex }).st === 'ok'; });
-      // every (below, accent) that could pass, in the order the full search would meet them; the
-      // first with the lowest cost that passes in full is the one the full search would keep
-      const cands = [];
-      belows.sort(function (x, y) { return (usedBelow[x.hex] || 0) - (usedBelow[y.hex] || 0); }).slice(0, 3).forEach(function (b) {
-        const okAcc = okInPlace({ face: f.hex, below: b.hex }, 'accent');
-        S.accent.forEach(function (a) {
-          if (a.hex === f.hex || a.hex === b.hex || isNeutralHex(a.hex) || !passes(okAcc, a.hex)) return;
-          cands.push({ face: f, accent: a, below: b, cost: (usedAcc[a.hex] || 0) * 2 + (usedBelow[b.hex] || 0), i: cands.length });
-        });
-      });
-      cands.sort(function (x, y) { return x.cost - y.cost || x.i - y.i; });
-      const best = cands.find(function (t) { return judgePair({ face: t.face.hex, accent: t.accent.hex, below: t.below.hex }).st === 'ok'; });
-      if (best) { out.push(best); usedAcc[best.accent.hex] = (usedAcc[best.accent.hex] || 0) + 1; usedBelow[best.below.hex] = (usedBelow[best.below.hex] || 0) + 1; }
-    });
-    // three with a neutral near the face (the everyday way), three with a colour there
-    const neutral = out.filter(function (t) { return isNeutralHex(t.face.hex); }), colour = out.filter(function (t) { return !isNeutralHex(t.face.hex); });
-    pairCache.trios = neutral.slice(0, 3).concat(colour.slice(0, 3));
-    return pairCache.trios;
-  }
-  const isNeutralHex = function (hex) { return VC.labToLch(VC.hexToLab(hex))[1] < 12; };
+  const fresh = function () { if (pairCache.key !== pairKey()) pairCache = Object.assign(ST.newCache(), { key: pairKey() }); };
+  function coreSets() { return ST.coreSets(V.analysis); }
+  function tested() { return ST.tested(V.analysis, nameOf, pairCache); }
+  function judgePair(c) { fresh(); return ST.judgePair(c, V.analysis, nameOf, pairCache); }
   /* The tested combinations take a moment to work out, so they are worked out while the browser is
      idle after the profile changes, and the Palette tab draws first and fills them in after. */
   let pairsLater = 0; let warmLater = 0;
@@ -739,13 +659,13 @@
     // wait until the profile has stopped changing (a slider being dragged), then use idle time
     clearTimeout(warmLater);
     warmLater = setTimeout(function () {
-      const a = V.analysis, run = function () { if (a && a === V.analysis) { if (pairCache.key !== pairKey()) pairCache = { key: pairKey(), v: {}, trios: null }; tested(); } };
+      const a = V.analysis, run = function () { if (a && a === V.analysis) { fresh(); tested(); } };
       if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 2000 }); else run();
     }, 600);
   }
   function renderPairs() {
     const box = $('#pairs'); if (!box || !V.analysis) return;
-    if (pairCache.key !== pairKey()) pairCache = { key: pairKey(), v: {}, trios: null };
+    fresh();
     if (!pairCache.trios) {
       if (!box.innerHTML) box.innerHTML = '<h3>What goes together</h3><p class="small muted">Working out which of your core colours go together…</p>';
       clearTimeout(pairsLater); pairsLater = setTimeout(function () { tested(); renderPairs(); }, 30);
@@ -762,14 +682,7 @@
     // When the study has this colour near the face, each list is judged with the study's other
     // place in it too, so a combination can be built a step at a time: face, then below, then accent.
     const st0 = study(), ctx = st0.face === pairFace ? st0 : null;
-    const sort = function (place) {
-      const other = place === 'accent' ? 'below' : 'accent';
-      return S[place].filter(function (c) { return c.hex !== pairFace; }).map(function (c) {
-        const o = { face: pairFace }; o[place] = c.hex;
-        if (ctx && ctx[other] && ctx[other] !== c.hex) o[other] = ctx[other];
-        return { c: c, v: judgePair(o) };
-      });
-    };
+    const sort = function (place) { return ST.pairList(place, pairFace, st0, V.analysis, nameOf, pairCache); };
     const withOther = function (place) {
       const other = place === 'accent' ? 'below' : 'accent';
       return ctx && ctx[other] ? ' <span class="pair-ctx">with ' + esc(nameOf(ctx[other])) + (other === 'below' ? ' below the belt' : ' as the accent') + ', from the study</span>' : '';

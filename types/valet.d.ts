@@ -36,6 +36,7 @@ interface ValetAnalysis {
   contrast: number; contrastPair: string; contrastLevel: string; edges: object[]; contrastEdge: object | null;
   band: number[]; depth: number; depthLevel: string;
   skinHue: number; lean: number; tempLevel: string; confidence: string; skinMeasured: boolean;
+  leanRead: number; tempRead: string; undertone: string | null; tempWeight: number;
   chroma: number; chromaLevel: string; hairStyle: string; hairLabel: string; redness: string; underEye: string;
 }
 

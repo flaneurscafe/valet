@@ -94,7 +94,7 @@
         neutral: 'Neither side is held against you: only the strongest warm or cool colours lose points at your face.'
       };
       return '<strong>What this sets.</strong> Depth: ' + a.depthLevel + '. Temperature: ' + a.tempLevel + '. ' + T[a.tempLevel] +
-        (a.confidence === 'low' ? ' An undertone judged by eye is a guess; the daylight tests in your profile settle it.' : '');
+        (a.confidence === 'low' ? ' An undertone judged by eye is a guess; the daylight test (Skin and eye area, below) settles it.' : '');
     }
     if (key === 'hair') {
       const e = a.edges.find(function (x) { return x.key === 'hair'; }), feat = bald ? 'brows' : 'hair';
@@ -416,6 +416,7 @@
     b.addEventListener('click', function () { V.state.hairStyle = b.dataset.hair; renderHair(); V.update(); });
   });
   $('#redness').addEventListener('change', function (e) { V.state.redness = e.target.value; V.update(); });
+  $('#undertone').addEventListener('change', function (e) { V.state.undertone = e.target.value || null; V.update(); });
   $('#underEye').addEventListener('change', function (e) { V.state.underEye = e.target.value; V.update(); });
   $('#useWhite').addEventListener('change', function (e) { V.state.useWhite = e.target.checked; V.update(); });
 
@@ -433,50 +434,39 @@
     });
   });
 
-  /* Why a colour moved between seasons: the rule whose score changed most, in a few words, with
-     that rule's own sentence from the season where it is weaker. */
-  function seasonWhy(A, B) {
-    const by = function (r) { const o = {}; r.rules.forEach(function (x) { o[x.id] = x; }); return o; };
-    const a = by(A), b = by(B);
-    let best = /** @type {{ id: string, d: number } | null} */ (null);
-    Object.keys(Object.assign({}, a, b)).forEach(function (id) {
-      const sa = a[id] ? a[id].score : 1, sb = b[id] ? b[id].score : 1, d = sb - sa;
-      if (!best || Math.abs(d) > Math.abs(best.d)) best = { id: id, d: d };
-    });
-    if (!best || Math.abs(best.d) < 0.02) return { short: 'overall score', full: 'Several small changes add up; no single rule moved much.' };
-    const better = best.d > 0, weak = better ? a[best.id] : b[best.id];
-    const heavy = weak && /Heavier contrast/.test(weak.text);
-    const SHORT = {
-      contrast: better ? (heavy ? 'less stark' : 'separates better') : (heavy ? 'too stark now' : 'less separation'),
-      merge: better ? 'no longer blends in' : 'blends with the skin',
-      temp: 'temperature', chroma: 'saturation', sim: 'Chevreul effect', glasses: 'frames'
-    };
-    return { short: SHORT[best.id] || best.id, full: (better ? 'In winter: ' : 'In summer: ') + (weak ? weak.text : '') };
-  }
-
   /* What the time of year changes: the two readings side by side, and every colour whose tier
      at the face moves. Shown on the profile card. */
   function seasonCompare() {
     if (!V.state.samples.skin) return '';
     const w = E.analyseProfile(E.seasonProfile(V.state, 'winter')), su = E.analyseProfile(E.seasonProfile(V.state, 'summer'));
     if (!w || !su) return '';
-    const moves = D.colours.map(function (c) {
-      const A = E.scoreColour(c.hex, w), B = E.scoreColour(c.hex, su);
-      return { name: c.name, hex: c.hex, a: A.tier, b: B.tier, why: seasonWhy(A, B) };
-    // T3 and T4 both mean "not at the face" and differ only in why, so a move between them is not
-    // shown as better or worse; only moves that change what can be worn at the face count.
-    }).filter(function (x) { return x.a !== x.b && Math.min(x.a, x.b) <= 2; });
-    const gain = moves.filter(function (x) { return x.b < x.a; }), lose = moves.filter(function (x) { return x.b > x.a; });
-    const chip = function (x) { return '<span class="gl-c" title="' + esc(x.why.full) + '"><i style="background:' + x.hex + '"></i>' + esc(x.name) + ' ' + V.tt(x.a) + '<span class="arr">→</span>' + V.tt(x.b) + '<span class="of">' + esc(x.why.short) + '</span></span>'; };
+    const groups = window.VSTUDY.tierMoves(w, su, D.colours, { a: 'winter', b: 'summer' });
+    const n = groups.reduce(function (s, g) { return s + g.items.length; }, 0);
+    const chip = function (x, i) { return '<span class="gl-c' + (i >= CAP ? ' cap-more' : '') + '" title="' + esc(x.why.full) + '"><i style="background:' + x.hex + '"></i>' + esc(x.name) + ' ' + V.tt(x.a) + '<span class="arr">→</span>' + V.tt(x.b) + '<span class="of">' + esc(x.why.short) + '</span></span>'; };
     const how = V.state.summer.mode === 'own' ? 'your summer skin' : V.state.summer.mode === 'same' ? 'the same skin all year' : 'an estimated light tan';
     const dL = su.lab.skin[0] - w.lab.skin[0];
     let h = '<h3 style="margin-top:1.1rem">Winter and summer ' + infoBtn('season') + '</h3>' +
       '<p class="small">Summer uses ' + how + (Math.abs(dL) >= 0.5 ? ' (skin ' + Math.abs(Math.round(dL * 10) / 10) + ' L* ' + (dL < 0 ? 'darker' : 'lighter') + ')' : '') + '. ' +
       'Contrast ' + w.contrastLevel + ' (' + Math.round(w.contrast) + ') in winter, ' + su.contrastLevel + ' (' + Math.round(su.contrast) + ') in summer. ' +
-      (moves.length ? 'At the face, ' + moves.length + ' colour' + (moves.length > 1 ? 's' : '') + ' change tier.' : 'No colour changes tier: the difference is too small to matter.') + '</p>';
-    if (gain.length) h += V.say('<div class="gl-row"><div class="gl-h"><strong>Better in summer</strong><span>hover a colour for the full reason</span></div><div class="gl-chips">', '<div class="gl-row"><div class="gl-h"><strong>Better in summer</strong><span>tap a colour for the full reason</span></div><div class="gl-chips">') + gain.map(chip).join('') + '</div></div>';
-    if (lose.length) h += V.say('<div class="gl-row"><div class="gl-h"><strong>Better in winter</strong><span>hover a colour for the full reason</span></div><div class="gl-chips">', '<div class="gl-row"><div class="gl-h"><strong>Better in winter</strong><span>tap a colour for the full reason</span></div><div class="gl-chips">') + lose.map(chip).join('') + '</div></div>';
+      (n ? 'At the face, ' + n + ' colour' + (n > 1 ? 's' : '') + ' change tier.' : 'No colour changes what you can wear at the face: the difference is too small to matter.') + '</p>';
+    groups.forEach(function (g) {
+      const more = g.items.length - CAP;
+      h += '<div class="gl-row moves"><div class="gl-h"><strong>' + esc(g.title) + '</strong><span>' + esc(g.note) + V.say('; hover a colour for the full reason', '; tap a colour for the full reason') + '</span></div>' +
+        '<div class="gl-chips">' + g.items.map(chip).join('') +
+        (more > 0 ? '<button type="button" class="btn small cap-btn" aria-expanded="false">' + more + ' more</button>' : '') + '</div></div>';
+    });
     return h;
+  }
+  /* A group of moves shows its first few (the biggest changes) and opens on a click; printed, it shows them all. */
+  const CAP = 8;
+  function wireCaps(root) {
+    root.querySelectorAll('.cap-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const row = b.closest('.gl-chips'), open = b.getAttribute('aria-expanded') !== 'true';
+        row.classList.toggle('open', open); b.setAttribute('aria-expanded', String(open));
+        b.textContent = open ? 'Fewer' : row.querySelectorAll('.cap-more').length + ' more';
+      });
+    });
   }
 
   /* ---------- Profile card ---------- */
@@ -574,13 +564,16 @@
         (a.hairStyle === 'none' && a.hex.hair ? ' Brows are a thin line, not a frame, so their step counts at 80%.' : '') +
         (a.noGrey ? ' Without the grey your contrast would read ' + a.noGrey.contrastLevel + ' (' + Math.round(a.noGrey.contrast) + ').' : '') +
         (a.tanFrom ? (a.tanFrom.half ? ' Autumn skin is halfway between winter and summer' + (V.state.summer.mode === 'own' ? ' (your summer skin)' : V.state.summer.mode === 'same' ? ', which are the same for you' : ' (an estimated light tan)') + '.' : ' Summer skin ' + (a.tanFrom.estimate ? 'is estimated from winter' : 'is taken as the same as winter') + '.') : '') +
-        (a.confidence === 'low' ? ' Temperature is an estimate: the skin was set by hand or the photo has no white reference.' : '') + '</p>' +
+        (a.undertone ? (a.undertone === a.tempRead ? ' The daylight test confirms the ' + a.tempRead + ' reading.' : ' The ' + (a.leanRead !== a.lean ? 'skin reads ' + a.tempRead : 'reading') + ', but the daylight test says ' + a.undertone + ', and the test is what counts.')
+          : a.confidence === 'low' ? ' Temperature is an estimate: the skin was set by hand or the photo has no white reference, so it does not count at the face until the daylight test (Skin and eye area) settles it.'
+            : ' Temperature counts ' + (a.confidence === 'medium' ? 'half' : 'in full') + ' at the face; the daylight test (Skin and eye area) lets it keep a colour from the face on its own.') + '</p>' +
       (ratios.length ? '<h3 style="margin-top:1rem">Body ratios <span class="badge B">B</span></h3><ul class="ratios">' +
         ratios.map(function (r) { return '<li><span>' + r.label + '</span><span>' + r.value + '<br><span class="n">' + r.note + '</span></span></li>'; }).join('') + '</ul>' : '') +
       glance(a) +
       seasonCompare() +
       '<p class="next-step"><button type="button" class="btn small" id="toColour">Next: your palette</button></p>';
     $('#toColour').addEventListener('click', function () { showTab('colour'); });
+    wireCaps(card);
   }
 
 
