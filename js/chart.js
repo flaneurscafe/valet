@@ -214,7 +214,7 @@
       '<li><b>Rows:</b> one per piece, head to toe, placed by lightness: black (0) on the left, white (100) on the right. Your features sit on the top row.</li>' +
       '<li><b>Dashed line:</b> your skin\'s lightness, ' + Math.round(skinL) + ', carried down the chart.</li>' +
       '<li><b>Green zones</b> (on the rows at the face): the lightness that frames your face, far enough from your skin to give it an edge and not so far that it takes over. Yours: ' + dark + ' on the dark side' + (light ? ', ' + light + ' on the light side' : '') + '.</li>' +
-      '<li><b>T1 to T4</b> at the right: each colour\'s tier at your face. <b>A red ring:</b> the colour clashes with your skin. <b>A dashed grey ring:</b> it clashes by temperature alone and your temperature reading is low confidence, so the Dresser only notes it.</li>' +
+      '<li><b>T1 to T4</b> at the right: each colour\'s tier at your face. <b>A red ring:</b> the colour clashes with your skin. <b>A dashed grey ring:</b> the Dresser only notes the clash: your skin colour was typed in or read without white paper, or the colour is kept from your face by temperature alone (which can happen only once the daylight test has confirmed your undertone).</li>' +
       '<li><b>Two coloured ticks:</b> a pattern\'s two colours; its square sits where they add up from a distance.</li>' +
       '<li><b>Bracket and number:</b> the light-dark step between the shirt and the layer that meets it at the neck, the pair the Dresser judges.</li></ul>' +
       '<p class="ck-how"><b>Where to put colours</b></p><ol class="ck-place">' +

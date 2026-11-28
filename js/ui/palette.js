@@ -54,6 +54,11 @@
      carries a mark: it would drop a tier if the test confirms the reading (engine.js, checkDaylight).
      One line under the tiers says what the mark means. */
   const dayTitle = ST.dayNote;
+  /* The colour built around, when it carries the mark: the same words, as a sentence. */
+  function themeDay(hex) {
+    const n = ST.dayNote(E.scoreColour(hex, V.analysis), V.analysis);
+    return n ? ' ' + n.slice(2).charAt(0).toUpperCase() + n.slice(3) + '.' : '';
+  }
   function dayLegend(n, a) {
     return n + ' colour' + (n > 1 ? 's' : '') + ' near the face ' + (n > 1 ? 'carry' : 'carries') + ' this mark: ' + (n > 1 ? 'they pull' : 'it pulls') + ' against your ' + a.tempLevel + ' undertone reading (' + a.confidence +
       ' confidence) and would drop a tier if the daylight test confirms it. Hold navy and camel at the jaw by a window, and record which wins on the You tab (Daylight test).';
@@ -74,19 +79,20 @@
       return '<div class="tier"><h3>' + title + ' <span class="count">' + items.length + '</span></h3>' + (note ? '<p>' + note + '</p>' : '') +
         (items.length ? groups.map(function (g) { return (g[0] && groups.length > 1 ? '<p class="tier-sub">' + esc(g[0]) + '</p>' : '') + sw(g[1]); }).join('') : '<p class="empty-tier">None in the library.</p>') + '</div>';
     };
-    const atFace = scored.filter(function (s) { return s.tier <= 2; }).length;
-    let html = '<p class="pal-sum">' + (V.state.season !== 'winter' ? '<strong>' + V.state.season.charAt(0).toUpperCase() + V.state.season.slice(1) + '.</strong> ' : '') + atFace + ' of the ' + scored.length + ' named colours work at your face. ' + (scored.length - atFace) + ' belong below the belt or in small doses.</p>';
+    const atFace = scored.filter(function (s) { return s.tier <= 2; }).length, nDay = scored.filter(function (s) { return s.checkDaylight; }).length;
+    let html = '<p class="pal-sum">' + (V.state.season !== 'winter' ? '<strong>' + V.state.season.charAt(0).toUpperCase() + V.state.season.slice(1) + '.</strong> ' : '') + atFace + ' of the ' + scored.length + ' named colours work at your face' +
+      (nDay ? ', ' + nDay + ' of them marked to check in daylight first' : '') + '. ' + (scored.length - atFace) + ' belong below the belt or in small doses.</p>';
     if (palView === 'tier') {
       html += [1, 2, 3, 4].map(function (t) {
         return block(tt(t) + ' ' + TIER_HEAD[t], E.TIER_TEXT[t].note, scored.filter(function (s) { return s.tier === t; }).sort(function (a, b) { return b.score - a.score; }), t);
       }).join('');
-      const nDay = scored.filter(function (s) { return s.checkDaylight; }).length;
-      if (nDay) html += '<p class="small muted tier-dep"><span class="day-key" aria-hidden="true"></span> ' + esc(dayLegend(nDay, V.analysis)) + '</p>';
     } else {
       html += FAMILIES.map(function (f) {
         return block(f[1], '', scored.filter(function (s) { return s.family === f[0]; }).sort(function (a, b) { return b.lab[0] - a.lab[0]; }));
       }).join('');
     }
+    // the mark's legend, in both views
+    if (nDay) html += '<p class="small muted tier-dep"><span class="day-key" aria-hidden="true"></span> ' + esc(dayLegend(nDay, V.analysis)) + '</p>';
     const box = $('#palette'); box.className = 'by-' + palView; box.innerHTML = html;
     $$('#palette .swatch').forEach(function (b) {
       b.addEventListener('click', function () { previewColour(null); selectColour(b.dataset.hex); });
@@ -419,7 +425,7 @@
     const names = function (l) { return l.length ? l.map(function (c) { return chip(c.hex, c.name); }).join(' ') : '<span class="pc-note">none in the core palette</span>'; };
     h += '<h2>What goes together</h2><p class="pc-note">For each core colour near the face, the core colours that go with it with no rule broken.</p>' +
       '<table class="pc-pairs"><thead><tr><th>Near the face</th><th>Accent</th><th>Below the belt</th></tr></thead><tbody>' +
-      S.face.map(function (f) { return '<tr><td>' + chip(f.hex, f.name) + '</td><td>' + names(okWith(f, 'accent')) + '</td><td>' + names(okWith(f, 'below')) + '</td></tr>'; }).join('') +
+      S.face.map(function (f) { return '<tr><td>' + (E.scoreColour(f.hex, V.analysis).checkDaylight ? chip(f.hex, f.name).replace('class="pc-c"', 'class="pc-c day"') : chip(f.hex, f.name)) + '</td><td>' + names(okWith(f, 'accent')) + '</td><td>' + names(okWith(f, 'below')) + '</td></tr>'; }).join('') +
       '</tbody></table>';
     return h;
   }
@@ -449,7 +455,7 @@
     const cv = comboVerdict(combo);
     return '<div class="pc-theme"><h2>Built around ' + esc(name) + '</h2>' +
       '<p class="pc-note">From the colour study on the Palette tab (Build around one colour), for ' + V.state.season + '.</p>' +
-      '<p>' + chip(hex, name + ' T' + t.tier) + ' <strong>' + esc(t.where.title) + '.</strong> ' + esc(where) + (t.reason && t.tier > 1 ? ' Why: ' + esc(t.reason) : '') + '</p>' +
+      '<p>' + chip(hex, name + ' T' + t.tier) + ' <strong>' + esc(t.where.title) + '.</strong> ' + esc(where) + esc(themeDay(hex)) + (t.reason && t.tier > 1 ? ' Why: ' + esc(t.reason) : '') + '</p>' +
       (t.tier > 2 && t.versions.length ? '<p><strong>Its versions that suit you at the face:</strong> ' + names(t.versions) + '</p>' : '') +
       '<table class="pc-pairs"><thead><tr><th>Place</th><th>What goes there</th></tr></thead><tbody>' +
       '<tr><td><strong>' + label[place] + '</strong></td><td>' + chip(hex, name) + '</td></tr>' +
@@ -513,7 +519,7 @@
     const lvl = t.tier <= 2 ? 'good' : t.tier === 3 ? 'ok' : 'bad';
     $('#themeOut').innerHTML =
       '<div class="theme-head ' + lvl + '"><span class="theme-sw" style="background:' + hex + '"></span><div><strong>' + esc(nameOf(hex)) + ' ' + tt(t.tier) + '</strong>' +
-        '<span class="theme-where">' + esc(t.where.title) + '.</span><span class="small">' + esc(t.where.text) + (t.reason && t.tier > 1 ? ' Why: ' + esc(t.reason) : '') + '</span></div></div>' +
+        '<span class="theme-where">' + esc(t.where.title) + '.</span><span class="small">' + esc(t.where.text) + esc(themeDay(hex)) + (t.reason && t.tier > 1 ? ' Why: ' + esc(t.reason) : '') + '</span></div></div>' +
       group(t.tier > 2 ? 'Its versions that suit you at the face' : '', 'The nearest colours of the same family that work at your face.', t.versions) +
       group('Neutrals to wear with it', 'They suit you near the face and separate clearly from the theme colour.', t.neutrals) +
       group('Colours that go with it', 'They suit you and relate to it: neighbours are calm, opposites lively. Use one at a time, as an accent.', t.partners, function (c) { return c.rel; }) +

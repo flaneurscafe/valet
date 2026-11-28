@@ -623,8 +623,15 @@ body.is-summer .season-tag { color: var(--gold); border-color: var(--gold); }
 .print-card li { margin: 0 0 2pt; break-inside: avoid; }
 .print-card .pc-tier { break-inside: avoid; }
 .print-card .pc-sub2 { margin: 0.3rem 0 0.15rem; font-weight: 600; font-size: 0.8em; }
-/* a heading never ends a page: it stays with what follows it */
-.print-card h2, .print-card h3, .print-card .pc-sub2 { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
+/* A heading never ends a page: it stays with what follows it. break-after: avoid alone keeps it only
+   with the next paragraph (a heading and its one-line note could still end a page, the table on the
+   next), so each heading also reserves room under itself: an invisible block that may not be split
+   from it. If the page cannot hold the heading and that much of what follows, the heading moves on. */
+.print-card h1, .print-card h2, .print-card h3, .print-card .pc-sub2 { break-after: avoid; page-break-after: avoid; break-inside: avoid; page-break-inside: avoid; }
+.print-card h2::after, .print-card h3::after, .print-card .pc-sub2::after { content: ''; display: block; height: var(--keep, 90pt); margin-bottom: calc(-1 * var(--keep, 90pt)); }
+.print-card h3, .print-card .pc-sub2 { --keep: 60pt; }
+.print-card h2 + .pc-note, .print-card h3 + .pc-note { break-after: avoid; page-break-after: avoid; }
+.print-card tr, .print-card .pc-moves, .print-card .pc-theme > p { break-inside: avoid; page-break-inside: avoid; }
 .print-card .pc-foot { margin-top: 10pt; color: #555; font-size: 8pt; border-top: 0.5pt solid #bbb; padding-top: 4pt; }
 
 
