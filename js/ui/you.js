@@ -513,7 +513,11 @@
   function coreRows(a, clickable) {
     const sm = E.summary(a), ec = E.echoes(a);
     const chip = function (c, extra, title) {
-      const inner = '<i style="background:' + c.hex + '"></i>' + esc(c.name) + (extra || '');
+      // the Palette's "check in daylight" mark: the core leads with colours that hold either way, so one
+      // carrying it only fills a place no other could (engine.js, summary)
+      const day = c.checkDaylight ? window.VSTUDY.dayNote(c, a) : '';
+      if (day) title = (title || c.name) + day;
+      const inner = '<i style="background:' + c.hex + '"></i>' + esc(c.name) + (extra || '') + (day ? ' <span class="day-key" aria-hidden="true"></span><span class="sr-only">' + esc(day) + '</span>' : '');
       return clickable ? '<button type="button" class="gl-c" data-hex="' + c.hex + '" title="' + esc(title || c.name) + '">' + inner + '</button>'
         : '<span class="gl-c" title="' + esc(title || c.name) + '">' + inner + '</span>';
     };

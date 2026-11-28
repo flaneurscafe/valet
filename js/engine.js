@@ -715,7 +715,10 @@
       list.forEach(function (c) { if (out.length < n && out.every(function (q) { return VC.deltaE2000(q.lab, c.lab) > 12; })) out.push(c); });
       return out;
     };
-    const byScore = function (a, b) { return b.score - a.score; };
+    // The core palette is what to buy first, so it leads with colours that hold whichever way the daylight
+    // test goes: one marked "check in daylight" (scoreColour, checkDaylight) only fills a place no
+    // unmarked colour can. The tiers themselves are unchanged; this is the order of choice.
+    const byScore = function (a, b) { return Number(!!a.checkDaylight) - Number(!!b.checkDaylight) || b.score - a.score; };
     const neutrals = spread(all.filter(function (c) { return c.tier === 1 && wardrobeNeutral(c.hex); }).sort(byScore), 6);
     const colours = spread(all.filter(function (c) { return c.tier === 1 && !wardrobeNeutral(c.hex); }).sort(byScore), 8);
     const deliberate = spread(all.filter(function (c) { return c.tier === 2; }).sort(byScore), 6);
