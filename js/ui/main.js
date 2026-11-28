@@ -17,7 +17,7 @@
       samples: Object.assign({ white: null, skin: null, hair: null, eyes: null }, s.samples || {}),
       useWhite: s.useWhite !== false,
       measurements: Object.assign({}, s.measurements || {}),
-      redness: s.redness || 'none', underEye: s.underEye || 'none',
+      redness: s.redness || 'none', underEye: s.underEye || 'none', undertone: E.UNDERTONES.indexOf(s.undertone) >= 0 ? s.undertone : null,
       hairStyle: E.HAIR[s.hairStyle] ? s.hairStyle : 'short',
       manual: Object.assign({}, s.manual || {}),
       grey: Math.max(0, Math.min(100, +s.grey || 0)), named: Object.assign({}, s.named || {}), fitMark: s.fitMark !== undefined ? s.fitMark !== false : V.state.fitMark !== false,
@@ -36,7 +36,7 @@
   }
   function syncInputs() {
     $('#useWhite').checked = V.state.useWhite;
-    $('#redness').value = V.state.redness; $('#underEye').value = V.state.underEye;
+    $('#redness').value = V.state.redness; $('#underEye').value = V.state.underEye; $('#undertone').value = V.state.undertone || '';
     renderHair();
     renderMeasures();
   }
@@ -60,7 +60,7 @@
      palette is rebuilt from it with the current rules, and any colour whose tier differs from the
      saved palette is listed. A file with a palette but no colouring gets its colouring from the
      palette, as set by hand. */
-  const VERSION = '1.22';
+  const VERSION = '1.23';
   function paletteFor(season) {
     const a = E.analyseProfile(E.seasonProfile(V.state, season)); if (!a) return null;
     const r1 = function (x) { return Math.round(x * 10) / 10; };

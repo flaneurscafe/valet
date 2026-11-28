@@ -181,6 +181,7 @@
     if (s.summer && typeof s.summer === 'object') s.summer.named = namedOk(s.summer.named);
     glassesToOutfit(s);
     s.redness = pick(s.redness, ['none', 'some', 'marked'], 'none');
+    if (s.undertone != null) s.undertone = pick(s.undertone, E.UNDERTONES, null);
     s.underEye = pick(s.underEye, ['none', 'some', 'deep'], 'none');
     if (s.hairStyle != null) s.hairStyle = pick(s.hairStyle, ['short', 'long', 'none'], 'short');
     if (s.name != null && typeof s.name !== 'string') s.name = '';
@@ -208,7 +209,7 @@
 
   V.state = {
     samples: { white: null, skin: null, hair: null, eyes: null }, manual: {},
-    useWhite: true, measurements: {}, redness: 'none', underEye: 'none', hairStyle: 'short', grey: 0, named: {}, fitMark: true,
+    useWhite: true, measurements: {}, redness: 'none', underEye: 'none', undertone: null, hairStyle: 'short', grey: 0, named: {}, fitMark: true,
     season: 'winter', summer: newSummer(),
     outfit: normOutfit(null), wardrobe: [], study: null, shape: {}, period: 'classic',
     myColours: [],  // colours read from photos of your own clothes (js/ui/photos.js)
@@ -326,6 +327,11 @@
       title: 'Glasses frames', what: 'The frames you wear most days.',
       how: 'Pick the material of the frame front. For acetate, pick its colour too: a typical one, or any colour.',
       use: 'Frames sit right at the face, so their temperature counts: gold is warm, silver cool, and an acetate frame is warm or cool by its colour (tortoiseshell warm, navy cool, black and grey neutral); colour verdicts take that into account. An acetate frame is also judged against the contrast your face carries, from the lightness of its colour: on a low-contrast face a black frame is seen before the face. The frame\'s width and lens depth for your face are on the Proportion tab.'
+    },
+    'daylight': {
+      title: 'Daylight test', what: 'Your undertone as you see it on yourself, which settles what a photo can only estimate.',
+      how: 'By a window in daylight, hold something navy and something camel (or a sheet of each colour) under the jaw in turn. If navy looks clean and camel makes the skin faintly muddy or sallow, choose Navy wins. If camel looks warm and alive and navy hard or grey, choose Camel wins. If neither clearly wins, choose Neither wins. Ask someone to watch if you can.',
+      use: 'Until it is recorded, temperature counts by the confidence of the reading (nothing if the skin was set by hand or read without white paper, half with white paper, in full when the reading is clear) and it never keeps a colour from the face on its own. Once recorded, it counts in full and can, and the palette drops its "check in daylight" marks.'
     },
     'redness': {
       title: 'Redness', what: 'Skin that flushes or stays red across the cheeks and nose, as with rosacea.',
