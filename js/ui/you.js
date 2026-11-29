@@ -69,6 +69,8 @@
     const st = store(key);
     st.samples[key] = hex; V.state.note = '';
     st.manual[key] = !!byHand;
+    // a new eye sample needs its own confirmation, except that a photo replacing a name you picked keeps that name
+    if (key === 'eyes') V.state.eyeName = !byHand && hex && st.named.eyes ? st.named.eyes.id : null;
     if (named) st.named[key] = named; else delete st.named[key];
     if (st === V.state.summer && key === 'skin') V.state.summer.mode = hex ? 'own' : 'estimate';
     if (byHand) delete marks[key];
@@ -116,7 +118,7 @@
       (ec.length ? 'Colours that echo your eyes: ' + ec.map(function (c) { return dot(c.hex) + esc(c.name) + ' ' + V.tt(c.tier); }).join(', ') + '.' : '');
   }
   /* What the eyes set: warm or cool (engine.js, analyseProfile; How it works, section 3). */
-  const EYE_WORDS = { light: 'light (blue or grey)', dark: 'dark brown', between: 'between light and dark', unknown: 'not set' };
+  const EYE_WORDS = { light: 'light (blue or grey)', dark: 'dark brown', between: 'between light and dark', unknown: 'not set', unconfirmed: 'from a photo, not confirmed' };
   function leanWords(a) {
     const T = {
       cool: 'Blues, greys and blue-reds such as burgundy sit easily at your face; camel, mustard and orange pull against it.',
@@ -124,10 +126,11 @@
       neutral: 'Neither side is held against you.'
     };
     if (a.undertone) return 'Warm or cool: ' + a.tempLevel + ', from your daylight comparison. ' + T[a.tempLevel];
+    if (a.eyeClass === 'unconfirmed') return 'Your eye colour is not confirmed yet: choose its name above, and it sets warm or cool.';
     if (a.confidence === 'medium') return 'Your eyes read ' + EYE_WORDS[a.eyeClass] + ', which gives a ' + a.tempLevel + ' lean, counted half: observers chose ' +
       (a.tempLevel === 'cool' ? 'cooler, softer' : 'warmer, more vivid') + ' clothes for faces with such eyes, though only women\'s faces have been tested. ' + T[a.tempLevel];
     return 'Your eyes read ' + EYE_WORDS[a.eyeClass] + (a.eyeClass === 'light' || a.eyeClass === 'dark'
-      ? ', but ' + (a.lab.skin[0] < E.PARAMS.eyeLeanMinL ? 'your skin is darker than any face tested so far' : 'they come from a photo without a usable white reference')
+      ? ', but your skin is darker than any face tested so far'
       : a.eyeClass === 'between' ? ', which the experiments did not test' : '') + ', so warm or cool does not count at your face.';
   }
   function refreshEffects() {
@@ -143,9 +146,9 @@
       '<p class="small muted">' + (m === 'own' ? 'Your summer skin is set. Choose an option here to go back to an estimate.'
         : 'If you tan more than lightly, pick the depth you reach by late summer above. Keep the undertone you have in winter: a tan darkens skin and adds a little red, but it does not turn pink skin golden.') + '</p></div>';
   }
-  function chipsHtml(key, items, sel, hexFor) {
+  function chipsHtml(key, items, sel, hexFor, guess) {
     return '<div class="chips">' + items.map(function (it) {
-      return '<button type="button" class="chip' + (sel === it.id ? ' sel' : '') + '" data-pick="' + it.id + '" aria-pressed="' + (sel === it.id) + '"' + (it.level ? ' title="Level ' + it.level + ' on a hairdresser’s chart"' : '') + '><i style="background:' + hexFor(it) + '"></i>' + esc(it.name) + '</button>';
+      return '<button type="button" class="chip' + (sel === it.id ? ' sel' : '') + (guess === it.id ? ' guess' : '') + '" data-pick="' + it.id + '" aria-pressed="' + (sel === it.id) + '"' + (it.level ? ' title="Level ' + it.level + ' on a hairdresser’s chart"' : '') + '><i style="background:' + hexFor(it) + '"></i>' + esc(it.name) + '</button>';
     }).join('') + '</div>';
   }
   function segHtml(group, label, items, sel, info) {
@@ -171,7 +174,15 @@
       h += '<div class="s-row"><span class="s-lab">Grey' + infoBtn('grey') + '</span><label class="s-grey"><input type="range" data-grey min="0" max="100" step="5" value="' + g + '" aria-label="Share of grey ' + (bald ? 'in the brows' : 'hair') + ', percent">' +
         '<output>' + g + '% · ' + greyWord(g) + '</output></label></div>';
     } else {
-      h += '<div class="s-row"><span class="s-lab">Colour</span>' + chipsHtml(key, F.eyes, n && n.id, function (e) { return e.hex; }) + '</div>';
+      // eyes from a photo: the sample suggests a name, and only a name the person confirms counts (engine.js, eyeNameOf)
+      const photo = raw && !n && !V.state.manual.eyes, conf = V.state.eyeName, guess = photo && near ? near.id : null;
+      if (photo) h += conf
+        ? '<p class="s-confirm small">Confirmed: <strong>' + esc(namedLabel('eyes', { id: conf })) + '</strong>. The photo\'s sample still sets the light-dark step between iris and skin, which a photo measures well; the name sets warm or cool.</p>'
+        : '<p class="s-confirm ask">Your sample reads as <strong>' + esc(namedLabel('eyes', near)) + '</strong>. Is that the colour of your eyes? Choose the name below.</p>' +
+          '<p class="small muted">A photo often catches the ring round the pupil, or the iris in the shadow of the brow, so the sample can read darker or browner than your eyes look. Until you choose, your eyes do not set warm or cool.</p>';
+      h += '<div class="s-row"><span class="s-lab">Colour</span>' + chipsHtml(key, F.eyes, photo ? conf : n && n.id, function (e) { return e.hex; }, guess && !conf ? guess : null) + '</div>' +
+        '<p class="small muted">Name the colour you would say they are from a step away. A ring of another colour round the pupil does not count: green-grey with an amber ring is hazel.</p>';
+      return h;
     }
     if (raw && !n && near) h += '<p class="small muted">' + (store(key).manual[key] ? 'Set by hand' : 'From the photo') + '. Closest name: <strong>' + esc(namedLabel(key, near)) + '</strong>.</p>';
     return h;
@@ -188,7 +199,8 @@
       let shown = raw && s.key !== 'white' ? E.corrected(base, s.key) : raw || derived;
       const pigment = shown;
       if (s.key === 'hair' && shown) shown = E.hairShown(shown, V.state.grey || 0);
-      const src = derived ? (V.state.summer.mode === 'same' ? 'same as winter' : 'estimated: a light tan') : !raw ? 'not set' : n ? namedLabel(s.key, n) : st.manual[s.key] ? 'set by hand' : (s.key !== 'white' && pigment !== raw ? 'from the photo, corrected' : 'from the photo');
+      const src = derived ? (V.state.summer.mode === 'same' ? 'same as winter' : 'estimated: a light tan') : !raw ? 'not set' : n ? namedLabel(s.key, n) : st.manual[s.key] ? 'set by hand' : (s.key !== 'white' && pigment !== raw ? 'from the photo, corrected' : 'from the photo') +
+        (s.key === 'eyes' && raw && !n && !st.manual.eyes ? (V.state.eyeName ? ', ' + namedLabel('eyes', { id: V.state.eyeName }).toLowerCase() : ', name not confirmed') : '');
       let body = '';
       if (act && s.key === 'white') {
         body = V.say('<div class="s-body"><p class="small muted">Click the paper in the photo. There is nothing to set by hand: without a photo, leave this empty.</p>', '<div class="s-body"><p class="small muted">Tap the paper in the photo. There is nothing to set by hand: without a photo, leave this empty.</p>') +
@@ -224,6 +236,9 @@
       $$('[data-pick]', el).forEach(function (b) {
         b.addEventListener('click', function () {
           const cur = store(key).named[key] || (key === 'skin' ? summerTone() : {});
+          // eyes from a photo keep the sample; the chip confirms their name
+          if (key === 'eyes' && V.state.samples.eyes && !V.state.named.eyes && !V.state.manual.eyes) { V.state.eyeName = b.dataset.pick; V.update(); return; }
+          if (key === 'eyes') V.state.eyeName = null;
           pickNamed(key, key === 'eyes' ? { id: b.dataset.pick } : { id: b.dataset.pick, tone: cur.tone || (key === 'skin' ? 'neutral' : 'natural') });
         });
       });
@@ -291,7 +306,7 @@
       $('#canvasWrap').hidden = false;
       Object.keys(marks).forEach(function (k) { delete marks[k]; });
       V.activeSampler = 'white'; renderSamplers();
-      $('#photoHint').textContent = V.say('Click the white paper first, then skin, hair and eyes. For hair, click a strand that still has its colour and set the grey with the slider. The magnifier shows exactly what is being read. The photo is not stored.', 'Tap the white paper first, then skin, hair and eyes. For hair, tap a strand that still has its colour and set the grey with the slider. The magnifier shows exactly what is being read. The photo is not stored.');
+      $('#photoHint').textContent = V.say('Click the white paper first, then skin, hair and eyes (then confirm the eye colour Valet suggests). For hair, click a strand that still has its colour and set the grey with the slider. The magnifier shows exactly what is being read. The photo is not stored.', 'Tap the white paper first, then skin, hair and eyes (then confirm the eye colour Valet suggests). For hair, tap a strand that still has its colour and set the grey with the slider. The magnifier shows exactly what is being read. The photo is not stored.');
     };
     img.src = URL.createObjectURL(f);
   });
@@ -563,6 +578,54 @@
         : 'No colour in the library sits at your skin\'s lightness and close to it in colour, so there is nothing for this test to settle for you.';
   }
 
+  /* Where each reading on the profile card comes from, and how far to trust it (1.25): Measured from a photo
+     with usable white paper, Seen from the person's own daylight check, Estimated from names, a colour set by
+     hand or a photo without white; plus the check that would move the most colours near the face. */
+  function featSource(k) {
+    // hair and eyes are the winter profile's in every season; skin is the season's own (summer has its store, autumn is worked out)
+    const own = k === 'skin' && summerOn() ? V.state.summer : V.state;
+    if (k === 'skin' && (V.state.season === 'autumn' || (summerOn() && !own.samples.skin))) return V.state.summer.mode === 'same' && V.state.season !== 'autumn' ? featSourceWinter() : 'tan';
+    if (!own.samples[k]) return 'unset';
+    if (own.named[k]) return 'name';
+    if (own.manual[k]) return 'hand';
+    const w = own.samples.white || (own === V.state.summer ? null : V.state.samples.white);
+    return V.state.useWhite && w && !VC.whiteProblem(w) ? 'photo' : 'photo, no white';
+  }
+  function featSourceWinter() {
+    const st = V.state;
+    if (!st.samples.skin) return 'unset';
+    if (st.named.skin) return 'name';
+    if (st.manual.skin) return 'hand';
+    return V.state.useWhite && st.samples.white && !VC.whiteProblem(st.samples.white) ? 'photo' : 'photo, no white';
+  }
+  const SRC_WORD = { name: 'the name you chose', hand: 'a colour set by hand', photo: 'your photo with white paper', 'photo, no white': 'a photo without usable white paper', unset: 'not set', tan: 'your winter skin, with a tan worked out from it' };
+  function tag(kind, word) { return '<span class="src-tag ' + kind + '">' + word + '</span>'; }
+  function sourceLines(a) {
+    const skin = featSource('skin'), hair = featSource('hair'), feat = a.hairStyle === 'none' ? 'brows' : 'hair';
+    const measured = skin === 'photo' && (hair === 'photo' || hair === 'unset');
+    const contrast = '<p class="src-line">' + (measured ? tag('meas', 'Measured') : tag('est', 'Estimated')) + (hair === skin ? ' skin and ' + feat + ' from ' + SRC_WORD[skin] : ' skin from ' + SRC_WORD[skin] + (hair !== 'unset' ? ', ' + feat + ' from ' + SRC_WORD[hair] : ', no ' + feat + ' set')) + '.</p>';
+    const depth = '<p class="src-line">' + (skin === 'photo' ? tag('meas', 'Measured') : tag('est', 'Estimated')) + ' from ' + SRC_WORD[skin] + '.</p>';
+    const eyeWord = a.eyeName ? namedLabel('eyes', { id: a.eyeName }).toLowerCase() : EYE_WORDS[a.eyeClass];
+    const why = a.eyeClass === 'unconfirmed' ? 'your eyes come from a photo and their colour is not confirmed yet: choose it under Eyes'
+      : a.eyeClass === 'unknown' ? 'your eye colour is not set: choose it under Eyes'
+        : a.eyeClass === 'between' ? eyeWord + ' eyes were not tested in the studies, so they give no lean'
+          : 'your skin is darker than any face tested so far, so your eyes give no lean';
+    const temp = '<p class="src-line">' + (a.undertone ? tag('seen', 'Seen') + ' your cool-against-warm check, by a window.'
+      : a.confidence === 'medium' ? tag('est', 'Estimated') + ' from your eyes (' + esc(eyeWord) + '), counted half.'
+        : tag('none', 'Not set') + ' ' + esc(why) + '.') + '</p>';
+    const chroma = '<p class="src-line">' + (a.clarity ? tag('seen', 'Seen') + ' your vivid-against-greyed check.' : tag('est', 'Estimated') + ' a starting point from your eyes and ' + feat + '.') + '</p>';
+    return { contrast: contrast, depth: depth, temp: temp, chroma: chroma };
+  }
+  function nextCheck(a) {
+    if (a.eyeClass === 'unconfirmed') return '<strong>Next:</strong> confirm your eye colour under Eyes. The photo suggests ' + esc(namedLabel('eyes', { id: a.eyeGuess }).toLowerCase()) + ', but a photo can misread eye colour; until you confirm it, your eyes do not set warm or cool.';
+    const scored = D.colours.map(function (c) { return E.scoreColour(c.hex, a); });
+    const n = function (k) { return scored.filter(function (x) { return x[k]; }).length; };
+    const opts = [['checkDaylight', 'the cool-against-warm check'], ['checkClarity', 'the vivid-against-greyed check'], ['checkPale', 'a colour as light as your skin against white']]
+      .map(function (o) { return { n: n(o[0]), name: o[1] }; }).filter(function (o) { return o.n; }).sort(function (x, y) { return y.n - x.n; });
+    if (!opts.length) return '<strong>Nothing left to check</strong> that would move a colour near your face.';
+    return '<strong>Next check that would change most:</strong> ' + opts[0].name + ' (' + opts[0].n + ' colour' + (opts[0].n > 1 ? 's' : '') + ' near the face), under Daylight tests.' +
+      (opts.length > 1 ? ' Then ' + opts.slice(1).map(function (o) { return o.name + ' (' + o.n + ')'; }).join(', ') + '.' : '');
+  }
   function renderProfileCard() {
     renderPaleTest();
     const card = $('#profileCard');
@@ -573,29 +636,28 @@
     const a = V.analysis;
     const sw = ['skin', 'hair', 'eyes'].filter(function (k) { return a.hex[k]; }).map(function (k) {
       const lch = VC.labToLch(a.lab[k]);
-      const nm = store(k).named[k] && !(k === 'skin' && a.tanFrom) ? namedLabel(k, store(k).named[k]) : namedLabel(k, nearestNamed(k, k === 'hair' ? a.hairBase : a.hex[k]));
+      const nm = k === 'eyes' && a.eyeName ? namedLabel('eyes', { id: a.eyeName }) : store(k).named[k] && !(k === 'skin' && a.tanFrom) ? namedLabel(k, store(k).named[k]) : namedLabel(k, nearestNamed(k, k === 'hair' ? a.hairBase : a.hex[k])) + (k === 'eyes' && a.eyeClass === 'unconfirmed' ? '?' : '');
       return '<figure><div class="dot" style="background:' + a.hex[k] + '"></div><strong>' + (k === 'hair' && a.hairStyle === 'none' ? 'brows' : k) + '</strong><br><span class="nm">' + esc(nm.toLowerCase()) + (k === 'hair' && a.grey ? ', ' + a.grey + '% grey' : '') + '</span><br>L* ' + Math.round(a.lab[k][0]) + ', C* ' + Math.round(lch[1]) + '<br>h ' + Math.round(lch[2]) + '°</figure>';
     }).join('');
-    const ratios = E.bodyRatios(V.state.measurements);
+    const ratios = E.bodyRatios(V.state.measurements), src = sourceLines(a);
     card.innerHTML =
       '<h3>' + (V.state.name ? esc(V.state.name) : 'Your profile') + ' <span class="season-tag">' + V.state.season + '</span></h3>' +
       (V.state.note ? '<p class="note small">' + esc(V.state.note) + '</p>' : '') +
       '<div class="profile-swatches">' + sw + '</div>' +
-      '<div class="dim"><div class="dim-head"><span>Contrast <span class="badge A">A</span> <span class="badge B">B</span></span><strong>' + a.contrastLevel + ' (' + Math.round(a.contrast) + ')</strong></div>' + ladder(a) + '</div>' +
+      '<div class="dim"><div class="dim-head"><span>Contrast <span class="badge A">A</span> <span class="badge B">B</span></span><strong>' + a.contrastLevel + ' (' + Math.round(a.contrast) + ')</strong></div>' + ladder(a) + '</div>' + src.contrast +
       // the ticks are the engine's own bands (engine.js, analyseProfile): depth 62 and 45, lean ±0.35, chroma 14 and 24
-      scaleRow('Depth <span class="badge A">A</span>', a.depthLevel + ' (L* ' + Math.round(a.depth) + ')', 100 - a.depth, 'depth', ['light', 'deep'], '', [38, 55]) +
+      scaleRow('Depth <span class="badge A">A</span>', a.depthLevel + ' (L* ' + Math.round(a.depth) + ')', 100 - a.depth, 'depth', ['light', 'deep'], '', [38, 55]) + src.depth +
       scaleRow('Temperature <span class="badge A">A</span> <span class="badge B">B</span>', a.tempLevel + (a.undertone ? ' (daylight comparison) ' : ' (from the eyes: ' + EYE_WORDS[a.eyeClass] + ') '), (a.lean + 1) * 50, 'temp', ['cool', 'warm'],
-        ' <button type="button" class="conf why-btn ' + a.confidence + '" data-how="c-confidence" data-level="B" aria-expanded="false" title="What the confidence means">confidence ' + a.confidence + ' ?</button>', [32.5, 67.5]) +
-      scaleRow('Chroma <span class="badge B">B</span>', a.chromaLevel + ' (C* ' + Math.round(a.chroma) + (a.clarity ? ', daylight comparison)' : ', from the eyes and hair)'), a.chroma / 40 * 100, 'chroma', ['muted', 'clear'], '', [35, 60]) +
+        ' <button type="button" class="conf why-btn ' + a.confidence + '" data-how="c-confidence" data-level="B" aria-expanded="false" title="What the confidence means">confidence ' + a.confidence + ' ?</button>', [32.5, 67.5]) + src.temp +
+      scaleRow('Chroma <span class="badge B">B</span>', a.chromaLevel + ' (C* ' + Math.round(a.chroma) + (a.clarity ? ', daylight comparison)' : ', from the eyes and hair)'), a.chroma / 40 * 100, 'chroma', ['muted', 'clear'], '', [35, 60]) + src.chroma +
+      '<p class="next-check">' + nextCheck(a) + '</p>' +
       '<p class="small muted scale-key">The ticks on each bar mark where the word changes: light, medium, deep; cool, neutral, warm; muted, moderate, clear.</p>' +
       '<p class="small muted">Skin redness a* ' + Math.round(a.lab.skin[1]) + ', yellowness b* ' + Math.round(a.lab.skin[2]) + ', hue ' + Math.round(a.skinHue) + '°: shown for reference; since 1.24 they do not set warm or cool (How it works, section 3). ' +
         'Strongest step: ' + esc(a.contrastPair) + (a.contrastEdge && a.contrastEdge.assumed ? ' (assumed, not sampled)' : '') + ', as ' + a.hairLabel + '.' +
         (a.hairStyle === 'none' && a.hex.hair ? ' Brows are a thin line, not a frame, so their step counts at 80%.' : '') +
         (a.noGrey ? ' Without the grey your contrast would read ' + a.noGrey.contrastLevel + ' (' + Math.round(a.noGrey.contrast) + ').' : '') +
         (a.tanFrom ? (a.tanFrom.half ? ' Autumn skin is halfway between winter and summer' + (V.state.summer.mode === 'own' ? ' (your summer skin)' : V.state.summer.mode === 'same' ? ', which are the same for you' : ' (an estimated light tan)') + '.' : ' Summer skin ' + (a.tanFrom.estimate ? 'is estimated from winter' : 'is taken as the same as winter') + '.') : '') +
-        (a.undertone ? (a.confidence === 'confirmed' && a.leanRead && a.undertone !== a.tempRead ? ' Your eyes give ' + a.tempRead + ', but your daylight comparison says ' + a.undertone + ', and the comparison is what counts.' : ' Your daylight comparison sets ' + a.undertone + ', in full.')
-          : a.confidence === 'low' ? ' Warm or cool does not count at your face: your eyes give no clear lean. A daylight comparison (Daylight tests) can set one.'
-            : ' Warm or cool counts half at your face, from your eyes; a daylight comparison (Daylight tests) lets it count in full.') + '</p>' +
+        (a.undertone && a.leanRead && a.undertone !== a.tempRead ? ' Your eyes give ' + a.tempRead + ', but your daylight check says ' + a.undertone + ', and the check is what counts.' : '') + '</p>' +
       (ratios.length ? '<h3 style="margin-top:1rem">Body ratios <span class="badge B">B</span></h3><ul class="ratios">' +
         ratios.map(function (r) { return '<li><span>' + r.label + '</span><span>' + r.value + '<br><span class="n">' + r.note + '</span></span></li>'; }).join('') + '</ul>' : '') +
       glance(a) +

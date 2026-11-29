@@ -142,6 +142,24 @@
     return 'between';
   }
 
+  /* The eye colour a person has confirmed by name: the name they picked for their eyes, or eyeName, set when
+     they confirm a photo's eyes (and only while the eyes still come from a photo); null if neither. eyeHexOf: that name's colour in the library (data.js). */
+  function eyeNameOf(profile) {
+    const ok = function (id) { return id && window.VDATA.features.eyes.some(function (e) { return e.id === id; }) ? id : null; };
+    const named = ok(profile.named && profile.named.eyes && profile.named.eyes.id);
+    if (named) return named;
+    // the confirmation belongs to a photo's sample: eyes set by hand are judged by the colour set
+    return profile.samples && profile.samples.eyes && !(profile.manual && profile.manual.eyes) ? ok(profile.eyeName) : null;
+  }
+  function eyeHexOf(id) { return window.VDATA.features.eyes.find(function (e) { return e.id === id; }).hex; }
+  /* The named eye colour closest to a sample: the photo's guess, which the person confirms or corrects. */
+  function nearestEye(hex) {
+    const lab = VC.hexToLab(hex);
+    let best = null, d = Infinity;
+    window.VDATA.features.eyes.forEach(function (e) { const x = VC.deltaE2000(lab, VC.hexToLab(e.hex)); if (x < d) { d = x; best = e.id; } });
+    return best;
+  }
+
   /* The difference between two hue angles in degrees, 0 to 180. */
   function hueDist(a, b) { let d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; }
 
@@ -192,10 +210,14 @@
     // young White women's faces only; no study has tested men's, so the lean counts half (medium) and is
     // never enough on its own to keep a colour from the face. It counts only on skin at least as light as
     // the faces tested (PARAMS.eyeLeanMinL), and not for eyes between light and dark, which were not tested.
-    const eyeClass = eyeClassOf(lab.eyes);
+    // The eyes count by the name you confirm (eyeNameOf). A photo's sample is one point of the iris: it
+    // often catches the ring round the pupil or the shadow of the brow and reads darker or browner than the
+    // eyes look (1.25, after a hazel iris read as dark brown), so until a name is confirmed a photo's eyes
+    // give no lean. The sample still sets the light-dark step between iris and skin, which a photo measures well.
+    const eyeName = eyeNameOf(profile);
     const eyesFromPhoto = !!(profile.samples.eyes && !(profile.manual && profile.manual.eyes));
-    const eyesTrusted = !eyesFromPhoto || (!!(profile.useWhite && profile.samples.white) && !VC.whiteProblem(profile.samples.white));
-    const eyesCount = eyeClass !== 'between' && eyeClass !== 'unknown' && eyesTrusted && Ls >= PARAMS.eyeLeanMinL;
+    const eyeClass = eyeName ? eyeClassOf(VC.hexToLab(eyeHexOf(eyeName))) : !lab.eyes ? 'unknown' : eyesFromPhoto ? 'unconfirmed' : eyeClassOf(lab.eyes);
+    const eyesCount = (eyeClass === 'light' || eyeClass === 'dark') && Ls >= PARAMS.eyeLeanMinL;
     const leanRead = eyesCount ? (eyeClass === 'light' ? -1 : 1) * PARAMS.clearLean : 0;   // -1 cool .. +1 warm
     const levelOf = function (l) { return l < -0.35 ? 'cool' : l > 0.35 ? 'warm' : 'neutral'; };
     const tempRead = levelOf(leanRead);
@@ -221,9 +243,8 @@
     // the same colour and depth), when recorded, decides instead: soft, at most the top of the muted band;
     // clear, at least the start of the clear band; neither, moderate. The bands are the ones below.
     const hairL = lab.hair ? lab.hair[0] : null;
-    // the same limits as the lean: only on skin as light as the faces tested, and eyes from a photo only with white
-    const eyesTell = (eyeClass === 'light' || eyeClass === 'dark') && eyesTrusted && Ls >= PARAMS.eyeLeanMinL;
-    const chromaRead = clamp(PARAMS.chromaStart[eyesTell ? eyeClass : 'between'] +
+    // the same limits as the lean: light or dark eyes, confirmed, on skin as light as the faces tested
+    const chromaRead = clamp(PARAMS.chromaStart[eyesCount ? eyeClass : 'between'] +
       (hairL == null ? 0 : hairL < PARAMS.hairDarkL ? PARAMS.chromaHair : hairL > PARAMS.hairLightL ? -PARAMS.chromaHair : 0),
       PARAMS.chromaMuted, PARAMS.chromaClear - 0.5);
     const chromaPhoto = feats.reduce(function (s, k) { return s + VC.labToLch(lab[k])[1]; }, 0) / feats.length;
@@ -247,7 +268,7 @@
       contrast: contrast, contrastPair: contrastPair, contrastLevel: contrastLevel, edges: edges, contrastEdge: contrastEdge,
       band: [Math.max(PARAMS.bandLoMin, contrast * PARAMS.bandLoFactor), contrast * PARAMS.bandHiFactor + PARAMS.bandHiAdd],
       depth: depth, depthLevel: depthLevel,
-      skinHue: h, lean: lean, tempLevel: tempLevel, confidence: confidence, eyeClass: eyeClass,
+      skinHue: h, lean: lean, tempLevel: tempLevel, confidence: confidence, eyeClass: eyeClass, eyeName: eyeName, eyeGuess: eyesFromPhoto && lab.eyes ? nearestEye(hex.eyes) : null,
       // what the eyes give, before any daylight comparison; and how much temperature counts (rules.js)
       leanRead: leanRead, tempRead: tempRead, undertone: undertone, tempWeight: PARAMS.tempWeight[confidence],
       skinMeasured: skinMeasured,
@@ -844,7 +865,7 @@
     // the three daylight tests recorded on the You tab: listed until done, each with what it settles
     const moved = function (k) { return all.filter(function (c) { return c[k]; }).length; };
     // the first two are offered only while they would move a colour: the eyes already give a start
-    const EYE_WORD = { light: 'light (blue or grey)', dark: 'dark brown', between: 'between light and dark', unknown: 'not set' };
+    const EYE_WORD = { light: 'light (blue or grey)', dark: 'dark brown', between: 'between light and dark', unknown: 'not set', unconfirmed: 'from a photo, not yet confirmed' };
     if (p.confidence !== 'confirmed' && moved('checkDaylight')) tests.push({ title: 'Warm or cool: navy against chocolate', pair: ['#1d2a44', '#4a3326'], undertone: true, record: 'undertone',
       text: 'Hold a cool piece, then a warm one of the same depth, under your chin facing a window: navy and dark brown, or a white shirt and a cream one. Keep the two equally dark: a dark piece against a light one shows lightness, not warmth. If the cool one makes your face look clearer, you are cool; the warm one, warm; if neither wins, neutral. ' +
         (p.confidence === 'medium' ? 'Your eyes (' + EYE_WORD[p.eyeClass] + ') give a ' + p.tempRead + ' lean, which counts half until you confirm it.' : 'Your eyes (' + EYE_WORD[p.eyeClass] + ') give no clear lean, so temperature does not count until you record one.') +

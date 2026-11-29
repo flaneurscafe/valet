@@ -478,6 +478,11 @@ svg.ma { width: 100%; height: auto; max-height: 360px; overflow: visible; }
 .chip i { width: 20px; height: 20px; border-radius: 50%; border: var(--sw-edge); flex: none; }
 .chip:hover { border-color: var(--muted); }
 .chip.sel { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); font-weight: 600; }
+/* the photo's guess at the eye colour, until the person confirms a name (you.js, namedControls) */
+.chip.guess { border: 1px dashed var(--accent); color: var(--accent); }
+.chip.guess::after { content: ' · the photo\'s guess'; font-size: 0.7rem; opacity: 0.8; }
+.s-confirm { font: 0.9rem/1.5 var(--sans); margin: 0.2rem 0 0.4rem; }
+.s-confirm.ask { border-left: 3px solid var(--gold); padding: 0.2rem 0 0.2rem 0.6rem; }
 .s-body .seg { flex-wrap: wrap; }
 .s-grey { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.7rem; font: 0.82rem var(--sans); color: var(--muted); }
 .s-grey input { width: 100%; accent-color: var(--accent); margin: 0; }
@@ -1431,13 +1436,14 @@ ul.sources { list-style: none; padding-left: 0; }
 .cap-btn { align-self: center; }
 @media print { .gl-chips .cap-more { display: inline-flex; } .cap-btn { display: none; } }
 
-/* "Check in daylight": a colour at the face that pulls against an undertone reading not yet confirmed (engine.js, checkDaylight) */
+/* "Check in daylight": a colour at the face that pulls against a lean not yet confirmed (engine.js, checkDaylight). Half cool, half
+   warm, at the same depth (both L* 45), like the daylight comparison itself; until 1.25 it was half navy, half camel, the old test's colours. */
 .swatch.day .chip::after, .day-key { content: ''; position: absolute; right: 3px; top: 3px; width: 0.8rem; height: 0.8rem; border-radius: 50%;
-  border: 1.5px solid #fff; background: linear-gradient(90deg, #1d2a44 50%, #c19a6b 50%); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.5); }
+  border: 1.5px solid #fff; background: linear-gradient(90deg, #556d86 50%, #8b623c 50%); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.5); }
 .day-key { position: relative; display: inline-block; right: auto; top: 0.1rem; }
 .print-card .pc-c.day i { position: relative; }
 .print-card .pc-c.day i::after { content: ''; position: absolute; right: 2pt; top: 2pt; width: 7pt; height: 7pt; border-radius: 50%; border: 1pt solid #fff;
-  background: linear-gradient(90deg, #1d2a44 50%, #c19a6b 50%); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  background: linear-gradient(90deg, #556d86 50%, #8b623c 50%); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .print-card .day-key { width: 8pt; height: 8pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .print-card .pc-moves { break-inside: avoid; margin-bottom: 4pt; }
 .print-card .pc-mv { display: flex; flex-wrap: wrap; gap: 3pt 10pt; }
@@ -1449,3 +1455,30 @@ ul.sources { list-style: none; padding-left: 0; }
   -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .print-card .pc-key { margin: 2pt 0 4pt; break-after: avoid; page-break-after: avoid; }
 .print-card .pc-key .pc-meh { margin: 0 3pt 0 0; vertical-align: -1pt; }
+
+/* ---------- How to start (1.25): the start card on the You tab, and where each reading comes from ---------- */
+.you-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+.start-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; margin: 1rem 0; }
+.start-way { border: 1px solid var(--rule); border-radius: 8px; padding: 0.8rem 0.9rem; display: flex; flex-direction: column; gap: 0.4rem; font: 0.92rem/1.5 var(--sans); }
+.start-way.first { border: 2px solid var(--accent); }
+.start-way h3 { margin: 0; font: 600 1.1rem var(--serif); }
+.start-way p { margin: 0; }
+.start-way .src-tag { align-self: flex-start; margin-top: auto; }
+.sw-when { font: 600 0.72rem var(--sans); letter-spacing: 0.02em; color: var(--muted); }
+.start-way.first .sw-when { color: var(--accent); }
+.start-trust { background: var(--paper); border-radius: 6px; padding: 0.6rem 0.8rem; margin: 0; }
+@media (max-width: 700px) { .start-ways { grid-template-columns: minmax(0, 1fr); } }
+/* where a reading comes from: from words, a photo, or the person's own daylight check */
+.src-tag { display: inline-block; font: 600 0.7rem var(--sans); border-radius: 99px; padding: 0.05rem 0.5rem; white-space: nowrap; }
+.src-tag.est { background: #efe8da; color: #6b5a2a; }
+.src-tag.meas { background: #e1ebf2; color: #2c5b7a; }
+.src-tag.seen { background: #e3efe7; color: #2f6b47; }
+.src-tag.none { background: transparent; border: 1px solid var(--rule); color: var(--muted); }
+@media (prefers-color-scheme: dark) {
+  .src-tag.est { background: #3a3324; color: #d8c58f; }
+  .src-tag.meas { background: #1f3340; color: #9cc6e2; }
+  .src-tag.seen { background: #1f3a2a; color: #94d3ac; }
+}
+.src-line { font: 0.8rem/1.45 var(--sans); color: var(--muted); margin: 0.15rem 0 0.6rem; }
+.next-check { font: 0.85rem/1.5 var(--sans); background: var(--paper); border-radius: 6px; padding: 0.5rem 0.7rem; margin: 0.6rem 0; }
+@media print { .src-tag { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

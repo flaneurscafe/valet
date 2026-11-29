@@ -165,7 +165,7 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
   const EYE = n => D.features.eyes.find(e => e.id === n).hex;
   // a light face set by name or hand (so the eyes are trusted as entered); u: a daylight comparison recorded
   const pr = (eyes, extra, u) => E.analyseProfile(Object.assign({ samples: { white: null, skin: lc(78, 18, 57), hair: '#5a4636', eyes: eyes }, manual: { skin: true, hair: true, eyes: true }, useWhite: true, hairStyle: 'short', season: 'winter' }, extra || {}, u ? { undertone: u } : {}));
-  const cls = id => E.analyseProfile(Object.assign({}, D.demo, { samples: Object.assign({}, D.demo.samples, { eyes: EYE(id) }), manual: Object.assign({}, D.demo.manual, { eyes: true }) })).eyeClass;
+  const cls = id => E.analyseProfile(Object.assign({}, D.demo, { samples: Object.assign({}, D.demo.samples, { eyes: EYE(id) }), manual: Object.assign({}, D.demo.manual, { eyes: true }), eyeName: null })).eyeClass;
   chk('eyes: every named colour falls where the experiments put it (blue and grey light, brown dark, the rest between)',
     ['blue', 'greyblue', 'grey'].every(i => cls(i) === 'light') && ['brown', 'darkbrown'].every(i => cls(i) === 'dark') && ['green', 'hazel', 'amber', 'lightbrown'].every(i => cls(i) === 'between'),
     D.features.eyes.map(e => e.id + ' ' + cls(e.id)).join(', '));
@@ -178,7 +178,15 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
     pr(EYE('blue'), { samples: { white: null, skin: lc(78, 18, 50), hair: '#5a4636', eyes: EYE('blue') } }).lean === pr(EYE('blue'), { samples: { white: null, skin: lc(78, 18, 64), hair: '#5a4636', eyes: EYE('blue') } }).lean);
   chk('skin darker than the faces tested: the eyes give no lean', pr(EYE('darkbrown'), { samples: { white: null, skin: lc(42, 22, 57), hair: '#1a1412', eyes: EYE('darkbrown') } }).confidence === 'low');
   const photo = w => E.analyseProfile({ samples: { white: w, skin: lc(78, 18, 57), hair: '#5a4636', eyes: EYE('blue') }, manual: { skin: true, hair: true }, useWhite: true, hairStyle: 'short', season: 'winter' });
-  chk('eyes from a photo count only with a usable white reference (a warm lamp can make grey eyes look brown)', photo(null).confidence === 'low' && photo('#f2f2f2').confidence === 'medium');
+  chk('eyes from a photo give no lean until a name is confirmed (1.25: a hazel iris read as dark brown), with or without white paper',
+    photo(null).confidence === 'low' && photo('#f2f2f2').confidence === 'low' && photo('#f2f2f2').eyeClass === 'unconfirmed' && photo('#f2f2f2').eyeGuess === 'blue');
+  const named = (w, id) => E.analyseProfile({ samples: { white: w, skin: lc(78, 18, 57), hair: '#5a4636', eyes: EYE('darkbrown') }, manual: { skin: true, hair: true }, useWhite: true, hairStyle: 'short', season: 'winter', eyeName: id });
+  chk('a confirmed name counts, whatever the photo read: a dark-brown sample confirmed as hazel gives no lean, as grey a cool one',
+    named('#f2f2f2', 'hazel').eyeClass === 'between' && named('#f2f2f2', 'hazel').confidence === 'low' && named(null, 'grey').tempLevel === 'cool' && named(null, 'grey').confidence === 'medium');
+  chk('the photo\'s sample still sets the iris step to the skin after the name is confirmed', Math.abs(named(null, 'grey').lab.eyes[0] - window.VC.hexToLab(EYE('darkbrown'))[0]) < 0.5);
+  chk('an unknown eye name is ignored', named(null, 'violet').eyeClass === 'unconfirmed');
+  chk('a confirmation left over from another sample does not override eyes set by hand (the demo\'s grey-blue, then dark brown typed in)',
+    E.analyseProfile({ samples: { white: null, skin: lc(78, 18, 57), hair: '#5a4636', eyes: EYE('darkbrown') }, manual: { skin: true, hair: true, eyes: true }, useWhite: true, hairStyle: 'short', season: 'winter', eyeName: 'greyblue' }).eyeClass === 'dark');
   const temp = (h, a) => E.scoreColour(h, a).rules.find(r => r.id === 'temp');
   const gold = D.colours.find(c => c.name === 'Gold').hex;   // a gold tie, darker than this face's skin
   chk('low confidence: temperature counts for nothing (the rule scores 1, and says why)', temp(gold, low).score === 1 && /does not count/.test(temp(gold, low).text), JSON.stringify(temp(gold, low)));

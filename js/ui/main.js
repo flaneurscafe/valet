@@ -19,6 +19,7 @@
       measurements: Object.assign({}, s.measurements || {}),
       redness: s.redness || 'none', underEye: s.underEye || 'none', undertone: E.UNDERTONES.indexOf(s.undertone) >= 0 ? s.undertone : null,
         clarity: E.CLARITIES.indexOf(s.clarity) >= 0 ? s.clarity : null, paleTest: E.PALE_TESTS.indexOf(s.paleTest) >= 0 ? s.paleTest : null,
+      eyeName: typeof s.eyeName === 'string' && window.VDATA.features.eyes.some(function (e) { return e.id === s.eyeName; }) ? s.eyeName : null,
       hairStyle: E.HAIR[s.hairStyle] ? s.hairStyle : 'short',
       manual: Object.assign({}, s.manual || {}),
       grey: Math.max(0, Math.min(100, +s.grey || 0)), named: Object.assign({}, s.named || {}), fitMark: s.fitMark !== undefined ? s.fitMark !== false : V.state.fitMark !== false,
@@ -61,7 +62,7 @@
      palette is rebuilt from it with the current rules, and any colour whose tier differs from the
      saved palette is listed. A file with a palette but no colouring gets its colouring from the
      palette, as set by hand. */
-  const VERSION = '1.24';
+  const VERSION = '1.25';
   function paletteFor(season) {
     const a = E.analyseProfile(E.seasonProfile(V.state, season)); if (!a) return null;
     const r1 = function (x) { return Math.round(x * 10) / 10; };
@@ -258,6 +259,49 @@
   let seen = false;
   try { seen = !!localStorage.getItem(WELCOME); } catch (e) { seen = true; }
   if (!seen && !hash) openWelcome();
+
+  /* ---------- How to start: the start card on the You tab (1.25) ----------
+     Opens by itself the first time the You tab is shown (not while the welcome is open), and from
+     How to start at the top of the tab. Same handling as the welcome: Escape, the button or a click
+     outside closes it, focus goes back where it was. */
+  const START = 'valet.start.v1';
+  let startFrom = null;
+  function openStart() {
+    startFrom = document.activeElement;
+    $('#startDemo').hidden = hasProfile();
+    $('#startOv').hidden = false; document.body.classList.add('ov-open');
+    $('#startClose').focus();
+  }
+  function closeStart(then) {
+    $('#startOv').hidden = true; document.body.classList.remove('ov-open');
+    try { localStorage.setItem(START, '1'); } catch (e) { /* storage unavailable */ }
+    if (then) then(); else if (startFrom && startFrom.focus) startFrom.focus();
+  }
+  V.onYou = function () {
+    let done = false;
+    try { done = !!localStorage.getItem(START); } catch (e) { done = true; }
+    if (!done && $('#welcomeOv').hidden && $('#startOv').hidden) openStart();
+  };
+  $('#startOpen').addEventListener('click', openStart);
+  $('#startClose').addEventListener('click', function () { closeStart(); });
+  $('#startOv').addEventListener('click', function (e) { if (e.target === e.currentTarget) closeStart(); });
+  $('#startWords').addEventListener('click', function () {
+    closeStart(function () { V.showYouPane('colour'); V.activeSampler = 'skin'; V.update(); const el = $('#samplers'); if (el) { el.scrollIntoView({ block: 'start' }); const h = $('#samplers .sampler.active .s-head'); if (h) h.focus(); } });
+  });
+  $('#startPhoto').addEventListener('click', function () {
+    closeStart(function () { V.showYouPane('colour'); const t = $('.photo-tools'); if (t) { t.scrollIntoView({ block: 'center' }); const b = $('.photo-tools label.btn'); if (b) b.focus(); } });
+  });
+  $('#startDemo').addEventListener('click', function () { closeStart(function () { loadDemo(); showTab('colour'); }); });
+  document.addEventListener('keydown', function (e) {
+    if ($('#startOv').hidden) return;
+    if (e.key === 'Escape') { closeStart(); return; }
+    if (e.key === 'Tab') {
+      const f = $$('#startOv button:not([hidden]), #startOv a[href]'), i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { f[f.length - 1].focus(); e.preventDefault(); }
+      else if (!e.shiftKey && i === f.length - 1) { f[0].focus(); e.preventDefault(); }
+    }
+  });
+  if (V.activeTab === 'you') V.onYou();
 
   // arrow keys move between the choices of a segmented control
   document.addEventListener('keydown', function (e) {

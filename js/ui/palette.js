@@ -60,7 +60,7 @@
     return n ? ' ' + n.slice(2).charAt(0).toUpperCase() + n.slice(3) + '.' : '';
   }
   function dayLegend(n, a) {
-    return n + ' colour' + (n > 1 ? 's' : '') + ' near the face ' + (n > 1 ? 'carry' : 'carries') + ' this mark: ' + (n > 1 ? 'they pull' : 'it pulls') + ' against your ' + a.tempLevel + ' lean (' +
+    return n + ' colour' + (n > 1 ? 's' : '') + ' near the face ' + (n > 1 ? 'carry' : 'carries') + ' this mark, half cool and half warm at the same depth, like the check it asks for: ' + (n > 1 ? 'they suit' : 'it suits') + ' you now, but ' + (n > 1 ? 'pull' : 'pulls') + ' against your ' + a.tempLevel + ' lean (' +
       (a.confidence === 'medium' ? 'from your eyes, counted half' : 'not yet counted') + ') and would drop a tier if a daylight comparison confirms it. Hold a cool and a warm piece of the same depth at the jaw by a window (navy and dark brown, or a white and a cream shirt), and record which looks better on the You tab, under Daylight tests.';
   }
   function swatchHtml(s, sel) {

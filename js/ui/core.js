@@ -184,6 +184,7 @@
     if (s.undertone != null) s.undertone = pick(s.undertone, E.UNDERTONES, null);
     if (s.clarity != null) s.clarity = pick(s.clarity, E.CLARITIES, null);
     if (s.paleTest != null) s.paleTest = pick(s.paleTest, E.PALE_TESTS, null);
+    if (s.eyeName != null) s.eyeName = pick(s.eyeName, window.VDATA.features.eyes.map(function (e) { return e.id; }), null);
     s.underEye = pick(s.underEye, ['none', 'some', 'deep'], 'none');
     if (s.hairStyle != null) s.hairStyle = pick(s.hairStyle, ['short', 'long', 'none'], 'short');
     if (s.name != null && typeof s.name !== 'string') s.name = '';
@@ -211,7 +212,7 @@
 
   V.state = {
     samples: { white: null, skin: null, hair: null, eyes: null }, manual: {},
-    useWhite: true, measurements: {}, redness: 'none', underEye: 'none', undertone: null, clarity: null, paleTest: null, hairStyle: 'short', grey: 0, named: {}, fitMark: true,
+    useWhite: true, measurements: {}, redness: 'none', underEye: 'none', undertone: null, clarity: null, paleTest: null, eyeName: null, hairStyle: 'short', grey: 0, named: {}, fitMark: true,
     season: 'winter', summer: newSummer(),
     outfit: normOutfit(null), wardrobe: [], study: null, shape: {}, period: 'classic',
     myColours: [],  // colours read from photos of your own clothes (js/ui/photos.js)
@@ -270,6 +271,7 @@
     if (name === 'outfit') VWARD.render();
     if (name === 'proportion') V.renderProportion();
     if (name === 'fit') V.renderFit();
+    if (name === 'you' && V.onYou) V.onYou();   // the start card, the first time (main.js)
     V.mountChart();
     try { history.replaceState(null, '', '#' + name + (name === 'colour' && V.palPane && V.palPane !== 'colours' ? '/' + V.palPane : '')); } catch (e) { /* file:// */ }
     document.dispatchEvent(new Event('valet:layout'));   // the phone layout closes an open sheet
@@ -399,7 +401,7 @@
       title: 'White reference correction',
       what: 'Uses the white paper sample to remove the colour cast and exposure of the photo.',
       how: 'Leave on whenever the photo contains plain white paper in the same light as your face.',
-      use: 'Without it, warm lamps read as warm skin and can make grey eyes look brown, so eyes from such a photo give no warm-or-cool lean.'
+      use: 'Without it, warm lamps read as warm skin and cool shade as grey: every sample from the photo carries the colour of the light, and your contrast is read less reliably.'
     }
   };
   SAMPLERS.forEach(function (s) {
@@ -407,7 +409,7 @@
       white: { title: 'White reference', what: 'A sheet of plain, matte white printer paper in the photo.', how: V.say('Hold it beside your face, in the same light, not blown out to pure white. Click on it in the photo.', 'Hold it beside your face, in the same light, not blown out to pure white. Tap on it in the photo.'), use: 'Corrects the light’s colour cast and exposure for all other samples.' },
       skin: { title: 'Skin', what: 'Your skin colour, away from shadow, redness and shine.', how: V.say('Pick the depth that fits, then the undertone if you know it. Or, in a photo, click the cheek or the middle of the forehead, avoiding shiny highlights, blushing spots and shadow. In winter this is your untanned skin: use a photo from late autumn to early spring, and put a tanned one under Summer.', 'Pick the depth that fits, then the undertone if you know it. Or, in a photo, tap the cheek or the middle of the forehead, avoiding shiny highlights, blushing spots and shadow. In winter this is your untanned skin: use a photo from late autumn to early spring, and put a tanned one under Summer.'), use: 'The reference for every colour verdict: contrast, separation, temperature, Chevreul effect.' },
       hair: { title: 'Hair or brows', what: 'The colour your hair has where it still has pigment. With no hair, your eyebrows, or the beard if that is darker.', how: V.say('Pick the name that fits, or click a coloured mid-tone strand in the photo, not a highlight and not a grey hair. Then set the share of grey with the slider.', 'Pick the name that fits, or tap a coloured mid-tone strand in the photo, not a highlight and not a grey hair. Then set the share of grey with the slider.'), use: 'Sets your face contrast and depth, weighted by how much hair there is.' },
-      eyes: { title: 'Eyes', what: 'The colour of the iris.', how: V.say('Pick the name that fits. In a photo, zoom in if you can and click the coloured ring, not the black pupil or a reflection.', 'Pick the name that fits. In a photo, zoom in if you can and tap the coloured ring, not the black pupil or a reflection.'), use: 'Sets warm or cool (light eyes cool, dark brown eyes warm, others no lean) and where vividness starts; contributes to contrast and depth.' }
+      eyes: { title: 'Eyes', what: 'The colour of the iris.', how: V.say('Pick the name that fits. In a photo, zoom in if you can and click the coloured ring, not the black pupil or a reflection.', 'Pick the name that fits. In a photo, zoom in if you can and tap the coloured ring, not the black pupil or a reflection.'), use: 'The name sets warm or cool (blue and grey eyes cool, brown and dark brown warm, others no lean) and where vividness starts; from a photo, confirm the name Valet suggests, as a photo often reads eyes darker than they look. The sample also adds to contrast and depth.' }
     }[s.key];
   });
   function infoBtn(id) {
