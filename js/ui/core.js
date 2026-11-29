@@ -331,14 +331,14 @@
       use: 'Frames sit right at the face, so their temperature counts: gold is warm, silver cool, and an acetate frame is warm or cool by its colour (tortoiseshell warm, navy cool, black and grey neutral); colour verdicts take that into account. An acetate frame is also judged against the contrast your face carries, from the lightness of its colour: on a low-contrast face a black frame is seen before the face. The frame\'s width and lens depth for your face are on the Proportion tab.'
     },
     'daylight': {
-      title: 'Navy against camel', what: 'Your undertone, cool, warm or neutral, as you see it on yourself, which settles what a photo can only estimate.',
-      how: 'By a window in daylight, hold something navy and something camel (or a sheet of each colour) under the jaw in turn. If navy looks clean and camel makes the skin faintly muddy or sallow, choose Navy wins. If camel looks warm and alive and navy hard or grey, choose Camel wins. If neither clearly wins, choose Neither wins. Ask someone to watch if you can.',
-      use: 'Until it is recorded, temperature counts by the confidence of the reading (nothing if the skin was set by hand or read without white paper, half with white paper, in full when the reading is clear) and it never keeps a colour from the face on its own. Once recorded, it counts in full and can, and the palette drops its "check in daylight" marks.'
+      title: 'Cool against warm, the same depth', what: 'Whether cool or warm colours suit you, as you see it on yourself. Optional: without it, Valet takes a lean from your eyes.',
+      how: 'By a window in daylight, hold a cool piece and a warm piece of the same depth under the jaw in turn: navy and dark brown, or a white shirt and a cream one. Keep the two equally dark, or you are comparing light against dark instead of cool against warm. If the cool one makes the face look clearer, choose The cool one. If the warm one does, choose The warm one. If neither clearly wins, choose Neither. Ask someone to watch if you can.',
+      use: 'Without it, warm or cool comes from your eyes (light eyes cool, dark brown eyes warm, others no lean), counts half, and never keeps a colour from the face on its own: the experiments behind it used women\'s faces only. Once recorded, it counts in full and can, and the palette drops its "check in daylight" marks. Before 1.24 this compared navy with camel, which differ in depth, so it measured lightness as much as warmth.'
     },
     'clarity': {
-      title: 'Cobalt against slate blue', what: 'Whether your colouring carries clear, vivid colour or suits softer, greyed colour, as you see it on yourself.',
-      how: 'By a window in daylight, hold something cobalt (a bright, pure blue) and something slate blue (a greyed blue) under your chin in turn. If cobalt makes the skin look clearer and the eyes brighter, choose Cobalt looks better. If cobalt seems to wear you, arriving before your face does, and slate looks calm and natural, choose Slate looks better. If neither clearly wins, choose No clear difference.',
-      use: 'How vivid a colour can be at your face. A photo reads it from your skin, hair and eyes, but phones make skin look more vivid than it is, so a recorded answer replaces the photo: soft caps it at muted, clear lifts it to clear, in between keeps it moderate. Until then the Palette counts the colours near the face that a soft answer would move.'
+      title: 'Vivid against greyed, the same colour', what: 'Whether your colouring carries clear, vivid colour or suits softer, greyed colour, as you see it on yourself. Optional.',
+      how: 'By a window in daylight, hold a vivid piece and a greyed piece of about the same colour and depth under your chin in turn: a bright blue and a slate blue, an emerald and a sage, a red and a brick. If the vivid one makes the skin look clearer and the eyes brighter, choose The vivid one. If it seems to wear you, arriving before your face does, and the greyed one looks calm and natural, choose The greyed one. If neither clearly wins, choose No clear difference.',
+      use: 'How vivid a colour can be at your face. Without it, Valet starts from your eyes and hair, inside the moderate band: dark eyes a little more vivid, light eyes a little softer, as observers chose. A recorded answer replaces that: soft caps it at muted, clear lifts it to clear, in between keeps it moderate. Until then the Palette counts the colours near the face that a soft answer would move.'
     },
     'paleTest': {
       title: 'A colour as light as your skin, against white', what: 'Whether a colour that differs from your skin only in hue, not in lightness, still frames your face or blends into it.',
@@ -361,9 +361,9 @@
       use: 'Hair is the frame of the face. With hair, the step between hair and skin sets your contrast in full. Without it the brows carry the contrast and count for less, your skin is nearly all that is seen, and the collar has to do the framing. Short or long changes only your depth (how light or dark your head reads overall), not the colour verdicts.'
     },
     'undertone': {
-      title: 'Undertone', what: 'Whether your skin leans pink (cool) or golden (warm). It is separate from how light or dark you are.',
+      title: 'Undertone', what: 'Whether your skin leans pink or golden. It sets the shade of the named skin colour; since 1.24 it no longer sets warm or cool, which comes from your eyes.',
       how: 'The best home test: white paper held by the face in daylight shows the skin as pinker or yellower beside it. Skin that burns and hardly tans is more often cool, skin that tans easily more often warm. The guides also use wrist veins (blue for cool, green for warm), but the colour a vein shows depends mostly on its depth and width and on how the skin scatters light, not on your pigments (How it works, section 16). If the tests disagree, choose Neutral.',
-      use: 'Sets the temperature reading. Cool favours blues, greys and blue-reds at the face; warm favours earth colours and cream. Neutral holds neither against you. A photo with white paper measures this instead of guessing it.'
+      use: 'Sets the hue of your skin colour, which matters for how close a garment comes to it. It does not set warm or cool: in experiments, changing a face\'s skin colour did not change which clothes suited it, and changing its eyes did (How it works, section 3).'
     },
     'hairTone': {
       title: 'Tone', what: 'The cast of the colour, in the words of a hair-colour chart: ash is greyer and cooler, golden is yellower and warmer.',
@@ -399,7 +399,7 @@
       title: 'White reference correction',
       what: 'Uses the white paper sample to remove the colour cast and exposure of the photo.',
       how: 'Leave on whenever the photo contains plain white paper in the same light as your face.',
-      use: 'Without it, warm lamps read as warm skin. The temperature reading is then marked low confidence.'
+      use: 'Without it, warm lamps read as warm skin and can make grey eyes look brown, so eyes from such a photo give no warm-or-cool lean.'
     }
   };
   SAMPLERS.forEach(function (s) {
@@ -407,7 +407,7 @@
       white: { title: 'White reference', what: 'A sheet of plain, matte white printer paper in the photo.', how: V.say('Hold it beside your face, in the same light, not blown out to pure white. Click on it in the photo.', 'Hold it beside your face, in the same light, not blown out to pure white. Tap on it in the photo.'), use: 'Corrects the light’s colour cast and exposure for all other samples.' },
       skin: { title: 'Skin', what: 'Your skin colour, away from shadow, redness and shine.', how: V.say('Pick the depth that fits, then the undertone if you know it. Or, in a photo, click the cheek or the middle of the forehead, avoiding shiny highlights, blushing spots and shadow. In winter this is your untanned skin: use a photo from late autumn to early spring, and put a tanned one under Summer.', 'Pick the depth that fits, then the undertone if you know it. Or, in a photo, tap the cheek or the middle of the forehead, avoiding shiny highlights, blushing spots and shadow. In winter this is your untanned skin: use a photo from late autumn to early spring, and put a tanned one under Summer.'), use: 'The reference for every colour verdict: contrast, separation, temperature, Chevreul effect.' },
       hair: { title: 'Hair or brows', what: 'The colour your hair has where it still has pigment. With no hair, your eyebrows, or the beard if that is darker.', how: V.say('Pick the name that fits, or click a coloured mid-tone strand in the photo, not a highlight and not a grey hair. Then set the share of grey with the slider.', 'Pick the name that fits, or tap a coloured mid-tone strand in the photo, not a highlight and not a grey hair. Then set the share of grey with the slider.'), use: 'Sets your face contrast and depth, weighted by how much hair there is.' },
-      eyes: { title: 'Eyes', what: 'The colour of the iris.', how: V.say('Pick the name that fits. In a photo, zoom in if you can and click the coloured ring, not the black pupil or a reflection.', 'Pick the name that fits. In a photo, zoom in if you can and tap the coloured ring, not the black pupil or a reflection.'), use: 'Contributes to contrast, depth and chroma.' }
+      eyes: { title: 'Eyes', what: 'The colour of the iris.', how: V.say('Pick the name that fits. In a photo, zoom in if you can and click the coloured ring, not the black pupil or a reflection.', 'Pick the name that fits. In a photo, zoom in if you can and tap the coloured ring, not the black pupil or a reflection.'), use: 'Sets warm or cool (light eyes cool, dark brown eyes warm, others no lean) and where vividness starts; contributes to contrast and depth.' }
     }[s.key];
   });
   function infoBtn(id) {

@@ -68,7 +68,7 @@
         const w = corrected(st, 'skin'), s2 = corrected(p, 'skin');
         if (w && s2) {
           p.samples.skin = halfway(w, s2); p.manual.skin = true; delete p.named.skin; p.skinWhite = null;
-          p.tanFrom = { manual: !!(st.manual && st.manual.skin), white: st.samples.white, estimate: true, half: true, hue: VC.labToLch(VC.hexToLab(w))[2] };
+          p.tanFrom = { manual: !!(st.manual && st.manual.skin), white: st.samples.white, estimate: true, half: true };
         }
       }
     } else {
@@ -77,8 +77,8 @@
       p.samples.skin = su.mode === 'same' ? w : season === 'autumn' ? halfway(w, tanned(w)) : tanned(w);
       p.manual.skin = true;          // already a true colour; nothing to correct
       delete p.named.skin;
-      // Temperature confidence follows the winter reading it was derived from.
-      p.tanFrom = { manual: !!(st.manual && st.manual.skin), white: st.samples.white, estimate: su.mode !== 'same', half: season === 'autumn', hue: VC.labToLch(VC.hexToLab(w))[2] };
+      // Whether the skin counts as measured follows the winter reading it was derived from.
+      p.tanFrom = { manual: !!(st.manual && st.manual.skin), white: st.samples.white, estimate: su.mode !== 'same', half: season === 'autumn' };
     }
     return p;
   }
@@ -94,7 +94,7 @@
   };
   const EYE_AREA = 0.08;
   /* The results the daylight tests can record; anything else is "not done".
-     undertone: navy against camel. clarity: cobalt against slate. paleTest: a colour at the skin's own
+     undertone: a cool against a warm piece of the same depth. clarity: a vivid against a greyed piece. paleTest: a colour at the skin's own
      lightness against white (does a colour told from the skin by hue alone blend into the face?). */
   const UNDERTONES = ['cool', 'warm', 'neutral'];
   const CLARITIES = ['clear', 'soft', 'neither'];
@@ -127,6 +127,19 @@
   function hairShown(baseHex, grey) {
     if (!baseHex || !grey) return baseHex;
     return mixLab(baseHex, window.VDATA.features.whiteHair, grey / 100);
+  }
+
+  /* Light or dark eyes, the distinction the experiments tested (Perrett 2023: blue or grey against dark
+     brown). Light: blue or grey, read as b* below 0 (towards blue) or almost no colour at all. Dark: brown
+     (red-yellow hue, some colour) and darker than PARAMS.eyeDarkL. Everything else, green, hazel, amber,
+     light brown, is between, which the experiments did not test. Read from the colour, so a name, a colour
+     set by hand and a photo sample are judged alike; checked against every named eye colour (tests/scenarios.js). */
+  function eyeClassOf(lab) {
+    if (!lab) return 'unknown';
+    const lch = VC.labToLch(lab), L = lab[0], C = lch[1], hue = lch[2];
+    if (lab[2] < 0 || (C < 6 && L >= 25)) return 'light';
+    if (lab[1] > 0 && hue >= 20 && hue <= 80 && C >= 5 && L < PARAMS.eyeDarkL) return 'dark';
+    return 'between';
   }
 
   /* The difference between two hue angles in degrees, 0 to 180. */
@@ -163,29 +176,35 @@
     depth /= wSum;
     const depthLevel = depth > 62 ? 'light' : depth > 45 ? 'medium' : 'deep';
 
-    // Temperature lean from the skin's hue angle.
+    // Whether the skin was read from a photo with a usable white reference (not typed in, picked by name
+    // or read without white): only then does a clash with it fail an outfit (checkOutfit, the face rule).
+    const src = profile.tanFrom || { manual: !!(profile.manual && profile.manual.skin), white: whiteFor(profile, 'skin') };
+    const skinMeasured = !src.manual && !!(profile.useWhite && src.white) && !VC.whiteProblem(src.white);
     const skinLch = VC.labToLch(lab.skin);
-    const h = skinLch[2];
-    const leanRead = clamp((h - PARAMS.neutralHue) / PARAMS.leanSpan, -1, 1); // -1 cool .. +1 warm
+    const h = skinLch[2];   // shown on the You tab; it no longer sets warm or cool (below)
+
+    // Warm or cool, from the eyes (How it works, section 3). In the only experiments that test clothing
+    // colour against complexion, changing the skin's colour alone did not change which colours observers
+    // chose for a face; changing only the eyes did: dark eyes drew warmer colours, light eyes cooler ones
+    // (Perrett 2023, pp. 13, 20; Perrett and Sprengelmeyer 2021, p. 10). Until 1.24 Valet read the lean from
+    // the skin's hue angle, which barely differs between faces that look warm and cool (26° against 28°,
+    // Perrett and Sprengelmeyer 2021, p. 8) and which a photo reads least reliably. Those studies used
+    // young White women's faces only; no study has tested men's, so the lean counts half (medium) and is
+    // never enough on its own to keep a colour from the face. It counts only on skin at least as light as
+    // the faces tested (PARAMS.eyeLeanMinL), and not for eyes between light and dark, which were not tested.
+    const eyeClass = eyeClassOf(lab.eyes);
+    const eyesFromPhoto = !!(profile.samples.eyes && !(profile.manual && profile.manual.eyes));
+    const eyesTrusted = !eyesFromPhoto || (!!(profile.useWhite && profile.samples.white) && !VC.whiteProblem(profile.samples.white));
+    const eyesCount = eyeClass !== 'between' && eyeClass !== 'unknown' && eyesTrusted && Ls >= PARAMS.eyeLeanMinL;
+    const leanRead = eyesCount ? (eyeClass === 'light' ? -1 : 1) * PARAMS.clearLean : 0;   // -1 cool .. +1 warm
     const levelOf = function (l) { return l < -0.35 ? 'cool' : l > 0.35 ? 'warm' : 'neutral'; };
     const tempRead = levelOf(leanRead);
-    const src = profile.tanFrom || { manual: !!(profile.manual && profile.manual.skin), white: whiteFor(profile, 'skin') };
-    const byHand = src.manual;
-    const whiteOk = !byHand && !!(profile.useWhite && src.white) && !VC.whiteProblem(src.white);
-    let confidence = whiteOk ? 'medium' : 'low';
-    // An estimated tan is worked out from the winter skin, so how clear the undertone reads is the
-    // winter reading's: the tan moves the hue by a degree or two, and the undertone not at all.
-    const clearHue = profile.tanFrom && profile.tanFrom.estimate && profile.tanFrom.hue != null ? profile.tanFrom.hue : h;
-    if (confidence === 'medium' && Math.abs((clearHue - PARAMS.neutralHue) / PARAMS.leanSpan) > PARAMS.clearLean) confidence = 'good';
-    // The daylight test (navy against camel at the jaw, by a window), recorded on the You tab, settles
-    // the undertone: it is seen on the person, not inferred from one hue angle of a photo or a pick by
-    // name. A cool or warm result is a difference seen in daylight, so it is a clear lean: at least
-    // PARAMS.clearLean, the strength at which a photo reading counts as clear (a reading that agrees and
-    // is stronger keeps its own). Neutral is neutral. Until 1.23 an overruling result gave only ±0.5,
-    // too weak for camel, the test's own colour, ever to leave the face of someone who saw it look muddy.
+    let confidence = eyesCount ? 'medium' : 'low';
+    // The daylight comparison (a cool and a warm piece of the same depth at the jaw, by a window), recorded
+    // on the You tab, overrides the eyes: it is seen on the person. A cool or warm result is a difference
+    // seen in daylight, so it is a clear lean: at least PARAMS.clearLean. Neutral is neutral.
     const undertone = UNDERTONES.indexOf(profile.undertone) >= 0 ? profile.undertone : null;
     let lean = leanRead;
-    const confRead = confidence;   // how the skin itself was read, before the daylight test
     if (undertone) {
       confidence = 'confirmed';
       if (undertone === 'neutral') lean = 0;
@@ -193,14 +212,21 @@
     }
     const tempLevel = levelOf(lean);
 
-    // Chroma: how vivid the person's own colouring is. An unweighted mean on purpose: the eyes
-    // are small, but they are where people look.
-    // How vivid a colouring is, read from the photo: the mean chroma of skin, hair and eyes. A phone's
-    // processing raises it (three photos of one face, paper and all, read 32-35; a spectrophotometer finds
-    // about 19 on Caucasian cheeks: Xiao et al. 2017, Table 2), so the daylight test of cobalt against slate, when recorded, decides
-    // instead: slate wins, soft, at most the top of the muted band; cobalt wins, clear, at least the start
-    // of the clear band; neither, moderate, within the moderate band. The bands are the ones below.
-    const chromaRead = feats.reduce(function (s, k) { return s + VC.labToLch(lab[k])[1]; }, 0) / feats.length;
+    // How vivid a colouring is. Until 1.24 this was the mean chroma of skin, hair and eyes as photographed,
+    // but a phone raises it (three photos of one face, paper and all, read 32-35; a spectrophotometer finds
+    // about 19 on Caucasian cheeks: Xiao et al. 2017, Table 2). It now starts from the eyes and hair, which
+    // is what observers followed: dark eyes drew more vivid colours, light eyes softer ones, and dark hair
+    // and brows slightly more vivid ones (Perrett 2023, pp. 20-23). The effect is moderate, so the start stays
+    // inside the moderate band (PARAMS.chromaStart). The daylight comparison (a vivid and a greyed piece of
+    // the same colour and depth), when recorded, decides instead: soft, at most the top of the muted band;
+    // clear, at least the start of the clear band; neither, moderate. The bands are the ones below.
+    const hairL = lab.hair ? lab.hair[0] : null;
+    // the same limits as the lean: only on skin as light as the faces tested, and eyes from a photo only with white
+    const eyesTell = (eyeClass === 'light' || eyeClass === 'dark') && eyesTrusted && Ls >= PARAMS.eyeLeanMinL;
+    const chromaRead = clamp(PARAMS.chromaStart[eyesTell ? eyeClass : 'between'] +
+      (hairL == null ? 0 : hairL < PARAMS.hairDarkL ? PARAMS.chromaHair : hairL > PARAMS.hairLightL ? -PARAMS.chromaHair : 0),
+      PARAMS.chromaMuted, PARAMS.chromaClear - 0.5);
+    const chromaPhoto = feats.reduce(function (s, k) { return s + VC.labToLch(lab[k])[1]; }, 0) / feats.length;
     const clarity = CLARITIES.indexOf(profile.clarity) >= 0 ? profile.clarity : null;
     const chroma = clarity === 'soft' ? Math.min(chromaRead, PARAMS.chromaMuted)
       : clarity === 'clear' ? Math.max(chromaRead, PARAMS.chromaClear)
@@ -221,13 +247,12 @@
       contrast: contrast, contrastPair: contrastPair, contrastLevel: contrastLevel, edges: edges, contrastEdge: contrastEdge,
       band: [Math.max(PARAMS.bandLoMin, contrast * PARAMS.bandLoFactor), contrast * PARAMS.bandHiFactor + PARAMS.bandHiAdd],
       depth: depth, depthLevel: depthLevel,
-      skinHue: h, lean: lean, tempLevel: tempLevel, confidence: confidence,
-      // what the photo or the pick by name reads, before any daylight test; and how much temperature counts (rules.js)
+      skinHue: h, lean: lean, tempLevel: tempLevel, confidence: confidence, eyeClass: eyeClass,
+      // what the eyes give, before any daylight comparison; and how much temperature counts (rules.js)
       leanRead: leanRead, tempRead: tempRead, undertone: undertone, tempWeight: PARAMS.tempWeight[confidence],
-      // the skin was read from a photo with a white reference (not typed in or picked by name, not read
-      // without white): only then does a clash with it fail an outfit (checkOutfit, the face rule)
-      skinMeasured: confRead !== 'low',   // the daylight test settles the undertone, not the skin's colour
-      chroma: chroma, chromaLevel: chromaLevel, chromaRead: chromaRead, clarity: clarity,
+      skinMeasured: skinMeasured,
+      // chromaRead: where vividness starts without a daylight comparison; chromaPhoto: the photo's mean, shown only
+      chroma: chroma, chromaLevel: chromaLevel, chromaRead: chromaRead, chromaPhoto: chromaPhoto, clarity: clarity,
       paleTest: PALE_TESTS.indexOf(profile.paleTest) >= 0 ? profile.paleTest : null,
       hairStyle: style, hairLabel: H.label,
       redness: profile.redness || 'none', underEye: profile.underEye || 'none'
@@ -330,13 +355,11 @@
     // 3. Temperature (B)
     const tColour = neutral ? VC.hueTemperature(lch[2]) * Math.min(1, C / 25) * 0.6
       : VC.hueTemperature(lch[2]) * Math.min(1, C / 25);
-    // How far the colour pulls against the undertone (sTempFull, as if the reading were confirmed), and
-    // how much of that counts: the reading's confidence sets the weight (PARAMS.tempWeight). One hue
-    // angle from a photo without white, or a skin picked by name, says little about undertone, so
-    // there it counts for nothing until the daylight test settles it; with white, half; a clear
-    // reading in good light, in full. Either way temperature caps a tier (the weakest rule, below)
-    // only once the daylight test has confirmed the undertone: until then it is one rule of four in
-    // the score, as How it works (section 8) says.
+    // How far the colour pulls against the lean (sTempFull, as if the reading were confirmed), and how
+    // much of that counts: the reading's confidence sets the weight (PARAMS.tempWeight). Eyes between
+    // light and dark, or none, give no lean, and it counts for nothing; light or dark eyes, half. Either
+    // way temperature caps a tier (the weakest rule, below) only once a daylight comparison has
+    // confirmed the lean: until then it is one rule of four in the score, as How it works (section 8) says.
     // Two things lower the score: the pull of a colour against the lean, and, for a neutral undertone, any
     // strong temperature at all (0.25 of it at a lean of 0). The second fades out as the lean grows to the
     // edge of the neutral band (0.35), where the pull takes over, so the score has no step there. Until
@@ -355,9 +378,8 @@
     // the words follow the score: a colour that lowers it is never called neutral
     const tWord = tColour > 0.3 ? 'warm' : tColour < -0.3 ? 'cool' : tColour > 0.1 ? 'slightly warm' : tColour < -0.1 ? 'slightly cool' : 'temperature-neutral';
     const TEMP_SO = {
-      low: ' Your undertone reading is low confidence, so this does not count yet: the daylight test on the You tab settles it.',
-      medium: ' Your undertone reading is medium confidence, so this counts half until the daylight test on the You tab confirms it.',
-      good: ' It lowers the score; it can keep the colour from the face on its own only once the daylight test on the You tab confirms your undertone.'
+      low: ' Valet has no clear warm or cool lean for you (it comes from the eyes), so this does not count; a daylight comparison on the You tab can settle it.',
+      medium: ' Your lean comes from your eyes, so this counts half until a daylight comparison on the You tab confirms it.'
     };
     rules.push({
       id: 'temp', level: 'B', score: sTemp, full: sTempFull,
@@ -369,7 +391,7 @@
     // 4. Chroma (B)
     const chromaScore = function (ch) { const ex = C - (ch + PARAMS.chromaExcess); return ex > 0 ? clamp(1 - ex / 40, 0, 1) : 1; };
     const sChroma = chromaScore(p.chroma);
-    // until the cobalt-against-slate test is recorded: the score if it showed a soft colouring
+    // until the vivid-against-greyed comparison is recorded: the score if it showed a soft colouring
     const sChromaSoft = p.clarity || p.chromaRead == null ? sChroma : chromaScore(Math.min(p.chromaRead, PARAMS.chromaMuted));
     rules.push({
       id: 'chroma', level: 'B', score: sChroma,
@@ -466,7 +488,7 @@
     const tierNoTemp = sTemp >= 1 ? tier : tierOf(clamp(raw + CW.temp * (1 - sTemp), 0, 1), othersMin);
     // Until the daylight test is recorded: the tier this colour would have if it confirmed the reading
     // (temperature in full, and able to cap the tier). A colour at the face that would drop is marked
-    // on the palette, "against your undertone reading: check it in daylight".
+    // on the palette, "against your lean: check it in daylight".
     const tierPale = p.paleTest || !hueOnly ? tier : tierWith('contrast', sContrastPale, sepPale);
     const tierSoft = sChromaSoft === sChroma ? tier : tierWith('chroma', sChromaSoft);
     const tierConfirmed = tGate ? tier : tierOf(clamp(raw + CW.temp * (sTempConf - sTemp), 0, 1), Math.min(othersMin, sTempConf));
@@ -723,8 +745,8 @@
   }
   function tempSays(p) {
     return p.confidence === 'confirmed' ? ''
-      : p.confidence === 'medium' ? ' Your undertone reading is medium confidence, so this counts half, and only as a note, until the daylight test on the You tab confirms it.'
-        : ' Until the daylight test on the You tab confirms your undertone, this is a note, not a failure.';
+      : p.confidence === 'medium' ? ' Your lean comes from your eyes, so this counts half, and only as a note, until a daylight comparison on the You tab confirms it.'
+        : ' Until a daylight comparison on the You tab confirms a lean, this is a note, not a failure.';
   }
 
   /* The frame's own temperature: gold warm, silver cool; an acetate frame by its hue, scaled down
@@ -821,12 +843,14 @@
     const tests = [];
     // the three daylight tests recorded on the You tab: listed until done, each with what it settles
     const moved = function (k) { return all.filter(function (c) { return c[k]; }).length; };
-    if (p.confidence !== 'confirmed') tests.push({ title: 'Undertone: navy against camel', pair: ['#1d2a44', '#c19a6b'], undertone: true, record: 'undertone',
-      text: 'Hold one, then the other, under your chin facing a window. If navy looks clean and camel makes the skin faintly muddy, you are cool; if camel looks warm and alive and navy hard, warm; if neither wins, neutral. A photo reads your undertone ' + p.tempRead + ' (' + p.confidence + ' confidence). Record what you saw on the You tab, under Daylight tests.' +
-        (moved('checkDaylight') ? ' ' + moved('checkDaylight') + ' colours near the face depend on it.' : '') });
-    if (!p.clarity) tests.push({ title: 'Clear or soft: cobalt against slate', pair: ['#2a52be', '#5a6f8c'], record: 'clarity',
-      text: 'Hold one, then the other, under your chin facing a window. If cobalt makes the skin look clearer and the eyes brighter, you carry clear colour; if cobalt wears you and slate looks calm and natural, soft; if neither wins, in between. A photo reads your colouring ' + p.chromaLevel + ', but phones make skin look more vivid than it is. Record what you saw on the You tab, under Daylight tests.' +
-        (moved('checkClarity') ? ' ' + moved('checkClarity') + ' colours near the face depend on it.' : '') });
+    // the first two are offered only while they would move a colour: the eyes already give a start
+    const EYE_WORD = { light: 'light (blue or grey)', dark: 'dark brown', between: 'between light and dark', unknown: 'not set' };
+    if (p.confidence !== 'confirmed' && moved('checkDaylight')) tests.push({ title: 'Warm or cool: navy against chocolate', pair: ['#1d2a44', '#4a3326'], undertone: true, record: 'undertone',
+      text: 'Hold a cool piece, then a warm one of the same depth, under your chin facing a window: navy and dark brown, or a white shirt and a cream one. Keep the two equally dark: a dark piece against a light one shows lightness, not warmth. If the cool one makes your face look clearer, you are cool; the warm one, warm; if neither wins, neutral. ' +
+        (p.confidence === 'medium' ? 'Your eyes (' + EYE_WORD[p.eyeClass] + ') give a ' + p.tempRead + ' lean, which counts half until you confirm it.' : 'Your eyes (' + EYE_WORD[p.eyeClass] + ') give no clear lean, so temperature does not count until you record one.') +
+        ' Record what you saw on the You tab, under Daylight tests. ' + moved('checkDaylight') + ' colours near the face depend on it.' });
+    if (!p.clarity && moved('checkClarity')) tests.push({ title: 'Clear or soft: a vivid piece against a greyed one', pair: ['#2a52be', '#5a6f8c'], record: 'clarity',
+      text: 'Hold a vivid piece, then a greyed one of about the same colour and depth, under your chin facing a window: a bright blue and a slate blue, an emerald and a sage, a red and a brick. If the vivid one makes the skin look clearer and the eyes brighter, you carry clear colour; if it wears you and the greyed one looks natural, soft; if neither wins, in between. Until then Valet starts from your eyes and hair: ' + p.chromaLevel + '. Record what you saw on the You tab, under Daylight tests. ' + moved('checkClarity') + ' colours near the face depend on it.' });
     const probe = paleProbe(p);
     if (!p.paleTest && probe) tests.push({ title: 'Pale colours: ' + probe.name.toLowerCase() + ' against white', pair: [probe.hex, '#f7f6f2'], record: 'paleTest',
       text: probe.name + ' is about as light as your skin, so only its hue tells it from your face. Hold it, then something white, under your chin facing a window. If ' + probe.name.toLowerCase() + ' makes the face look flat or blurred where white keeps it defined, it blends; if both keep the face defined, it holds. Record what you saw on the You tab, under Daylight tests.' +

@@ -59,14 +59,14 @@
     }
     else if (match.length) {
       const f = fams[0];
-      // against the undertone, weighed by how sure the reading is, as a colour is (engine.js, tempWeigh):
-      // a failure only once the daylight test has confirmed it, a note before, nothing at low confidence
+      // against the lean, weighed by how sure it is, as a colour is (engine.js, tempWeigh):
+      // a failure only once a daylight comparison has confirmed it, a note before, nothing without a lean
       const against = f === 'warm' && cool ? 0.45 : f === 'cool' && warm ? 0.7 : 1;
       const sc = tempWeigh(p, against);
       if (sc < 0.85 && f === 'warm') ad({ id: 'metal', score: sc, text: 'Warm metal (' + desc(match) + ') against cool colouring: a stray warm note. Silver, steel or gunmetal agree with you.' + tempSays(p) });
       else if (sc < 0.85) ad({ id: 'metal', score: sc, text: 'Cool metal (' + desc(match) + ') against warm colouring. Gold agrees with you better.' + tempSays(p) });
       else ad({ id: 'metal', score: 1, text: 'Metal: ' + desc(match) + ', one metal through the outfit' + (glassMetal && fam(glassMetal) !== f ? '. Your ' + glassMetal + ' frames are judged with your face, so the rest can stay as it is.' : '.') +
-        (against < 1 ? ' It is ' + f + ' against your ' + p.tempLevel + ' undertone reading, which is ' + p.confidence + ' confidence, so it is not held against you: the daylight test on the You tab settles it.' : '') });
+        (against < 1 ? ' It is ' + f + ' against your ' + p.tempLevel + ' lean, which comes from your eyes and is not settled, so it is not held against you: a daylight comparison on the You tab settles it.' : '') });
     }
     if (acc.ring && acc.ring.on && match.length && fam(acc.ring.metal) !== fams[0]) ad({ id: 'metal', score: 0.95,
       text: 'The ' + M[acc.ring.metal].name.toLowerCase() + ' ring differs from the other metal. A ring worn every day is usually let stand outside the matching rule.' });
@@ -176,7 +176,7 @@
       const fName = gl.frame === 'acetate' ? 'your ' + ft + '-coloured frames' : gl.frame + ' frames';
       const pull = ft === 'warm' ? p.tempLevel !== 'warm' : p.tempLevel === 'warm';
       const second = pull ? near.filter(function (k) { const t = scoreCached(L[k].mean, p).temperature; return ft === 'warm' ? t > 0.4 : t < -0.4; }) : [];
-      // weighed by the undertone reading's confidence, like every judgement against it (tempWeigh)
+      // weighed by the lean's confidence, like every judgement against it (tempWeigh)
       const gs = tempWeigh(p, 0.8);
       if (second.length && gs < 0.85) add({ id: 'glasses', group: 'colour', score: gs, slots: second,
         text: 'With ' + fName + ', ' + second.map(nm).join(' and ') + (second.length > 1 ? ' are' : ' is') + ' a second ' + ft + ' note at the face, beside the frames. Let the frames be the one ' + ft + ' note: a ' + (ft === 'warm' ? 'cool or neutral' : 'warm or neutral') + ' colour there instead.' });

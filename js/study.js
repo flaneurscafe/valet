@@ -199,15 +199,15 @@
 
   /* The words of the "check in daylight" mark on a colour of the palette (engine.js, checkDaylight), or ''. */
   function dayNote(s, a) {
-    return (s.checkDaylight ? '. Against your ' + a.tempLevel + ' undertone reading: tier ' + s.tierConfirmed + ' if the daylight test confirms it, so check it in daylight' : '') +
-      (s.checkClarity ? '. Tier ' + s.tierSoft + ' if the cobalt-against-slate test shows you suit soft colour' : '') +
+    return (s.checkDaylight ? '. Against your ' + a.tempLevel + ' lean from the eyes: tier ' + s.tierConfirmed + ' if a daylight comparison confirms it, so check it in daylight' : '') +
+      (s.checkClarity ? '. Tier ' + s.tierSoft + ' if the vivid-against-greyed comparison shows you suit soft colour' : '') +
       (s.checkPale ? '. Tier ' + s.tierPale + ' if the pale-colours test shows such colours blend into your face' : '');
   }
   /* One line for the tests not yet done that would move colours at the face, or ''. */
   function openTests(scored) {
     const n = function (k) { return scored.filter(function (s) { return s[k]; }).length; };
     const parts = [];
-    if (n('checkClarity')) parts.push('cobalt against slate (' + n('checkClarity') + ')');
+    if (n('checkClarity')) parts.push('a vivid piece against a greyed one (' + n('checkClarity') + ')');
     if (n('checkPale')) parts.push('a colour as light as your skin against white (' + n('checkPale') + ')');
     return parts.length ? (parts.length > 1 ? 'Daylight tests not yet done could move colours near the face: ' : 'A daylight test not yet done could move colours near the face: ') + parts.join('; ') + '. Point at a colour to see what it hangs on; record the ' + (parts.length > 1 ? 'tests' : 'test') + ' on the You tab.' : '';
   }

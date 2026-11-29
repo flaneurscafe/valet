@@ -7,6 +7,8 @@ global.window={}; const path=require('path'); const ROOT=path.join(__dirname,'..
 require('./load')(['colour','vision','patterns','data','garments', 'rules', 'engine', 'suggest','body','proportion','chart','outfit','study']);
 const E=window.VENGINE, G=window.VGARM, D=window.VDATA, O=window.VOUTFIT;
 const aW=E.analyseProfile(Object.assign({},D.demo,{season:'winter'})), aS=E.analyseProfile(Object.assign({},D.demo,{season:'summer'}));
+// the demo face with its cool lean confirmed in daylight: temperature in full, as some checks below need (since 1.24 the eyes alone count half)
+const aCool=E.analyseProfile(Object.assign({},D.demo,{season:'winter',undertone:'cool'}));
 const P=(hex,kind,cloth,extra)=>Object.assign({hex,name:hex,kind,cloth,pat:{type:'solid'}},extra||{});
 function base(over){
   const o={hat:null,shirt:P('#c3d7ee','shirt','poplin'),tie:null,scarf:null,mid:null,jacket:P('#1d2a44','jacket','hopsack'),coat:null,square:null,
@@ -97,13 +99,13 @@ T('stripes of 1.0 and 1.8 cm are not one suit, and are not called one', base({ja
 T('white shirt + white scarf + charcoal jacket: the jacket frames', base({shirt:P(col('White'),'shirt','poplin'),scarf:P(col('White'),'scarf','cashmere'),jacket:P(col('Charcoal'),'jacket','flannel')}), [[/^step:/,false]]);
 T('an impossible cloth pattern is flagged', base({jacket:P(col('Navy'),'overshirt','denim',{pat:{type:'glen',scale:6,hex2:'#8e9196'}})}), [[/^ptype:/,true]]);
 T('a pocket square in an overcoat is allowed', base({jacket:null,mid:P(col('Charcoal'),'crew','merino'),coat:P(col('Charcoal'),'overcoat','melton'),square:P(col('White'),'square','linen')}), [[/^square:/,false]]);
-T('a strong flower is a note, like a square', B(P(col('Orange'),'flower')), [[/^face: .*/,true]]);
+T('a strong flower is a note, like a square', B(P(col('Orange'),'flower')), [[/^face: .*/,true]], aCool);
 T('jacket and shoes are not compared as a near match', base({jacket:P('#4f3428','jacket','corduroy'),shoes:P(col('Chocolate'),'loafer','calf')}), [[/^near:/,false]]);
 T('open-collar shirt, chinos and trainers: a wide mix, not a mistake', base({shirt:P(col('White'),'shirt','poplin'),jacket:null,trousers:P(col('Khaki'),'trousers','cotton'),shoes:P(col('White'),'trainer','canvas'),socks:null}), [[/^formal: .*too far apart/,false]]);
 T('jeans and a blazer suit smart casual', base({shirt:P(col('Light blue'),'shirt','oxford'),jacket:P(col('Navy'),'blazer','hopsack'),trousers:P(col('Ink'),'trousers','denim'),shoes:P(col('Chocolate'),'derby','calf')}), [[/^(formal|occasion):/,false]]);
 T('striped jacket and trousers at one scale clash at the hips', base({jacket:P(col('Navy'),'jacket','worsted',{pat:{type:'pinstripe',scale:1.2,hex2:'#f7f6f2'}}),trousers:P(col('Mid grey'),'trousers','worsted',{pat:{type:'pinstripe',scale:1.2,hex2:'#a51e34'}})}), [[/^phip:/,true]]);
 T('the pocket square counts among patterns near the face', base({shirt:P(col('Light blue'),'shirt','poplin',{pat:{type:'bengal',scale:1.1,hex2:'#f7f6f2'}}),tie:P(col('Burgundy'),'tie','repsilk',{pat:{type:'repp',scale:2.2,hex2:'#c8a24a'}}),square:P(col('White'),'square','silktwill',{pat:{type:'paisley',scale:2.5,hex2:'#5e1f2c'}})}), [[/^pcount:/,true],[/^anchor:/,false]]);
-T('gold frames + warm scarf on a cool face: one note, no advice to change frames', W(base({scarf:P('#c19a6b','scarf','cashmere')}),{glasses:{on:true,frame:'gold'}}), [[/^glasses: .*second warm note/,true],[/silver frames/,false]]);
+T('gold frames + warm scarf on a cool face: one note, no advice to change frames', W(base({scarf:P('#c19a6b','scarf','cashmere')}),{glasses:{on:true,frame:'gold'}}), [[/^glasses: .*second warm note/,true],[/silver frames/,false]], aCool);
 T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxed','waxed'),square:P(col('White'),'square','linen')}), []);
 { const v=E.verdict(E.checkOutfit(base({jacket:P('#2d3b2a','waxed','waxed'),square:P(col('White'),'square','linen')}),aW));
   if (v.title!=='Not possible as set') { fails++; console.log('✗ verdict for an impossible combination:', v.title); } }
@@ -156,44 +158,65 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
     chk('the same with the skin typed in: a note (1.16)', flat, low, cs => cs.some(c => c.id === 'face' && c.score === 0.6 && /entered by hand/.test(c.text))); }
 }
 
-// ---- 1.23: the undertone reading weighed by its confidence; the daylight test settles it ----
+// ---- 1.24: warm or cool from the eyes, weighed by its confidence; a daylight comparison settles it ----
 {
   const chk = (name, ok, why) => { count++; if (!ok) { fails++; console.log('✗', name, why ? '\n   ' + why : ''); } else if (process.env.VERBOSE) console.log('✓', name); };
-  const skin = { white:null, skin:'#814c35', hair:'#1a1412', eyes:'#2a1c14' };
-  const pr = (extra, u) => E.analyseProfile(Object.assign({ samples: Object.assign({}, skin, extra.white ? { white: extra.white } : {}), manual: extra.white ? {} : { skin:true, hair:true, eyes:true }, useWhite:true, hairStyle:'none', season:'winter' }, u ? { undertone: u } : {}));
-  const low = pr({}), med = pr({ white:'#f2f2f2' }), cool = pr({ white:'#f2f2f2' }, 'cool'), warm = pr({ white:'#f2f2f2' }, 'warm'), neu = pr({ white:'#f2f2f2' }, 'neutral');
+  const lc = (L, C, h) => { const r = h * Math.PI / 180; return window.VC.labToHex([L, C * Math.cos(r), C * Math.sin(r)]); };
+  const EYE = n => D.features.eyes.find(e => e.id === n).hex;
+  // a light face set by name or hand (so the eyes are trusted as entered); u: a daylight comparison recorded
+  const pr = (eyes, extra, u) => E.analyseProfile(Object.assign({ samples: { white: null, skin: lc(78, 18, 57), hair: '#5a4636', eyes: eyes }, manual: { skin: true, hair: true, eyes: true }, useWhite: true, hairStyle: 'short', season: 'winter' }, extra || {}, u ? { undertone: u } : {}));
+  const cls = id => E.analyseProfile(Object.assign({}, D.demo, { samples: Object.assign({}, D.demo.samples, { eyes: EYE(id) }), manual: Object.assign({}, D.demo.manual, { eyes: true }) })).eyeClass;
+  chk('eyes: every named colour falls where the experiments put it (blue and grey light, brown dark, the rest between)',
+    ['blue', 'greyblue', 'grey'].every(i => cls(i) === 'light') && ['brown', 'darkbrown'].every(i => cls(i) === 'dark') && ['green', 'hazel', 'amber', 'lightbrown'].every(i => cls(i) === 'between'),
+    D.features.eyes.map(e => e.id + ' ' + cls(e.id)).join(', '));
+  const low = pr(EYE('hazel')), med = pr(EYE('blue')), dark = pr(EYE('darkbrown'));
+  const cool = pr(EYE('blue'), {}, 'cool'), warm = pr(EYE('blue'), {}, 'warm'), neu = pr(EYE('blue'), {}, 'neutral');
+  chk('light eyes give a cool lean, dark eyes a warm one, both at medium confidence; eyes in between give none',
+    med.tempLevel === 'cool' && med.confidence === 'medium' && dark.tempLevel === 'warm' && dark.confidence === 'medium' && low.lean === 0 && low.confidence === 'low',
+    [med, dark, low].map(a => a.eyeClass + ' ' + a.tempLevel + ' ' + a.confidence).join(' / '));
+  chk('the skin\'s hue no longer sets the lean: pink and golden skin with the same eyes lean alike',
+    pr(EYE('blue'), { samples: { white: null, skin: lc(78, 18, 50), hair: '#5a4636', eyes: EYE('blue') } }).lean === pr(EYE('blue'), { samples: { white: null, skin: lc(78, 18, 64), hair: '#5a4636', eyes: EYE('blue') } }).lean);
+  chk('skin darker than the faces tested: the eyes give no lean', pr(EYE('darkbrown'), { samples: { white: null, skin: lc(42, 22, 57), hair: '#1a1412', eyes: EYE('darkbrown') } }).confidence === 'low');
+  const photo = w => E.analyseProfile({ samples: { white: w, skin: lc(78, 18, 57), hair: '#5a4636', eyes: EYE('blue') }, manual: { skin: true, hair: true }, useWhite: true, hairStyle: 'short', season: 'winter' });
+  chk('eyes from a photo count only with a usable white reference (a warm lamp can make grey eyes look brown)', photo(null).confidence === 'low' && photo('#f2f2f2').confidence === 'medium');
   const temp = (h, a) => E.scoreColour(h, a).rules.find(r => r.id === 'temp');
-  const gold = '#d0bc87';
-  chk('a skin typed in reads cool with low confidence; with white paper, medium', low.confidence === 'low' && med.confidence === 'medium' && low.tempLevel === 'cool' && med.tempLevel === 'cool', low.confidence + ' ' + med.confidence);
-  chk('low confidence: temperature counts for nothing (the rule scores 1, and says why)', temp(gold, low).score === 1 && temp(gold, low).full < 0.85 && /does not count yet/.test(temp(gold, low).text));
-  chk('medium confidence: temperature counts half', Math.abs((1 - temp(gold, med).score) - 0.5 * (1 - temp(gold, med).full)) < 1e-9 && /counts half/.test(temp(gold, med).text));
+  const gold = D.colours.find(c => c.name === 'Gold').hex;   // a gold tie, darker than this face's skin
+  chk('low confidence: temperature counts for nothing (the rule scores 1, and says why)', temp(gold, low).score === 1 && /does not count/.test(temp(gold, low).text), JSON.stringify(temp(gold, low)));
+  chk('medium confidence: temperature counts half, and says it comes from the eyes', Math.abs((1 - temp(gold, med).score) - 0.5 * (1 - temp(gold, med).full)) < 1e-9 && /from your eyes/.test(temp(gold, med).text));
   chk('unconfirmed, temperature does not cap the tier: the gold tie stays at the face', E.scoreColour(gold, low).tier <= 2 && E.scoreColour(gold, med).tier <= 2);
   chk('unconfirmed: the gold tie is marked to check in daylight, with the tier it would drop to', E.scoreColour(gold, med).checkDaylight && E.scoreColour(gold, med).tierConfirmed > E.scoreColour(gold, med).tier);
   chk('confirmed cool: the mark goes, the tier is the one it was marked to drop to', !E.scoreColour(gold, cool).checkDaylight && E.scoreColour(gold, cool).tier === E.scoreColour(gold, med).tierConfirmed);
-  const clear = E.PARAMS.clearLean, deep = pr({ white:'#f2f2f2' }, 'cool'), deepRead = E.analyseProfile({ samples: { white:'#f2f2f2', skin:'#7f4a3e', hair:'#1a1412', eyes:'#2a1c14' }, manual: {}, useWhite:true, hairStyle:'none', season:'winter', undertone:'cool' });
-  chk('confirmed cool on a moderate cool reading: a clear lean (1.23: the test is a difference seen in daylight)', cool.confidence === 'confirmed' && med.lean > -clear && cool.lean === -clear && cool.undertone === 'cool', cool.lean + ' ' + med.lean);
-  chk('confirmed cool on a stronger cool reading: the reading\'s own lean', deepRead.leanRead < -clear && deepRead.lean === deepRead.leanRead && deep.lean === -clear);
+  const clear = E.PARAMS.clearLean;
+  chk('confirmed cool on a cool reading: a clear lean', cool.confidence === 'confirmed' && cool.lean === -clear && cool.undertone === 'cool', cool.lean);
   chk('confirmed warm against a cool reading: a clear warm lean, the reading kept beside it', warm.tempLevel === 'warm' && warm.lean === clear && warm.tempRead === 'cool' && warm.leanRead === med.leanRead);
-  chk('the test\'s own pair comes out as seen: confirmed cool, navy at the face and camel off it; confirmed warm, the reverse', E.scoreColour('#1d2a44', cool).tier <= 2 && E.scoreColour('#c19a6b', cool).tier > 2 && E.scoreColour('#c19a6b', warm).tier <= 2);
   chk('confirmed neutral: lean 0', neu.tempLevel === 'neutral' && neu.lean === 0);
-  chk('confirmed warm: the gold tie suits the face', E.scoreColour(gold, warm).tier === 1);
-  chk('an unknown test result is ignored', pr({ white:'#f2f2f2' }, 'blue').confidence === 'medium');
+  chk('confirmed warm: the gold tie suits the face', E.scoreColour(gold, warm).tier === 1, E.scoreColour(gold, warm).tier);
+  chk('an unknown comparison result is ignored', pr(EYE('blue'), {}, 'blue').confidence === 'medium');
   chk('no colour is marked once confirmed', D.colours.every(c => !E.scoreColour(c.hex, cool).checkDaylight));
   chk('a mark is only ever at the face, and only for a drop', D.colours.every(c => { const s = E.scoreColour(c.hex, med); return !s.checkDaylight || (s.tier <= 2 && s.tierConfirmed > s.tier); }));
   chk('confirming never lifts a colour: the tier marked is the floor', D.colours.every(c => E.scoreColour(c.hex, cool).tier >= E.scoreColour(c.hex, med).tier));
   const sm = a => E.summary(a).tests.some(t => t.undertone);
-  chk('the summary asks for the daylight test until it is recorded', sm(low) && sm(med) && !sm(cool) && !sm(neu));
-  // the metal and the frames are judged against the undertone too, so they are weighed the same way
+  chk('the summary offers the warm-or-cool comparison while it would move a colour, and not once recorded', sm(med) && !sm(cool) && !sm(neu));
+  chk('the comparison it offers is fair: two pieces of the same depth (navy and chocolate within 10 L*)', E.summary(med).tests.filter(t => t.undertone).every(t => Math.abs(window.VC.hexToLab(t.pair[0])[0] - window.VC.hexToLab(t.pair[1])[0]) < 10 && !/camel/i.test(t.title)));
+  // the metal and the frames are judged against the lean too, so they are weighed the same way
   const gw = W(base({}), { watch: { on: true, metal: 'gold', size: 38, strap: 'bracelet' } });
   const metal = a => E.checkOutfit(gw, a).find(c => c.id === 'metal');
-  chk('gold watch, low confidence: not held against a cool reading, and the check says why', metal(low).score === 1 && /not held against you/.test(metal(low).text));
-  chk('gold watch, medium confidence: a note at half weight, never a failure', metal(med).score === 0.75 && /counts half/.test(metal(med).text));
-  chk('gold watch, good confidence unconfirmed: a note, not a failure', metal(pr({ white:'#f2f2f2' })).score >= 0.5);
-  chk('gold watch, confirmed cool: a failure, as before 1.23, with no confidence clause', metal(cool).score === 0.45 && !/daylight test/.test(metal(cool).text), JSON.stringify(metal(cool)));
+  chk('gold watch, no lean (eyes between light and dark): nothing held against it', metal(low).score === 1, JSON.stringify(metal(low)));
+  chk('gold watch, light eyes: a note at half weight, never a failure', metal(med).score === 0.75 && /counts half/.test(metal(med).text), JSON.stringify(metal(med)));
+  chk('gold watch, confirmed cool: a failure, with no confidence clause', metal(cool).score === 0.45 && !/daylight/.test(metal(cool).text), JSON.stringify(metal(cool)));
   chk('gold watch, confirmed warm: one metal, nothing against it', metal(warm).score === 1 && !/not held/.test(metal(warm).text));
   const fr = W(base({ scarf: P('#c19a6b', 'scarf', 'cashmere') }), { glasses: { on: true, frame: 'gold' } });
   const gl = a => E.checkOutfit(fr, a).find(c => c.id === 'glasses');
   chk('gold frames and a warm scarf: noted once confirmed cool, not at low or medium confidence', gl(cool) && gl(cool).score === 0.8 && !gl(low) && !gl(med));
+  // vividness starts from the eyes and hair, inside the moderate band; the photo's mean chroma no longer sets it
+  const S = E.PARAMS.chromaStart;
+  chk('vividness: light eyes start softer, dark eyes more vivid, both moderate',
+    med.chroma === S.light && dark.chroma === S.dark && low.chroma === S.between && [med, dark, low].every(a => a.chromaLevel === 'moderate'), [med, dark, low].map(a => a.chroma).join(' '));
+  chk('vividness: dark hair adds a little, light or grey hair takes a little',
+    pr(EYE('blue'), { samples: { white: null, skin: lc(78, 18, 57), hair: '#1a1412', eyes: EYE('blue') } }).chroma === S.light + E.PARAMS.chromaHair &&
+    pr(EYE('blue'), { samples: { white: null, skin: lc(78, 18, 57), hair: lc(70, 20, 80), eyes: EYE('blue') } }).chroma === S.light - E.PARAMS.chromaHair);
+  chk('vividness: on skin darker than the faces tested, the eyes do not move it', E.analyseProfile({ samples: { white: null, skin: lc(42, 22, 57), hair: lc(40, 15, 60), eyes: EYE('darkbrown') }, manual: { skin: true, hair: true, eyes: true }, useWhite: true, hairStyle: 'short', season: 'winter' }).chroma === S.between);
+  chk('vividness: a vivid photo no longer makes the colouring clear', E.analyseProfile({ samples: { white: '#f2f2f2', skin: lc(74, 35, 57), hair: lc(30, 30, 60), eyes: lc(40, 30, 60) }, manual: {}, useWhite: true, hairStyle: 'short', season: 'winter' }).chromaLevel === 'moderate');
   // white on fair skin: the white exception holds for the contrast rule too (1.23), so a white shirt stays at the face
   const fairLch = (L, C, h) => { const r = h * Math.PI / 180; return window.VC.labToHex([L, C * Math.cos(r), C * Math.sin(r)]); };
   const fair = E.analyseProfile({ samples: { white: null, skin: fairLch(86.5, 14, 57), hair: fairLch(13, 7, 52), eyes: '#7d8f66' }, manual: { skin: true, hair: true, eyes: true }, useWhite: true, hairStyle: 'none', season: 'winter' });
@@ -251,7 +274,7 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
   // the temperature words follow the score: a colour that lowers it is never called neutral
   chk('temperature: no colour that pulls against the colouring is called temperature-neutral', D.colours.every(c => !/temperature-neutral colour against/.test(E.scoreColour(c.hex, aW).rules.find(r => r.id === 'temp').text)));
   const conf = se => E.analyseProfile(E.seasonProfile(Object.assign({}, D.demo, { season: se }), se)).confidence;
-  chk('an estimated tan keeps the winter reading\'s confidence, so no colour moves between seasons for confidence alone', conf('winter') === 'good' && conf('summer') === 'good' && conf('autumn') === 'good', ['winter', 'summer', 'autumn'].map(conf).join(' '));
+  chk('the lean comes from the eyes, so it is the same in every season', conf('winter') === 'medium' && conf('summer') === 'medium' && conf('autumn') === 'medium', ['winter', 'summer', 'autumn'].map(conf).join(' '));
   chk('the daylight test settles the undertone in every season', E.analyseProfile(Object.assign(E.seasonProfile(Object.assign({}, D.demo, { undertone: 'warm' }), 'summer'))).confidence === 'confirmed');
 }
 

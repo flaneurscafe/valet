@@ -50,8 +50,8 @@
      Tier 2: the wardrobe neutrals apart, since they sit here for being a little weak at the face, not
      for being loud, and the Dresser never counts them as the outfit's one colour. */
   const tierGroups = ST.tierGroups;
-  /* Until the daylight test is recorded, a colour at the face that pulls against the undertone reading
-     carries a mark: it would drop a tier if the test confirms the reading (engine.js, checkDaylight).
+  /* Until a daylight comparison is recorded, a colour at the face that pulls against the lean from the eyes
+     carries a mark: it would drop a tier if the comparison confirms the lean (engine.js, checkDaylight).
      One line under the tiers says what the mark means. */
   const dayTitle = ST.dayNote;
   /* The colour built around, when it carries the mark: the same words, as a sentence. */
@@ -60,8 +60,8 @@
     return n ? ' ' + n.slice(2).charAt(0).toUpperCase() + n.slice(3) + '.' : '';
   }
   function dayLegend(n, a) {
-    return n + ' colour' + (n > 1 ? 's' : '') + ' near the face ' + (n > 1 ? 'carry' : 'carries') + ' this mark: ' + (n > 1 ? 'they pull' : 'it pulls') + ' against your ' + a.tempLevel + ' undertone reading (' + a.confidence +
-      ' confidence) and would drop a tier if the daylight test confirms it. Hold navy and camel at the jaw by a window, and record which looks better on the You tab, under Daylight tests.';
+    return n + ' colour' + (n > 1 ? 's' : '') + ' near the face ' + (n > 1 ? 'carry' : 'carries') + ' this mark: ' + (n > 1 ? 'they pull' : 'it pulls') + ' against your ' + a.tempLevel + ' lean (' +
+      (a.confidence === 'medium' ? 'from your eyes, counted half' : 'not yet counted') + ') and would drop a tier if a daylight comparison confirms it. Hold a cool and a warm piece of the same depth at the jaw by a window (navy and dark brown, or a white and a cream shirt), and record which looks better on the You tab, under Daylight tests.';
   }
   function swatchHtml(s, sel) {
     const day = dayTitle(s, V.analysis);
@@ -358,13 +358,13 @@
     // the step between layers at the face, as the Dresser measures it (engine.js, checkOutfit)
     const lo = Math.round(a.band[0]), hi = Math.round(a.band[1]);
     // the same bands as the engine's metal check (cool under -0.35, warm over 0.35)
-    // weighed like the Dresser's metal check (engine.js, tempWeigh): settled only once the daylight test confirms the undertone
+    // weighed like the Dresser's metal check (engine.js, tempWeigh): settled only once a daylight comparison confirms the lean
     const unsure = a.confidence === 'confirmed' ? '' : a.confidence === 'low'
-      ? ' Your undertone reading is low confidence, so the Dresser does not hold either metal against you yet; the daylight test (navy against camel) decides.'
-      : ' Your undertone reading is ' + a.confidence + ' confidence, so the Dresser notes the other metal but never fails it until the daylight test confirms the reading.';
-    const metal = (a.tempLevel === 'cool' ? 'Silver, steel, white gold or gunmetal suit a cool undertone; gold is a stray warm note.'
-      : a.tempLevel === 'warm' ? 'Yellow gold or rose gold suit a warm undertone; silver is the cooler alternative.'
-        : 'Either suits a neutral undertone.') + (a.tempLevel === 'neutral' ? '' : unsure);
+      ? ' Valet has no clear lean for you yet, so the Dresser does not hold either metal against you; a daylight comparison decides.'
+      : ' Your lean comes from your eyes and counts half, so the Dresser notes the other metal but never fails it until a daylight comparison confirms it.';
+    const metal = (a.tempLevel === 'cool' ? 'Silver, steel, white gold or gunmetal suit a cool lean; gold is a stray warm note.'
+      : a.tempLevel === 'warm' ? 'Yellow gold or rose gold suit a warm lean; silver is the cooler alternative.'
+        : 'Either suits a neutral lean.') + (a.tempLevel === 'neutral' ? '' : unsure);
     const sm = E.summary(a);
     // what the other end of the year changes at the face, grouped and in full (the profile card shows the same, shortened)
     const moves = other ? ST.tierMoves(a, other, D.colours, { a: season, b: otherName }) : [];
@@ -376,7 +376,7 @@
       '<span class="pc-feat"><span class="pc-dot" style="background:' + a.hex.skin + '"></span>Skin</span>' +
       (a.hex.hair ? '<span class="pc-feat"><span class="pc-dot" style="background:' + a.hex.hair + '"></span>' + (bald ? 'Brows' : 'Hair') + '</span>' : '') +
       (a.hex.eyes ? '<span class="pc-feat"><span class="pc-dot" style="background:' + a.hex.eyes + '"></span>Eyes</span>' : '') + '</div>' +
-      '<p>Contrast <strong>' + a.contrastLevel + '</strong> (' + Math.round(a.contrast) + '), undertone <strong>' + a.tempLevel + '</strong> (' + (a.confidence === 'confirmed' ? 'from the daylight test' : a.confidence + ' confidence') + '), colour strength <strong>' + a.chromaLevel + '</strong>' + (a.clarity ? ' (from the daylight test)' : '') + (a.paleTest ? ', pale colours at the face ' + (a.paleTest === 'blends' ? 'blend into it' : 'hold') + ' (from the daylight test)' : '') + ', depth <strong>' + a.depthLevel + '</strong>.</p>' +
+      '<p>Contrast <strong>' + a.contrastLevel + '</strong> (' + Math.round(a.contrast) + '), warm or cool <strong>' + a.tempLevel + '</strong> (' + (a.confidence === 'confirmed' ? 'from a daylight comparison' : a.confidence === 'medium' ? 'from the eyes, counted half' : 'no clear lean, not counted') + '), colour strength <strong>' + a.chromaLevel + '</strong>' + (a.clarity ? ' (from a daylight comparison)' : ' (from the eyes and hair)') + (a.paleTest ? ', pale colours at the face ' + (a.paleTest === 'blends' ? 'blend into it' : 'hold') + ' (from the daylight test)' : '') + ', depth <strong>' + a.depthLevel + '</strong>.</p>' +
       '<h2>Where each colour can go</h2>' +
       [1, 2, 3, 4].map(function (t) {
         const list = scored.filter(function (s) { return s.tier === t; }).sort(function (x, y) { return y.score - x.score; });

@@ -88,13 +88,8 @@
     if (!a || !a.hex[key]) return '';
     const bald = V.state.hairStyle === 'none';
     if (key === 'skin') {
-      const T = {
-        cool: 'Blues, greys and blue-reds such as burgundy sit easily at your face; camel, mustard and orange pull against it.',
-        warm: 'Earth colours, cream and warm reds sit easily at your face; icy blues and stark white pull against it.',
-        neutral: 'Neither side is held against you: only the strongest warm or cool colours lose points at your face.'
-      };
-      return '<strong>What this sets.</strong> Depth: ' + a.depthLevel + '. Temperature: ' + a.tempLevel + '. ' + T[a.tempLevel] +
-        (a.confidence === 'low' ? ' An undertone judged by eye is a guess; the navy-against-camel test (Daylight tests, below) settles it.' : '');
+      return '<strong>What this sets.</strong> Depth: ' + a.depthLevel + ', and with your hair and eyes, your contrast. ' +
+        'The skin\'s hue does not set warm or cool: your eyes do (How it works, section 3).';
     }
     if (key === 'hair') {
       const e = a.edges.find(function (x) { return x.key === 'hair'; }), feat = bald ? 'brows' : 'hair';
@@ -117,8 +112,23 @@
     }
     const e = a.edges.find(function (x) { return x.key === 'eyes'; });
     const ec = E.echoes(a).filter(function (c) { return c.of === 'eyes'; });
-    return '<strong>What this sets.</strong> Light-dark step between iris and skin: ' + Math.round(e.dL) + '. ' +
+    return '<strong>What this sets.</strong> Light-dark step between iris and skin: ' + Math.round(e.dL) + '. ' + leanWords(a) + ' ' +
       (ec.length ? 'Colours that echo your eyes: ' + ec.map(function (c) { return dot(c.hex) + esc(c.name) + ' ' + V.tt(c.tier); }).join(', ') + '.' : '');
+  }
+  /* What the eyes set: warm or cool (engine.js, analyseProfile; How it works, section 3). */
+  const EYE_WORDS = { light: 'light (blue or grey)', dark: 'dark brown', between: 'between light and dark', unknown: 'not set' };
+  function leanWords(a) {
+    const T = {
+      cool: 'Blues, greys and blue-reds such as burgundy sit easily at your face; camel, mustard and orange pull against it.',
+      warm: 'Earth colours, cream and warm reds sit easily at your face; icy blues and stark white pull against it.',
+      neutral: 'Neither side is held against you.'
+    };
+    if (a.undertone) return 'Warm or cool: ' + a.tempLevel + ', from your daylight comparison. ' + T[a.tempLevel];
+    if (a.confidence === 'medium') return 'Your eyes read ' + EYE_WORDS[a.eyeClass] + ', which gives a ' + a.tempLevel + ' lean, counted half: observers chose ' +
+      (a.tempLevel === 'cool' ? 'cooler, softer' : 'warmer, more vivid') + ' clothes for faces with such eyes, though only women\'s faces have been tested. ' + T[a.tempLevel];
+    return 'Your eyes read ' + EYE_WORDS[a.eyeClass] + (a.eyeClass === 'light' || a.eyeClass === 'dark'
+      ? ', but ' + (a.lab.skin[0] < E.PARAMS.eyeLeanMinL ? 'your skin is darker than any face tested so far' : 'they come from a photo without a usable white reference')
+      : a.eyeClass === 'between' ? ', which the experiments did not test' : '') + ', so warm or cool does not count at your face.';
   }
   function refreshEffects() {
     $$('#samplers [data-fx]').forEach(function (el) { el.innerHTML = '<p class="s-effect">' + effectHtml(el.dataset.fx) + '</p>'; el.hidden = !effectHtml(el.dataset.fx); });
@@ -574,18 +584,18 @@
       '<div class="dim"><div class="dim-head"><span>Contrast <span class="badge A">A</span> <span class="badge B">B</span></span><strong>' + a.contrastLevel + ' (' + Math.round(a.contrast) + ')</strong></div>' + ladder(a) + '</div>' +
       // the ticks are the engine's own bands (engine.js, analyseProfile): depth 62 and 45, lean ±0.35, chroma 14 and 24
       scaleRow('Depth <span class="badge A">A</span>', a.depthLevel + ' (L* ' + Math.round(a.depth) + ')', 100 - a.depth, 'depth', ['light', 'deep'], '', [38, 55]) +
-      scaleRow('Temperature <span class="badge B">B</span>', a.tempLevel + ' (skin hue ' + Math.round(a.skinHue) + '°) ', (a.lean + 1) * 50, 'temp', ['cool', 'warm'],
+      scaleRow('Temperature <span class="badge A">A</span> <span class="badge B">B</span>', a.tempLevel + (a.undertone ? ' (daylight comparison) ' : ' (from the eyes: ' + EYE_WORDS[a.eyeClass] + ') '), (a.lean + 1) * 50, 'temp', ['cool', 'warm'],
         ' <button type="button" class="conf why-btn ' + a.confidence + '" data-how="c-confidence" data-level="B" aria-expanded="false" title="What the confidence means">confidence ' + a.confidence + ' ?</button>', [32.5, 67.5]) +
-      scaleRow('Chroma <span class="badge A">A</span>', a.chromaLevel + ' (C* ' + Math.round(a.chroma) + ')', a.chroma / 40 * 100, 'chroma', ['muted', 'clear'], '', [35, 60]) +
+      scaleRow('Chroma <span class="badge B">B</span>', a.chromaLevel + ' (C* ' + Math.round(a.chroma) + (a.clarity ? ', daylight comparison)' : ', from the eyes and hair)'), a.chroma / 40 * 100, 'chroma', ['muted', 'clear'], '', [35, 60]) +
       '<p class="small muted scale-key">The ticks on each bar mark where the word changes: light, medium, deep; cool, neutral, warm; muted, moderate, clear.</p>' +
-      '<p class="small muted">Skin redness a* ' + Math.round(a.lab.skin[1]) + ', yellowness b* ' + Math.round(a.lab.skin[2]) + ': the temperature hue is the angle between the two, so a ruddy skin and a sallow one can share it (How it works, section 7). ' +
+      '<p class="small muted">Skin redness a* ' + Math.round(a.lab.skin[1]) + ', yellowness b* ' + Math.round(a.lab.skin[2]) + ', hue ' + Math.round(a.skinHue) + '°: shown for reference; since 1.24 they do not set warm or cool (How it works, section 3). ' +
         'Strongest step: ' + esc(a.contrastPair) + (a.contrastEdge && a.contrastEdge.assumed ? ' (assumed, not sampled)' : '') + ', as ' + a.hairLabel + '.' +
         (a.hairStyle === 'none' && a.hex.hair ? ' Brows are a thin line, not a frame, so their step counts at 80%.' : '') +
         (a.noGrey ? ' Without the grey your contrast would read ' + a.noGrey.contrastLevel + ' (' + Math.round(a.noGrey.contrast) + ').' : '') +
         (a.tanFrom ? (a.tanFrom.half ? ' Autumn skin is halfway between winter and summer' + (V.state.summer.mode === 'own' ? ' (your summer skin)' : V.state.summer.mode === 'same' ? ', which are the same for you' : ' (an estimated light tan)') + '.' : ' Summer skin ' + (a.tanFrom.estimate ? 'is estimated from winter' : 'is taken as the same as winter') + '.') : '') +
-        (a.undertone ? (a.undertone === a.tempRead ? ' The daylight test confirms the ' + a.tempRead + ' reading.' : ' The ' + (a.leanRead !== a.lean ? 'skin reads ' + a.tempRead : 'reading') + ', but the daylight test says ' + a.undertone + ', and the test is what counts.')
-          : a.confidence === 'low' ? ' Temperature is an estimate: the skin was set by hand or the photo has no white reference, so it does not count at the face until the navy-against-camel test (Daylight tests) settles it.'
-            : ' Temperature counts ' + (a.confidence === 'medium' ? 'half' : 'in full') + ' at the face; the navy-against-camel test (Daylight tests) lets it keep a colour from the face on its own.') + '</p>' +
+        (a.undertone ? (a.confidence === 'confirmed' && a.leanRead && a.undertone !== a.tempRead ? ' Your eyes give ' + a.tempRead + ', but your daylight comparison says ' + a.undertone + ', and the comparison is what counts.' : ' Your daylight comparison sets ' + a.undertone + ', in full.')
+          : a.confidence === 'low' ? ' Warm or cool does not count at your face: your eyes give no clear lean. A daylight comparison (Daylight tests) can set one.'
+            : ' Warm or cool counts half at your face, from your eyes; a daylight comparison (Daylight tests) lets it count in full.') + '</p>' +
       (ratios.length ? '<h3 style="margin-top:1rem">Body ratios <span class="badge B">B</span></h3><ul class="ratios">' +
         ratios.map(function (r) { return '<li><span>' + r.label + '</span><span>' + r.value + '<br><span class="n">' + r.note + '</span></span></li>'; }).join('') + '</ul>' : '') +
       glance(a) +
