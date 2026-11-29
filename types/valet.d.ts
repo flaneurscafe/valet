@@ -38,8 +38,8 @@ interface ValetAnalysis {
   contrast: number; contrastPair: string; contrastLevel: string; edges: object[]; contrastEdge: object | null;
   band: number[]; depth: number; depthLevel: string;
   skinHue: number; lean: number; tempLevel: string; confidence: string; skinMeasured: boolean;
-  /** the eyes: light, dark, between or unknown (they set the lean, 1.24); the lean they give, before any daylight comparison */
-  eyeClass: string; leanRead: number; tempRead: string; undertone: string | null; tempWeight: number;
+  /** the eyes: light, dark, between, unknown, or unconfirmed (from a photo, no name confirmed: 1.25); the name confirmed; a photo's nearest name; the lean they give, before any daylight comparison */
+  eyeClass: string; eyeName: string | null; eyeGuess: string | null; leanRead: number; tempRead: string; undertone: string | null; tempWeight: number;
   /** where vividness starts, from the eyes and hair, before the vivid-against-greyed comparison; the photo's mean chroma, shown only; the comparison as recorded; the pale-against-white test as recorded */
   chromaRead: number; chromaPhoto: number; clarity: string | null; paleTest: string | null;
   chroma: number; chromaLevel: string; hairStyle: string; hairLabel: string; redness: string; underEye: string;
@@ -95,6 +95,8 @@ interface ValetApp {
   refreshEffects: any;
   renderColour: any;
   renderFit: any;
+  /** opens the start card the first time the You tab is shown (main.js, 1.25) */
+  onYou: any;
   renderHair: any;
   renderMeasures: any;
   renderProfileCard: any;

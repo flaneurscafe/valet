@@ -188,7 +188,8 @@
       },
       shape: { shoulders: 'average', stomach: 'average', posture: 'average' },
       hairStyle: 'short',
-      glasses: 'gold'
+      glasses: 'gold',
+      eyeName: 'greyblue'   // the photo's grey-blue eyes, confirmed by name, as a person would (1.25)
     }
   };
 })();

@@ -167,7 +167,9 @@
       '<div class="fam-chips">' + DR.FAMILIES.map(function (f) { return '<button type="button" data-fam="' + f[0] + '" aria-pressed="' + (DR.filter.fam === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div>' +
       (p.face ? '<label class="check small"><input type="checkbox" class="lib-face"' + (DR.filter.faceOnly ? ' checked' : '') + '> Only tiers 1 and 2 (this sits at the face)</label>' : '') +
       '<label class="check small"><input type="checkbox" class="lib-fit"' + (fit ? ' checked' : '') + '> Mark what clashes with the rest of the outfit</label>' +
-      (fit ? '<p class="small muted lib-fitsum">' + fit.n.ok + ' of the ' + D.colours.length + ' colours work here. Struck through would break a rule, "!" would bend one; hover for the reason.</p>' : '') + '</div>' +
+      (fit ? '<p class="small muted lib-fitsum">' + fit.n.ok + ' of the ' + D.colours.length + ' colours work here. Struck through would break a rule, "!" would bend one; hover for the reason.</p>' : '') +
+      (p.face && lib.some(function (c) { return E.scoreColour(c.hex, a).checkDaylight; }) ? '<p class="small muted"><span class="day-key" aria-hidden="true"></span> ' +
+        window.VAPP.say('Check in daylight: suits you now, but would drop a tier if a warm-or-cool check confirms your lean. Hover for the tier it would drop to.', 'Check in daylight: suits you now, but would drop a tier if a warm-or-cool check confirms your lean. Tap for the tier it would drop to.') + '</p>' : '') + '</div>' +
       '<div class="swatches lib">' + (lib.length ? lib.map(function (c) { return sw(c.hex, c.name, c.tier); }).join('') : '<p class="empty-tier">Nothing matches.</p>') + '</div>' +
       '<h4>Any colour</h4>' +
       '<div class="custom">' +
