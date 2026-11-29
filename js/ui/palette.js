@@ -419,15 +419,25 @@
     let h = rows.length ? '<h2>Combinations that work</h2><p class="pc-note">Near the face, accent, below the belt. Each passes every rule this season.</p><ul class="pc-combos">' + rows.join('') + '</ul>' +
       (left ? '<p class="pc-note">' + left + ' saved combination' + (left > 1 ? 's are' : ' is') + ' left out: ' + (left > 1 ? 'they break' : 'it breaks') + ' a rule this season.</p>' : '') : '';
     const S = coreSets();
+    // every core colour that goes with it: with no rule broken, then those that work with a note (1.23: the
+    // card showed only the first, so a mid-tone looked as if only black went with it)
     const okWith = function (f, place) {
-      return S[place].filter(function (c) { if (c.hex === f.hex) return false; const o = { face: f.hex }; o[place] = c.hex; return judgePair(o).st === 'ok'; });
+      return S[place].filter(function (c) { return c.hex !== f.hex; })
+        .map(function (c) { const o = { face: f.hex }; o[place] = c.hex; return { c: c, st: judgePair(o).st }; })
+        .filter(function (x) { return x.st !== 'no'; })
+        .sort(function (a, b) { return (a.st === 'ok' ? 0 : 1) - (b.st === 'ok' ? 0 : 1); });
     };
-    const names = function (l) { return l.length ? l.map(function (c) { return chip(c.hex, c.name); }).join(' ') : '<span class="pc-note">none in the core palette</span>'; };
-    h += '<h2>What goes together</h2><p class="pc-note">For each core colour near the face, the core colours that go with it with no rule broken.</p>' +
+    const names = function (l) { return pairCell(l, chip); };
+    h += '<h2>What goes together</h2><p class="pc-note">For each core colour near the face, the core colours that go with it: first those that break no rule, then those that work with a note (marked !), usually to add something clearly lighter or darker near the face; the Palette tab gives each note.</p>' +
       '<table class="pc-pairs"><thead><tr><th>Near the face</th><th>Accent</th><th>Below the belt</th></tr></thead><tbody>' +
       S.face.map(function (f) { return '<tr><td>' + (E.scoreColour(f.hex, V.analysis).checkDaylight ? chip(f.hex, f.name).replace('class="pc-c"', 'class="pc-c day"') : chip(f.hex, f.name)) + '</td><td>' + names(okWith(f, 'accent')) + '</td><td>' + names(okWith(f, 'below')) + '</td></tr>'; }).join('') +
       '</tbody></table>';
     return h;
+  }
+  /* A cell of the card's pair tables: the colours that break no rule, then those that work with a note, marked "!". */
+  function pairCell(l, chip) {
+    return l.length ? l.map(function (x) { return x.st === 'ok' ? chip(x.c.hex, x.c.name) : chip(x.c.hex, x.c.name).replace('class="pc-c"', 'class="pc-c meh"').replace('</span>', '<b class="pc-meh" aria-label="works with a note">!</b></span>'); }).join(' ')
+      : '<span class="pc-note">none in the core palette</span>';
   }
   /* The colour built around (Build around one colour), on the card when asked for: where it can go
      on you, and, with it in that place, which core colours go with it in the other places, by the
@@ -444,12 +454,12 @@
         : 'Keep it away from your face: below the belt, or in a small piece far from it.';
     const avoid = {}; t.avoid.forEach(function (c) { avoid[c.hex.toLowerCase()] = 1; });   // kept apart, as on screen
     const okWith = function (other) {
-      return S[other].filter(function (c) {
-        if (c.hex.toLowerCase() === hex.toLowerCase() || avoid[c.hex.toLowerCase()]) return false;
-        const o = {}; o[place] = hex; o[other] = c.hex; return judgePair(o).st === 'ok';
-      });
+      return S[other].filter(function (c) { return c.hex.toLowerCase() !== hex.toLowerCase() && !avoid[c.hex.toLowerCase()]; })
+        .map(function (c) { const o = {}; o[place] = hex; o[other] = c.hex; return { c: c, st: judgePair(o).st }; })
+        .filter(function (x) { return x.st !== 'no'; })
+        .sort(function (a, b) { return (a.st === 'ok' ? 0 : 1) - (b.st === 'ok' ? 0 : 1); });
     };
-    const names = function (l) { return l.length ? l.map(function (c) { return chip(c.hex, c.name); }).join(' ') : '<span class="pc-note">none in the core palette</span>'; };
+    const names = function (l) { return pairCell(l, chip); };
     const others = PLACES.map(function (p) { return p.key; }).filter(function (k) { return k !== place; });
     const combo = {}; combo[place] = hex; if (plan.other) combo[place === 'face' ? 'below' : 'face'] = plan.other; if (plan.accent) combo.accent = plan.accent;
     const cv = comboVerdict(combo);

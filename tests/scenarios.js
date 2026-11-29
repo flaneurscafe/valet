@@ -283,7 +283,18 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
   const tonal = base({ jacket: null, shirt: P('#8e8a84', 'polo', 'pique'), trousers: P('#7f7b75', 'trousers', 'cotton'), socks: P('#7f7b75', 'socks'), shoes: P('#6a6058', 'loafer', 'suede') });
   const cs2 = E.checkOutfit(tonal, high);
   chk('outfit contrast: a tonal outfit with one layer on a high-contrast face is noted', notes(cs2, 'ocontrast').length === 1, txt(cs2));
-  chk('outfit contrast: a medium-contrast face is never noted', !notes(E.checkOutfit(tonal, aW), 'ocontrast').length && !notes(E.checkOutfit(stark, aW), 'ocontrast').length);
+  // 1.23: across the medium band the floor and the ceiling move with the face instead of jumping at its edges
+  const OR = E.kit.outfitRange, at = c => OR({ contrast: c }, c * E.PARAMS.bandHiFactor + E.PARAMS.bandHiAdd);
+  chk('outfit contrast: a low face has its ceiling and no floor; a high face the high band as its floor and no ceiling', at(20)[0] === 0 && at(20)[1] === 20 * 1.5 + 15 && at(50)[0] === E.PARAMS.contrastHigh && at(50)[1] === 100);
+  chk('outfit contrast: no jump at either edge of the medium band', [E.PARAMS.contrastMedium, E.PARAMS.contrastHigh].every(c => Math.abs(at(c - 0.01)[0] - at(c + 0.01)[0]) < 0.1 && Math.abs(at(c - 0.01)[1] - at(c + 0.01)[1]) < 0.2));
+  const mid = (E.PARAMS.contrastMedium + E.PARAMS.contrastHigh) / 2;
+  chk('outfit contrast: the middle of the medium band asks for neither (Flusser: a medium face has the most latitude)', at(mid)[0] === 0 && at(mid)[1] === 100);
+  chk('outfit contrast: towards the high end the floor only rises; towards the low end the ceiling only falls', [36, 39, 42, 44].every((c, i, l) => i === 0 || at(c)[0] > at(l[i - 1])[0]) && [34, 31, 28, 26].every((c, i, l) => i === 0 || at(c)[1] < at(l[i - 1])[1]));
+  chk('outfit contrast: on the medium demo face, stark black and white is not too much, and a tonal grey outfit is noted as flat', aW.contrastLevel === 'medium' && !notes(E.checkOutfit(stark, aW), 'ocontrast').length && notes(E.checkOutfit(tonal, aW), 'ocontrast').length === 1, txt(E.checkOutfit(tonal, aW)));
+  // the Palette's study says nothing of what is layered at the collar, so its accent is not the collar's frame
+  const st2 = (face, acc) => E.checkOutfit({ study: true, shirt: { hex: face, name: face, kind: 'shirt', pat: { type: 'solid' } }, scarf: { hex: acc, name: acc, kind: 'scarf', pat: { type: 'solid' } } }, aW);
+  chk('study: a navy piece with a petrol accent is not a flat frame (no collar step judged)', !st2('#1d2a44', '#1f4e5f').some(c => c.id === 'step'));
+  chk('Dresser: a navy jacket over a navy shirt is still a flat frame', E.checkOutfit(base({ shirt: P('#1d2a44', 'shirt', 'poplin') }), aW).some(c => c.id === 'step' && c.score < 0.5));
   const boldTie = base({ tie: P('#161616', 'tie', 'repsilk', { pat: { type: 'repp', scale: 2.2, hex2: '#f7f6f2', cover: 0.5 } }) });
   chk('pattern contrast (existing rule): a bold black-and-white tie on a muted face is noted once', notes(E.checkOutfit(boldTie, low), 'pcontrast').length === 1);
 

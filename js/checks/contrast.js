@@ -11,6 +11,18 @@
   const E = window.VENGINE, X = E.kit;
   const stepOver = X.stepOver, PARAMS = X.PARAMS, round = X.round, seenColours = X.seenColours;
 
+  /* The range of lightness an outfit's pieces at the face should span for this face: [at least, at most].
+     A medium face has the most latitude (Flusser, p. 26), so the middle of the medium band asks for neither;
+     towards each end the bound of that end phases in, reaching it at the band's edge: the floor rises from
+     nothing at the middle to contrastHigh at the start of the high band, and the ceiling falls from none at
+     the middle to the face band's top (hi) at the top of the low band. Shared with the tests (E.kit). */
+  function outfitRange(p, hi) {
+    const lo = PARAMS.contrastMedium, top = PARAMS.contrastHigh, mid = (lo + top) / 2;
+    const up = Math.max(0, Math.min(1, (p.contrast - mid) / (top - mid))), down = Math.max(0, Math.min(1, (mid - p.contrast) / (mid - lo)));
+    return [top * up, 100 - (100 - hi) * down];
+  }
+  E.kit.outfitRange = outfitRange;
+
   E.part('contrast', /** @param {ValetCtx} ctx */ function (ctx) {
     const p = ctx.p, L = ctx.L, K = ctx.K, LC = ctx.LC, out = ctx.out, add = ctx.add, nm = ctx.nm, lum = ctx.lum, lo = ctx.lo, hi = ctx.hi;
     // A light-dark step at the face (Outfit Check, question 2), in proportion to the face: the layer
@@ -22,7 +34,13 @@
     // with a contrast collar, the collar is what meets the next layer at the neck
     const neckMean = LC ? LC.mean : L.shirt ? L.shirt.mean : null;
     const nmNeck = function () { return LC ? nm('shirt') + ' (' + LC.name.toLowerCase() + ' collar)' : nm('shirt'); };
-    const over = stepOver(function (k) { return !!L[k]; }, function (k) { return lum(k === 'shirt' && LC ? LC.mean : L[k].mean); });
+    // The Palette's study (o.study) says what colour sits near the face, not what is layered at the collar:
+    // its accent stands for a tie, a scarf or a pocket square, and its piece near the face for a shirt, a
+    // knit or a jacket. So the collar's step is not judged there (until 1.23 the accent was taken as the
+    // layer over the shirt, and a navy jacket with a petrol pocket square "went flat"); the outfit's
+    // contrast, below, still judges the colours together.
+    const o = ctx.o;
+    const over = o.study ? null : stepOver(function (k) { return !!L[k]; }, function (k) { return lum(k === 'shirt' && LC ? LC.mean : L[k].mean); });
     if (L.shirt && over) {
       const best = Math.abs(lum(neckMean) - lum(L[over].mean)), pair = ['shirt', over];
       if (best < lo * PARAMS.stepNear) add({ id: 'step', score: 0.35, slots: [over, 'shirt'], level: 'A/B',
@@ -32,17 +50,22 @@
       else if (p.contrastLevel === 'low' && best > hi) add({ id: 'step', score: 0.6, slots: pair, level: 'A/B',
         text: 'Light-dark step: ' + nmNeck() + ' against ' + nm(over) + ' (' + round(best) + ') is far stronger than your own low contrast.' });
       else add({ id: 'step', score: 1, slots: pair, level: 'A/B', text: 'Light-dark step: ' + nmNeck() + ' against ' + nm(over) + ' (' + round(best) + ') gives the face a frame.' });
-    } else if (L.shirt && K.shirt.frame) {
+    } else if (L.shirt && K.shirt.frame && !o.study) {
       add({ id: 'step', score: 0.75, slots: ['shirt'],
         text: 'One layer at the face: ' + (K.shirt.frame === 'neck' ? 'the roll neck' : 'the collar of the ' + K.shirt.name.toLowerCase()) + ' is the only frame. Fine on a warm day; a jacket, a knit or a tie adds a second (rule 8).' });
     }
 
     // The outfit's contrast against the face's (Flusser, Dressing the Man, pp. 20-22, 26-29): the colours of
-    // an outfit should show about as much light-dark contrast as the face shows between skin and hair. Only
-    // the ends of the scale are judged, as Flusser does: a muted face is overwhelmed by a stark outfit, and a
-    // high-contrast face is dampened by a tonal one; a medium face carries the widest range. Measured over
-    // the main pieces and the colours a pattern shows (seenColours), as the lightness range from darkest to
-    // lightest. Where the light-dark step at the collar has already said the same, it is not said twice.
+    // an outfit should show about as much light-dark contrast as the face shows between skin and hair, "the
+    // same degree of contrast". A muted face is overwhelmed by a stark outfit, and a high-contrast face is
+    // dampened by a tonal one; a medium face carries the widest range. Measured over the main pieces and the
+    // colours a pattern shows (seenColours), as the lightness range from darkest to lightest. Where the
+    // light-dark step at the collar has already said the same, it is not said twice.
+    // How much is asked moves with the face (1.23). A high-contrast face (PARAMS.contrastHigh or more) asks
+    // for an outfit that reads high-contrast itself, a range of contrastHigh; a low-contrast face (under
+    // contrastMedium) has a ceiling instead, the top of its band (hi). The middle of the medium band is free
+    // both ways, and each bound phases in towards its end (outfitRange). Until 1.23 they jumped at the band's
+    // edges: a face of 44 was asked for nothing and one of 46 for 45.
     {
       // at the face, as in Flusser's examples (the tie's stripes, the shirt against the suit): the trousers are
       // far from it, and a dark pair under a pale top does not give the face the contrast it carries
@@ -54,13 +77,12 @@
       const stepSaid = out.some(function (c) { return c.id === 'step' && c.score < 0.85 && /^Light-dark step/.test(c.text); });   // not the one-layer note
       if (Ls.length >= 2 && !stepSaid) {
         const range = Math.max.apply(null, Ls) - Math.min.apply(null, Ls);
-        if (p.contrastLevel === 'low' && range > hi) add({ id: 'ocontrast', level: 'B', score: 0.65, slots: [],
-          text: 'Outfit contrast: from darkest to lightest the outfit spans ' + round(range) + ' in lightness, more than your low-contrast colouring carries (' + round(hi) + '). Stark light-dark contrast takes the eye from a muted face; softer steps suit it (Flusser).' });
-        // "the same degree of contrast" (Flusser, Dressing the Man, p. 20): a high-contrast face asks for a high-contrast outfit at the face,
-        // the same band that makes the face high contrast (PARAMS.contrastHigh), not half of it
-        else if (p.contrastLevel === 'high' && range < PARAMS.contrastHigh) add({ id: 'ocontrast', level: 'B', score: 0.65, slots: [],
-          text: 'Outfit contrast: at the face the outfit spans only ' + round(range) + ' in lightness, less than your high-contrast colouring shows (' + round(PARAMS.contrastHigh) + ' or more). A tonal outfit dampens a face like yours; a clearly lighter or darker piece near the face livens it (Flusser).' });
-        else if (p.contrastLevel !== 'medium') add({ id: 'ocontrast', level: 'B', score: 1, slots: [],
+        const bounds = outfitRange(p, hi), need = bounds[0], most = bounds[1];
+        if (range > most) add({ id: 'ocontrast', level: 'B', score: 0.65, slots: [],
+          text: 'Outfit contrast: from darkest to lightest the outfit spans ' + round(range) + ' in lightness, more than your ' + p.contrastLevel + '-contrast colouring carries (' + round(most) + '). Stark light-dark contrast takes the eye from a muted face; softer steps suit it (Flusser).' });
+        else if (range < need) add({ id: 'ocontrast', level: 'B', score: 0.65, slots: [],
+          text: 'Outfit contrast: at the face the outfit spans only ' + round(range) + ' in lightness, less than your ' + p.contrastLevel + '-contrast colouring asks for (' + round(need) + ' or more). A tonal outfit dampens a face like yours; a clearly lighter or darker piece near the face livens it (Flusser).' });
+        else if (need > 0 || most < 100) add({ id: 'ocontrast', level: 'B', score: 1, slots: [],
           text: 'Outfit contrast: a range of ' + round(range) + ' in lightness, in keeping with your ' + p.contrastLevel + '-contrast colouring.' });
       }
     }
