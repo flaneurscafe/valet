@@ -18,6 +18,7 @@
       useWhite: s.useWhite !== false,
       measurements: Object.assign({}, s.measurements || {}),
       redness: s.redness || 'none', underEye: s.underEye || 'none', undertone: E.UNDERTONES.indexOf(s.undertone) >= 0 ? s.undertone : null,
+        clarity: E.CLARITIES.indexOf(s.clarity) >= 0 ? s.clarity : null, paleTest: E.PALE_TESTS.indexOf(s.paleTest) >= 0 ? s.paleTest : null,
       hairStyle: E.HAIR[s.hairStyle] ? s.hairStyle : 'short',
       manual: Object.assign({}, s.manual || {}),
       grey: Math.max(0, Math.min(100, +s.grey || 0)), named: Object.assign({}, s.named || {}), fitMark: s.fitMark !== undefined ? s.fitMark !== false : V.state.fitMark !== false,
@@ -36,7 +37,7 @@
   }
   function syncInputs() {
     $('#useWhite').checked = V.state.useWhite;
-    $('#redness').value = V.state.redness; $('#underEye').value = V.state.underEye; $('#undertone').value = V.state.undertone || '';
+    $('#redness').value = V.state.redness; $('#underEye').value = V.state.underEye; $('#undertone').value = V.state.undertone || ''; $('#clarity').value = V.state.clarity || ''; $('#paleTest').value = V.state.paleTest || '';
     renderHair();
     renderMeasures();
   }

@@ -61,7 +61,7 @@
   }
   function dayLegend(n, a) {
     return n + ' colour' + (n > 1 ? 's' : '') + ' near the face ' + (n > 1 ? 'carry' : 'carries') + ' this mark: ' + (n > 1 ? 'they pull' : 'it pulls') + ' against your ' + a.tempLevel + ' undertone reading (' + a.confidence +
-      ' confidence) and would drop a tier if the daylight test confirms it. Hold navy and camel at the jaw by a window, and record which wins on the You tab (Daylight test).';
+      ' confidence) and would drop a tier if the daylight test confirms it. Hold navy and camel at the jaw by a window, and record which looks better on the You tab, under Daylight tests.';
   }
   function swatchHtml(s, sel) {
     const day = dayTitle(s, V.analysis);
@@ -93,6 +93,8 @@
     }
     // the mark's legend, in both views
     if (nDay) html += '<p class="small muted tier-dep"><span class="day-key" aria-hidden="true"></span> ' + esc(dayLegend(nDay, V.analysis)) + '</p>';
+    const open = ST.openTests(scored);
+    if (open) html += '<p class="small muted tier-dep">' + esc(open) + '</p>';
     const box = $('#palette'); box.className = 'by-' + palView; box.innerHTML = html;
     $$('#palette .swatch').forEach(function (b) {
       b.addEventListener('click', function () { previewColour(null); selectColour(b.dataset.hex); });
@@ -374,7 +376,7 @@
       '<span class="pc-feat"><span class="pc-dot" style="background:' + a.hex.skin + '"></span>Skin</span>' +
       (a.hex.hair ? '<span class="pc-feat"><span class="pc-dot" style="background:' + a.hex.hair + '"></span>' + (bald ? 'Brows' : 'Hair') + '</span>' : '') +
       (a.hex.eyes ? '<span class="pc-feat"><span class="pc-dot" style="background:' + a.hex.eyes + '"></span>Eyes</span>' : '') + '</div>' +
-      '<p>Contrast <strong>' + a.contrastLevel + '</strong> (' + Math.round(a.contrast) + '), undertone <strong>' + a.tempLevel + '</strong> (' + a.confidence + ' confidence), colour strength <strong>' + a.chromaLevel + '</strong>, depth <strong>' + a.depthLevel + '</strong>.</p>' +
+      '<p>Contrast <strong>' + a.contrastLevel + '</strong> (' + Math.round(a.contrast) + '), undertone <strong>' + a.tempLevel + '</strong> (' + (a.confidence === 'confirmed' ? 'from the daylight test' : a.confidence + ' confidence') + '), colour strength <strong>' + a.chromaLevel + '</strong>' + (a.clarity ? ' (from the daylight test)' : '') + (a.paleTest ? ', pale colours at the face ' + (a.paleTest === 'blends' ? 'blend into it' : 'hold') + ' (from the daylight test)' : '') + ', depth <strong>' + a.depthLevel + '</strong>.</p>' +
       '<h2>Where each colour can go</h2>' +
       [1, 2, 3, 4].map(function (t) {
         const list = scored.filter(function (s) { return s.tier === t; }).sort(function (x, y) { return y.score - x.score; });
@@ -382,6 +384,7 @@
         return '<div class="pc-tier"><h3>T' + t + ' ' + TIER_HEAD[t] + ': ' + E.TIER_TEXT[t].note + '</h3>' +
           (list.length ? groups.map(function (g) { return (g[0] && groups.length > 1 ? '<p class="pc-sub2">' + esc(g[0]) + '</p>' : '') + '<div class="pc-sw">' + g[1].map(dchip).join('') + '</div>'; }).join('') : '<p>None in the library.</p>') + '</div>';
       }).join('') +
+      (ST.openTests(scored) ? '<p class="pc-note">' + esc(ST.openTests(scored)) + '</p>' : '') +
       (nDay ? '<p class="pc-note"><span class="day-key"></span> ' + esc(dayLegend(nDay, a)) + '</p>' : '') +
       (moves.length ? '<h2>In ' + otherName + '</h2><p class="pc-note">Only what changes near the face; a move between T3 and T4 changes nothing you wear there.</p>' + moves.map(function (g) {
         return '<div class="pc-moves"><h3>' + esc(g.title) + ' <span class="pc-note">(' + g.items.length + '; ' + esc(g.note) + ')</span></h3><div class="pc-mv">' +

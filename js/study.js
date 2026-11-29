@@ -199,9 +199,19 @@
 
   /* The words of the "check in daylight" mark on a colour of the palette (engine.js, checkDaylight), or ''. */
   function dayNote(s, a) {
-    return s.checkDaylight ? '. Against your ' + a.tempLevel + ' undertone reading: tier ' + s.tierConfirmed + ' if the daylight test confirms it, so check it in daylight' : '';
+    return (s.checkDaylight ? '. Against your ' + a.tempLevel + ' undertone reading: tier ' + s.tierConfirmed + ' if the daylight test confirms it, so check it in daylight' : '') +
+      (s.checkClarity ? '. Tier ' + s.tierSoft + ' if the cobalt-against-slate test shows you suit soft colour' : '') +
+      (s.checkPale ? '. Tier ' + s.tierPale + ' if the pale-colours test shows such colours blend into your face' : '');
+  }
+  /* One line for the tests not yet done that would move colours at the face, or ''. */
+  function openTests(scored) {
+    const n = function (k) { return scored.filter(function (s) { return s[k]; }).length; };
+    const parts = [];
+    if (n('checkClarity')) parts.push('cobalt against slate (' + n('checkClarity') + ')');
+    if (n('checkPale')) parts.push('a colour as light as your skin against white (' + n('checkPale') + ')');
+    return parts.length ? (parts.length > 1 ? 'Daylight tests not yet done could move colours near the face: ' : 'A daylight test not yet done could move colours near the face: ') + parts.join('; ') + '. Point at a colour to see what it hangs on; record the ' + (parts.length > 1 ? 'tests' : 'test') + ' on the You tab.' : '';
   }
 
-  window.VSTUDY = { dayNote: dayNote, moveWhy: moveWhy, tierMoves: tierMoves, PLACES: PLACES, placeBy: placeBy, studyOutfit: studyOutfit, fitMarks: fitMarks, placeProblems: placeProblems, comboVerdict: comboVerdict,
+  window.VSTUDY = { dayNote: dayNote, openTests: openTests, moveWhy: moveWhy, tierMoves: tierMoves, PLACES: PLACES, placeBy: placeBy, studyOutfit: studyOutfit, fitMarks: fitMarks, placeProblems: placeProblems, comboVerdict: comboVerdict,
     newCache: newCache, judgePair: judgePair, isNeutralHex: isNeutralHex, coreSets: coreSets, pairList: pairList, tested: tested, tierGroups: tierGroups };
 })();

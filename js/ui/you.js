@@ -94,7 +94,7 @@
         neutral: 'Neither side is held against you: only the strongest warm or cool colours lose points at your face.'
       };
       return '<strong>What this sets.</strong> Depth: ' + a.depthLevel + '. Temperature: ' + a.tempLevel + '. ' + T[a.tempLevel] +
-        (a.confidence === 'low' ? ' An undertone judged by eye is a guess; the daylight test (Skin and eye area, below) settles it.' : '');
+        (a.confidence === 'low' ? ' An undertone judged by eye is a guess; the navy-against-camel test (Daylight tests, below) settles it.' : '');
     }
     if (key === 'hair') {
       const e = a.edges.find(function (x) { return x.key === 'hair'; }), feat = bald ? 'brows' : 'hair';
@@ -418,6 +418,8 @@
   });
   $('#redness').addEventListener('change', function (e) { V.state.redness = e.target.value; V.update(); });
   $('#undertone').addEventListener('change', function (e) { V.state.undertone = e.target.value || null; V.update(); });
+  $('#clarity').addEventListener('change', function (e) { V.state.clarity = e.target.value || null; V.update(); });
+  $('#paleTest').addEventListener('change', function (e) { V.state.paleTest = e.target.value || null; V.update(); });
   $('#underEye').addEventListener('change', function (e) { V.state.underEye = e.target.value; V.update(); });
   $('#useWhite').addEventListener('change', function (e) { V.state.useWhite = e.target.checked; V.update(); });
 
@@ -540,7 +542,19 @@
         return '<li><span class="pair"><i style="background:' + t.pair[0] + '"></i><i style="background:' + t.pair[1] + '"></i></span><span><strong>' + esc(t.title) + '</strong><br>' + esc(t.text) + '</span></li>';
       }).join('') + '</ul>' : '');
   }
+  /* The pale-colours daylight test names its colour: the library neutral at the reader's own skin
+     lightness (engine.js, paleProbe), so the test asks exactly what it settles. */
+  function renderPaleTest() {
+    const hint = $('#paleHint'), sel = $('#paleTest'); if (!hint || !sel) return;
+    const pr = V.analysis ? E.paleProbe(V.analysis) : null;
+    sel.disabled = !pr && !V.state.paleTest;
+    hint.textContent = !V.analysis ? 'Set your skin first: the colour to hold depends on it.'
+      : pr ? 'Hold ' + pr.name.toLowerCase() + ', which is about as light as your skin, then white. Settles whether pale beiges and greys suit you near the face.'
+        : 'No colour in the library sits at your skin\'s lightness and close to it in colour, so there is nothing for this test to settle for you.';
+  }
+
   function renderProfileCard() {
+    renderPaleTest();
     const card = $('#profileCard');
     if (!V.analysis) {
       card.innerHTML = '<h3>Your profile</h3><p class="muted">Sample at least your skin to start. Hair and eyes make the contrast reading meaningful; the white paper makes everything more reliable.</p>';
@@ -570,8 +584,8 @@
         (a.noGrey ? ' Without the grey your contrast would read ' + a.noGrey.contrastLevel + ' (' + Math.round(a.noGrey.contrast) + ').' : '') +
         (a.tanFrom ? (a.tanFrom.half ? ' Autumn skin is halfway between winter and summer' + (V.state.summer.mode === 'own' ? ' (your summer skin)' : V.state.summer.mode === 'same' ? ', which are the same for you' : ' (an estimated light tan)') + '.' : ' Summer skin ' + (a.tanFrom.estimate ? 'is estimated from winter' : 'is taken as the same as winter') + '.') : '') +
         (a.undertone ? (a.undertone === a.tempRead ? ' The daylight test confirms the ' + a.tempRead + ' reading.' : ' The ' + (a.leanRead !== a.lean ? 'skin reads ' + a.tempRead : 'reading') + ', but the daylight test says ' + a.undertone + ', and the test is what counts.')
-          : a.confidence === 'low' ? ' Temperature is an estimate: the skin was set by hand or the photo has no white reference, so it does not count at the face until the daylight test (Skin and eye area) settles it.'
-            : ' Temperature counts ' + (a.confidence === 'medium' ? 'half' : 'in full') + ' at the face; the daylight test (Skin and eye area) lets it keep a colour from the face on its own.') + '</p>' +
+          : a.confidence === 'low' ? ' Temperature is an estimate: the skin was set by hand or the photo has no white reference, so it does not count at the face until the navy-against-camel test (Daylight tests) settles it.'
+            : ' Temperature counts ' + (a.confidence === 'medium' ? 'half' : 'in full') + ' at the face; the navy-against-camel test (Daylight tests) lets it keep a colour from the face on its own.') + '</p>' +
       (ratios.length ? '<h3 style="margin-top:1rem">Body ratios <span class="badge B">B</span></h3><ul class="ratios">' +
         ratios.map(function (r) { return '<li><span>' + r.label + '</span><span>' + r.value + '<br><span class="n">' + r.note + '</span></span></li>'; }).join('') + '</ul>' : '') +
       glance(a) +

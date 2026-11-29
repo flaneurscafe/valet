@@ -182,6 +182,8 @@
     glassesToOutfit(s);
     s.redness = pick(s.redness, ['none', 'some', 'marked'], 'none');
     if (s.undertone != null) s.undertone = pick(s.undertone, E.UNDERTONES, null);
+    if (s.clarity != null) s.clarity = pick(s.clarity, E.CLARITIES, null);
+    if (s.paleTest != null) s.paleTest = pick(s.paleTest, E.PALE_TESTS, null);
     s.underEye = pick(s.underEye, ['none', 'some', 'deep'], 'none');
     if (s.hairStyle != null) s.hairStyle = pick(s.hairStyle, ['short', 'long', 'none'], 'short');
     if (s.name != null && typeof s.name !== 'string') s.name = '';
@@ -209,7 +211,7 @@
 
   V.state = {
     samples: { white: null, skin: null, hair: null, eyes: null }, manual: {},
-    useWhite: true, measurements: {}, redness: 'none', underEye: 'none', undertone: null, hairStyle: 'short', grey: 0, named: {}, fitMark: true,
+    useWhite: true, measurements: {}, redness: 'none', underEye: 'none', undertone: null, clarity: null, paleTest: null, hairStyle: 'short', grey: 0, named: {}, fitMark: true,
     season: 'winter', summer: newSummer(),
     outfit: normOutfit(null), wardrobe: [], study: null, shape: {}, period: 'classic',
     myColours: [],  // colours read from photos of your own clothes (js/ui/photos.js)
@@ -329,9 +331,19 @@
       use: 'Frames sit right at the face, so their temperature counts: gold is warm, silver cool, and an acetate frame is warm or cool by its colour (tortoiseshell warm, navy cool, black and grey neutral); colour verdicts take that into account. An acetate frame is also judged against the contrast your face carries, from the lightness of its colour: on a low-contrast face a black frame is seen before the face. The frame\'s width and lens depth for your face are on the Proportion tab.'
     },
     'daylight': {
-      title: 'Daylight test', what: 'Your undertone as you see it on yourself, which settles what a photo can only estimate.',
+      title: 'Navy against camel', what: 'Your undertone, cool, warm or neutral, as you see it on yourself, which settles what a photo can only estimate.',
       how: 'By a window in daylight, hold something navy and something camel (or a sheet of each colour) under the jaw in turn. If navy looks clean and camel makes the skin faintly muddy or sallow, choose Navy wins. If camel looks warm and alive and navy hard or grey, choose Camel wins. If neither clearly wins, choose Neither wins. Ask someone to watch if you can.',
       use: 'Until it is recorded, temperature counts by the confidence of the reading (nothing if the skin was set by hand or read without white paper, half with white paper, in full when the reading is clear) and it never keeps a colour from the face on its own. Once recorded, it counts in full and can, and the palette drops its "check in daylight" marks.'
+    },
+    'clarity': {
+      title: 'Cobalt against slate blue', what: 'Whether your colouring carries clear, vivid colour or suits softer, greyed colour, as you see it on yourself.',
+      how: 'By a window in daylight, hold something cobalt (a bright, pure blue) and something slate blue (a greyed blue) under your chin in turn. If cobalt makes the skin look clearer and the eyes brighter, choose Cobalt looks better. If cobalt seems to wear you, arriving before your face does, and slate looks calm and natural, choose Slate looks better. If neither clearly wins, choose No clear difference.',
+      use: 'How vivid a colour can be at your face. A photo reads it from your skin, hair and eyes, but phones make skin look more vivid than it is, so a recorded answer replaces the photo: soft caps it at muted, clear lifts it to clear, in between keeps it moderate. Until then the Palette counts the colours near the face that a soft answer would move.'
+    },
+    'paleTest': {
+      title: 'A colour as light as your skin, against white', what: 'Whether a colour that differs from your skin only in hue, not in lightness, still frames your face or blends into it.',
+      how: 'By a window in daylight, hold the colour named under this field (Valet picks the one closest to your skin\'s lightness), then something white, under your chin. If the first makes the face look flat, blurred or washed out where white keeps it defined, choose It blends. If both keep the face defined, choose It holds.',
+      use: 'Pale beiges and greys close to your skin\'s lightness are told from your face by hue alone, and a hue edge is softer than one of light against dark; how much that matters differs from face to face. It blends: for such colours only lightness counts as definition, so they move away from the face. It holds: they stay. Until then the Palette counts the colours the answer would move.'
     },
     'redness': {
       title: 'Redness', what: 'Skin that flushes or stays red across the cheeks and nose, as with rosacea.',

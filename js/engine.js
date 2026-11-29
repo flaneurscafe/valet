@@ -93,8 +93,12 @@
     long: { label: 'long hair', edge: 1, area: 0.85, feature: 'hair' }
   };
   const EYE_AREA = 0.08;
-  /* The results the daylight test can record (profile.undertone); anything else is "not done". */
+  /* The results the daylight tests can record; anything else is "not done".
+     undertone: navy against camel. clarity: cobalt against slate. paleTest: a colour at the skin's own
+     lightness against white (does a colour told from the skin by hue alone blend into the face?). */
   const UNDERTONES = ['cool', 'warm', 'neutral'];
+  const CLARITIES = ['clear', 'soft', 'neither'];
+  const PALE_TESTS = ['blends', 'holds'];
   /* The iris is the smallest feature of the face. At talking distance it spans well under a degree
      of visual angle, so its edge with the skin lies at higher spatial frequencies than the hairline's,
      where the eye's contrast sensitivity falls (Campbell and Robson 1968): the same lightness step
@@ -191,8 +195,18 @@
 
     // Chroma: how vivid the person's own colouring is. An unweighted mean on purpose: the eyes
     // are small, but they are where people look.
-    const chroma = feats.reduce(function (s, k) { return s + VC.labToLch(lab[k])[1]; }, 0) / feats.length;
-    const chromaLevel = chroma < 14 ? 'muted' : chroma < 24 ? 'moderate' : 'clear';
+    // How vivid a colouring is, read from the photo: the mean chroma of skin, hair and eyes. A phone's
+    // processing raises it (three photos of one face, paper and all, read 32-35; a spectrophotometer finds
+    // about 19 on Caucasian cheeks: Xiao et al. 2017, Table 2), so the daylight test of cobalt against slate, when recorded, decides
+    // instead: slate wins, soft, at most the top of the muted band; cobalt wins, clear, at least the start
+    // of the clear band; neither, moderate, within the moderate band. The bands are the ones below.
+    const chromaRead = feats.reduce(function (s, k) { return s + VC.labToLch(lab[k])[1]; }, 0) / feats.length;
+    const clarity = CLARITIES.indexOf(profile.clarity) >= 0 ? profile.clarity : null;
+    const chroma = clarity === 'soft' ? Math.min(chromaRead, PARAMS.chromaMuted)
+      : clarity === 'clear' ? Math.max(chromaRead, PARAMS.chromaClear)
+        : clarity === 'neither' ? clamp(chromaRead, PARAMS.chromaMuted, PARAMS.chromaClear) : chromaRead;
+    const chromaLevel = clarity ? { soft: 'muted', clear: 'clear', neither: 'moderate' }[clarity]
+      : chroma < PARAMS.chromaMuted ? 'muted' : chroma < PARAMS.chromaClear ? 'moderate' : 'clear';
 
     // What the grey has changed, for the explanation on the You tab.
     let noGrey = null;
@@ -213,7 +227,8 @@
       // the skin was read from a photo with a white reference (not typed in or picked by name, not read
       // without white): only then does a clash with it fail an outfit (checkOutfit, the face rule)
       skinMeasured: confRead !== 'low',   // the daylight test settles the undertone, not the skin's colour
-      chroma: chroma, chromaLevel: chromaLevel,
+      chroma: chroma, chromaLevel: chromaLevel, chromaRead: chromaRead, clarity: clarity,
+      paleTest: PALE_TESTS.indexOf(profile.paleTest) >= 0 ? profile.paleTest : null,
       hairStyle: style, hairLabel: H.label,
       redness: profile.redness || 'none', underEye: profile.underEye || 'none'
     };
@@ -268,14 +283,29 @@
     // a note for it, never a failing. Both rules measure the same closeness, so the exception holds for
     // both (until 1.23 it lifted merging only, and the contrast rule failed white on fair skin anyway).
     const whiteish = ok[1] < PARAMS.whiteC && lab[0] >= p.lab.skin[0] + PARAMS.whiteAboveL;
-    let sContrast = sep < lo ? falloff(sep, lo, 999, 20) : falloff(dL, 0, hi, 20);
-    if (whiteish && sep < lo) sContrast = Math.max(sContrast, PARAMS.whiteMergeFloor);
+    // A colour close to the skin both in colour (within the merging zone, below) and in lightness is told
+    // from the face by hue alone, and an edge of hue alone is softer than one of light against dark
+    // (Anstis, Vergeer and Van Lier 2012; Gregory 1977). How much that matters differs from face to face, so
+    // the daylight test decides: a colour at your skin's lightness held at the jaw against white. If it
+    // blends into the face, only lightness counts as definition for such colours (sepPale); if it holds, or
+    // until the test is done, hue counts as before, and the colours it would move are marked.
+    const hueOnly = !whiteish && dE < PARAMS.mergeTo && dL < lo;
+    const sepPale = hueOnly ? dL : sep;
+    const contrastOf = function (sp) {
+      let v = sp < lo ? falloff(sp, lo, 999, 20) : falloff(dL, 0, hi, 20);
+      if (whiteish && sp < lo) v = Math.max(v, PARAMS.whiteMergeFloor);
+      return v;
+    };
+    const paleBlends = p.paleTest === 'blends' && hueOnly;
+    const sContrast = contrastOf(paleBlends ? sepPale : sep), sContrastPale = contrastOf(sepPale);
     // which side of the band it misses, for the reasons and the season moves (skinReasons, study.js):
     // read from here, never from the sentence, so rewording a sentence cannot change a reason
     rules.push({
-      id: 'contrast', level: 'A/B', score: sContrast, side: sep < lo ? 'under' : dL > hi ? 'over' : null,
+      id: 'contrast', level: 'A/B', score: sContrast, side: (paleBlends ? sepPale : sep) < lo ? 'under' : dL > hi ? 'over' : null,
       text: sContrast >= 0.99
         ? 'Stands apart from your skin about as much as your own features do: it frames the face.'
+        : paleBlends && sepPale < lo
+          ? 'At your skin\'s lightness and told from it by hue alone, and your daylight test showed such a colour blending into your face: little definition at the face.'
         : sep < lo && whiteish
           ? 'Close to your skin, but a white lighter than the skin still frames the face: best as the light half of a step under a darker layer.'
           : sep < lo
@@ -337,8 +367,10 @@
     });
 
     // 4. Chroma (B)
-    const excess = C - (p.chroma + PARAMS.chromaExcess);
-    const sChroma = excess > 0 ? clamp(1 - excess / 40, 0, 1) : 1;
+    const chromaScore = function (ch) { const ex = C - (ch + PARAMS.chromaExcess); return ex > 0 ? clamp(1 - ex / 40, 0, 1) : 1; };
+    const sChroma = chromaScore(p.chroma);
+    // until the cobalt-against-slate test is recorded: the score if it showed a soft colouring
+    const sChromaSoft = p.clarity || p.chromaRead == null ? sChroma : chromaScore(Math.min(p.chromaRead, PARAMS.chromaMuted));
     rules.push({
       id: 'chroma', level: 'B', score: sChroma,
       text: sChroma >= 0.99
@@ -410,13 +442,21 @@
     const othersMin = Math.min(sContrast, sMerge, sChroma, sRed);
     const weakest = tGate ? Math.min(othersMin, sTemp) : othersMin;
 
-    const tierOf = function (sc, wk) {
+    const tierOf = function (sc, wk, o) {
+      const ch = o && o.sChroma != null ? o.sChroma : sChroma, co = o && o.sContrast != null ? o.sContrast : sContrast, sp = o && o.sep != null ? o.sep : (paleBlends ? sepPale : sep);
       if (sc >= PARAMS.tier1Score && wk >= PARAMS.tier1Floor) return 1;
       if (sc >= PARAMS.tier2Score && wk >= PARAMS.tier2Floor) return 2;
       // Tier 4 is "too vivid or too much against your colouring": the chroma rule or the heavy side of
       // the contrast rule says so. Any other colour that fails at the face is useful below the belt.
-      if (sChroma < 0.99 || (sContrast < 0.7 && sep >= lo)) return 4;
+      if (ch < 0.99 || (co < 0.7 && sp >= lo)) return 4;
       return 3;
+    };
+    // The tier with one rule's score replaced, for the marks of the daylight tests not yet done.
+    const tierWith = function (rule, v, extra) {
+      const r2 = raw + (rule === 'contrast' ? CW.contrast * (v - sContrast) : CW.chroma * (v - sChroma));
+      const others = Math.min(rule === 'contrast' ? v : sContrast, sMerge, rule === 'chroma' ? v : sChroma, sRed);
+      const o = rule === 'contrast' ? { sContrast: v, sep: extra } : { sChroma: v };
+      return tierOf(clamp(r2, 0, 1), tGate ? Math.min(others, sTemp) : others, o);
     };
     const tier = tierOf(score, weakest);
     // Temperature alone keeps the colour from the face when, with temperature counted as met, it would be
@@ -427,12 +467,17 @@
     // Until the daylight test is recorded: the tier this colour would have if it confirmed the reading
     // (temperature in full, and able to cap the tier). A colour at the face that would drop is marked
     // on the palette, "against your undertone reading: check it in daylight".
+    const tierPale = p.paleTest || !hueOnly ? tier : tierWith('contrast', sContrastPale, sepPale);
+    const tierSoft = sChromaSoft === sChroma ? tier : tierWith('chroma', sChromaSoft);
     const tierConfirmed = tGate ? tier : tierOf(clamp(raw + CW.temp * (sTempConf - sTemp), 0, 1), Math.min(othersMin, sTempConf));
 
     return {
       hex: hex, lab: lab, lch: lch, oklch: ok, neutral: neutral,
       temperature: tColour, score: score, tier: tier, tempOnly: tier > 2 && tierNoTemp <= 2 && sTemp <= othersMin,
-      tierConfirmed: tierConfirmed, checkDaylight: tier <= 2 && tierConfirmed > tier, rules: rules
+      tierConfirmed: tierConfirmed, checkDaylight: tier <= 2 && tierConfirmed > tier,
+      // the other two daylight tests, not yet done: the tier the colour would drop to at the face
+      tierPale: tierPale, checkPale: tier <= 2 && tierPale > tier,
+      tierSoft: tierSoft, checkClarity: tier <= 2 && tierSoft > tier, rules: rules
     };
   }
 
@@ -744,6 +789,20 @@
      which adds them to window.VENGINE. */
 
   /* A profile summary: the palette at a glance and the daylight tests that would firm it up. */
+  /* The colour for the pale-colours daylight test: the library neutral closest to the skin's own lightness
+     among those told from the skin by hue alone (close in colour and lightness, not white), so the test
+     asks exactly the question it settles. null when no such colour exists for this skin. */
+  function paleProbe(p) {
+    const skin = p.lab.skin, lo = Math.max(8, p.contrast * 0.5);
+    let best = null;
+    window.VDATA.colours.forEach(function (c) {
+      const lab = VC.hexToLab(c.hex), dL = Math.abs(lab[0] - skin[0]), ok = VC.rgbToOklch(VC.hexToRgb(c.hex));
+      if (!wardrobeNeutral(c.hex) || ok[1] < PARAMS.whiteC || dL >= lo || VC.deltaE2000(lab, skin) >= PARAMS.mergeTo) return;
+      if (!best || dL < best.dL) best = { name: c.name, hex: c.hex, dL: dL };
+    });
+    return best;
+  }
+
   function summary(p) {
     const all = window.VDATA.colours.map(function (c) { return Object.assign({ name: c.name }, scoreCached(c.hex, p)); });
     const spread = function (list, n) {
@@ -760,10 +819,18 @@
     const deliberate = spread(all.filter(function (c) { return c.tier === 2; }).sort(byScore), 6);
     const below = spread(all.filter(function (c) { return c.tier === 3; }).sort(byScore), 5);
     const tests = [];
-    if (p.confidence !== 'confirmed') tests.push({ title: 'Undertone: navy against camel', pair: ['#1d2a44', '#c19a6b'], undertone: true,
-      text: 'Hold both at the jaw by a window. If navy looks clean and camel faintly muddy, you are cool; if camel looks warm and alive and navy hard, warm; if neither wins, neutral. Your undertone reads ' + p.tempRead + ' with ' + p.confidence + ' confidence. Record the result on the You tab (Daylight test): temperature then counts in full.' });
-    if (p.chromaLevel !== 'clear' || p.chroma > 20) tests.push({ title: 'Clear or soft: cobalt against slate', pair: ['#2a52be', '#5a6f8c'],
-      text: 'If cobalt makes the skin clearer and the eyes brighter, you carry clear colour. If it wears you and slate looks calm, lean soft. Your chroma reads ' + p.chromaLevel + ' (C* ' + round(p.chroma) + ').' });
+    // the three daylight tests recorded on the You tab: listed until done, each with what it settles
+    const moved = function (k) { return all.filter(function (c) { return c[k]; }).length; };
+    if (p.confidence !== 'confirmed') tests.push({ title: 'Undertone: navy against camel', pair: ['#1d2a44', '#c19a6b'], undertone: true, record: 'undertone',
+      text: 'Hold one, then the other, under your chin facing a window. If navy looks clean and camel makes the skin faintly muddy, you are cool; if camel looks warm and alive and navy hard, warm; if neither wins, neutral. A photo reads your undertone ' + p.tempRead + ' (' + p.confidence + ' confidence). Record what you saw on the You tab, under Daylight tests.' +
+        (moved('checkDaylight') ? ' ' + moved('checkDaylight') + ' colours near the face depend on it.' : '') });
+    if (!p.clarity) tests.push({ title: 'Clear or soft: cobalt against slate', pair: ['#2a52be', '#5a6f8c'], record: 'clarity',
+      text: 'Hold one, then the other, under your chin facing a window. If cobalt makes the skin look clearer and the eyes brighter, you carry clear colour; if cobalt wears you and slate looks calm and natural, soft; if neither wins, in between. A photo reads your colouring ' + p.chromaLevel + ', but phones make skin look more vivid than it is. Record what you saw on the You tab, under Daylight tests.' +
+        (moved('checkClarity') ? ' ' + moved('checkClarity') + ' colours near the face depend on it.' : '') });
+    const probe = paleProbe(p);
+    if (!p.paleTest && probe) tests.push({ title: 'Pale colours: ' + probe.name.toLowerCase() + ' against white', pair: [probe.hex, '#f7f6f2'], record: 'paleTest',
+      text: probe.name + ' is about as light as your skin, so only its hue tells it from your face. Hold it, then something white, under your chin facing a window. If ' + probe.name.toLowerCase() + ' makes the face look flat or blurred where white keeps it defined, it blends; if both keep the face defined, it holds. Record what you saw on the You tab, under Daylight tests.' +
+        (moved('checkPale') ? ' ' + moved('checkPale') + ' colours near the face depend on it.' : '') });
     if (Math.abs(p.contrast - 25) < 6 || Math.abs(p.contrast - 45) < 6) tests.push({ title: 'Contrast: optic white against écru', pair: ['#f7f6f2', '#ece4d2'],
       text: 'Your contrast (' + round(p.contrast) + ') sits near a boundary. If white sharpens the face, you are at the higher end; if it looks harsh and écru looks right, the lower.' });
     if (p.hairStyle === 'none') tests.push({ title: 'Brows', pair: [p.hex.hair || '#5a4636', p.hex.skin],
@@ -800,7 +867,7 @@
     // the helpers the files in js/checks/ share with this one
     kit: { VC: VC, G: G, PARAMS: PARAMS, FACE: FACE, SLOTS: SLOTS, P: P, SCALE_TEXT: SCALE_TEXT, round: round, look: look, seenColours: seenColours, bestAtFace: bestAtFace, skinReasons: skinReasons, stepOver: stepOver, scoreCached: scoreCached, okc: okc, wardrobeNeutral: wardrobeNeutral, hueDist: hueDist, samePattern: samePattern, suitWorn: suitWorn, colourName: colourName, framesOf: framesOf, frameWeight: frameWeight, frameTemp: frameTemp, watchRange: watchRange, isNeutral: isNeutral, tempWeigh: tempWeigh, tempSays: tempSays, outfitRange: outfitRange },
     analyseProfile: analyseProfile, bodyRatios: bodyRatios, scoreColour: scoreColour,
-    RULES: RULES, PARAMS: PARAMS, stepOver: stepOver, seenColours: seenColours, bestAtFace: bestAtFace, ruleOf: ruleOf, kindOf: kindOf, wardrobeNeutral: wardrobeNeutral, checkOutfit: checkOutfit, verdict: verdict, penalty: penalty, SECTIONS: SECTIONS, sectionOf: sectionOf, watchRange: watchRange, summary: summary, look: look, SLOTS: SLOTS, FACE: FACE, TIER_TEXT: TIER_TEXT, corrected: corrected, HAIR: HAIR, UNDERTONES: UNDERTONES,
+    RULES: RULES, PARAMS: PARAMS, stepOver: stepOver, seenColours: seenColours, bestAtFace: bestAtFace, ruleOf: ruleOf, kindOf: kindOf, wardrobeNeutral: wardrobeNeutral, checkOutfit: checkOutfit, verdict: verdict, penalty: penalty, SECTIONS: SECTIONS, sectionOf: sectionOf, watchRange: watchRange, summary: summary, look: look, SLOTS: SLOTS, FACE: FACE, TIER_TEXT: TIER_TEXT, corrected: corrected, HAIR: HAIR, UNDERTONES: UNDERTONES, CLARITIES: CLARITIES, PALE_TESTS: PALE_TESTS, paleProbe: paleProbe,
     okc: okc, hueDist: hueDist, scoreCached: scoreCached, round: round, G: G,
     echoes: echoes, outfitRange: outfitRange, tempWeigh: tempWeigh, tempSays: tempSays, hairShown: hairShown, frameWeight: frameWeight, frameTemp: frameTemp, framesOf: framesOf, skinClashes: skinClashes, skinReasons: skinReasons, seasonProfile: seasonProfile, TAN: TAN, SEASONS4: SEASONS4, SKIN_OF: SKIN_OF
   };
