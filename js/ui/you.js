@@ -151,7 +151,8 @@
       h += '<div class="s-row"><span class="s-lab">Depth</span>' + chipsHtml(key, F.skin.depths, n && n.id, function (d) { return namedHex('skin', { id: d.id, tone: tone }); }) + '</div>' +
         segHtml('tone', 'Undertone', F.skin.tones, n ? n.tone : summerOn() && !raw ? summerTone().tone : null, 'undertone') +
         (summerOn() ? summerSkinHtml(n) : V.state.season === 'autumn' ? '<p class="small muted">Autumn uses the skin halfway between this winter skin and your summer skin (set it with the season switch on Summer). Spring uses this winter skin as it is: a tan has faded by late winter.</p>'
-          : V.state.season === 'spring' ? '<p class="small muted">Spring uses this winter skin: a tan has faded by late winter and builds again over the summer.</p>' : '');
+          : V.state.season === 'spring' ? '<p class="small muted">Spring uses this winter skin: a tan has faded by late winter and builds again over the summer.</p>'
+            : '<p class="small muted">This is your untanned skin: sample it from a photo taken between late autumn and early spring. A photo with a tan goes under Summer (the season switch at the top), as your own summer skin.</p>');
     } else if (key === 'hair') {
       const tone = n ? n.tone || 'natural' : 'natural', base = n && byId(F.hair.bases, n.id);
       h += '<div class="s-row"><span class="s-lab">' + (bald ? 'Brow colour' : 'Colour') + '</span>' + chipsHtml(key, F.hair.bases, n && n.id, function (b) { return namedHex('hair', { id: b.id, tone: tone }); }) + '</div>';
