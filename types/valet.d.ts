@@ -38,9 +38,10 @@ interface ValetAnalysis {
   contrast: number; contrastPair: string; contrastLevel: string; edges: object[]; contrastEdge: object | null;
   band: number[]; depth: number; depthLevel: string;
   skinHue: number; lean: number; tempLevel: string; confidence: string; skinMeasured: boolean;
-  leanRead: number; tempRead: string; undertone: string | null; tempWeight: number;
-  /** the colouring chroma as read, before the cobalt-against-slate test; the test as recorded; the stone-against-white test as recorded */
-  chromaRead: number; clarity: string | null; paleTest: string | null;
+  /** the eyes: light, dark, between or unknown (they set the lean, 1.24); the lean they give, before any daylight comparison */
+  eyeClass: string; leanRead: number; tempRead: string; undertone: string | null; tempWeight: number;
+  /** where vividness starts, from the eyes and hair, before the vivid-against-greyed comparison; the photo's mean chroma, shown only; the comparison as recorded; the pale-against-white test as recorded */
+  chromaRead: number; chromaPhoto: number; clarity: string | null; paleTest: string | null;
   chroma: number; chromaLevel: string; hairStyle: string; hairLabel: string; redness: string; underEye: string;
 }
 
