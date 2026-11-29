@@ -1482,3 +1482,5 @@ ul.sources { list-style: none; padding-left: 0; }
 .src-line { font: 0.8rem/1.45 var(--sans); color: var(--muted); margin: 0.15rem 0 0.6rem; }
 .next-check { font: 0.85rem/1.5 var(--sans); background: var(--paper); border-radius: 6px; padding: 0.5rem 0.7rem; margin: 0.6rem 0; }
 @media print { .src-tag { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+/* the daylight checks before a first reading (you.js, renderDayTests) */
+.day-locked { font: 0.9rem/1.5 var(--sans); border-left: 3px solid var(--gold); padding: 0.3rem 0 0.3rem 0.7rem; margin: 0.4rem 0 0.8rem; }
