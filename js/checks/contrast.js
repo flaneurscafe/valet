@@ -11,17 +11,10 @@
   const E = window.VENGINE, X = E.kit;
   const stepOver = X.stepOver, PARAMS = X.PARAMS, round = X.round, seenColours = X.seenColours;
 
-  /* The range of lightness an outfit's pieces at the face should span for this face: [at least, at most].
-     A medium face has the most latitude (Flusser, p. 26), so the middle of the medium band asks for neither;
-     towards each end the bound of that end phases in, reaching it at the band's edge: the floor rises from
-     nothing at the middle to contrastHigh at the start of the high band, and the ceiling falls from none at
-     the middle to the face band's top (hi) at the top of the low band. Shared with the tests (E.kit). */
-  function outfitRange(p, hi) {
-    const lo = PARAMS.contrastMedium, top = PARAMS.contrastHigh, mid = (lo + top) / 2;
-    const up = Math.max(0, Math.min(1, (p.contrast - mid) / (top - mid))), down = Math.max(0, Math.min(1, (mid - p.contrast) / (mid - lo)));
-    return [top * up, 100 - (100 - hi) * down];
-  }
-  E.kit.outfitRange = outfitRange;
+  const outfitRange = X.outfitRange;   // engine.js: the range of lightness an outfit near the face should span
+  // A measure and the bound it misses, shown so they never read the same: the side that falls short is rounded
+  // away from the bound (7.9 against 8.2 reads "7 … 9", not "8 … 8"). Display only; the rule compares exact values.
+  const dn = Math.floor, up = Math.ceil;
 
   E.part('contrast', /** @param {ValetCtx} ctx */ function (ctx) {
     const p = ctx.p, L = ctx.L, K = ctx.K, LC = ctx.LC, out = ctx.out, add = ctx.add, nm = ctx.nm, lum = ctx.lum, lo = ctx.lo, hi = ctx.hi;
@@ -44,14 +37,16 @@
     if (L.shirt && over) {
       const best = Math.abs(lum(neckMean) - lum(L[over].mean)), pair = ['shirt', over];
       if (best < lo * PARAMS.stepNear) add({ id: 'step', score: 0.35, slots: [over, 'shirt'], level: 'A/B',
-        text: 'Light-dark step: ' + nmNeck() + ' and ' + nm(over) + ' are close in lightness (' + round(best) + '; your face carries at least ' + round(lo) + '). The frame goes flat: make one clearly lighter or darker.' });
+        text: 'Light-dark step: ' + nmNeck() + ' and ' + nm(over) + ' are close in lightness (' + dn(best) + ' points apart on the scale from black, 0, to white, 100; your own features differ by at least ' + up(lo) + '). The frame goes flat: make one clearly lighter or darker.' });
       else if (best < lo) add({ id: 'step', score: 0.65, slots: [over, 'shirt'], level: 'A/B',
-        text: 'Light-dark step: ' + nmNeck() + ' against ' + nm(over) + ' (' + round(best) + ') is a little short of what your face carries (' + round(lo) + '). It still frames the face; a slightly lighter shirt or darker layer frames it more clearly.' });
-      else if (p.contrastLevel === 'low' && best > hi) add({ id: 'step', score: 0.6, slots: pair, level: 'A/B',
-        text: 'Light-dark step: ' + nmNeck() + ' against ' + nm(over) + ' (' + round(best) + ') is far stronger than your own low contrast.' });
-      else add({ id: 'step', score: 1, slots: pair, level: 'A/B', text: 'Light-dark step: ' + nmNeck() + ' against ' + nm(over) + ' (' + round(best) + ') gives the face a frame.' });
+        text: 'Light-dark step: ' + nmNeck() + ' against ' + nm(over) + ' (' + dn(best) + ' points of lightness apart) is a little short of what your own features show (' + up(lo) + '). It still frames the face; a slightly lighter shirt or darker layer frames it more clearly.' });
+      // the same ceiling as the outfit's contrast (engine.js, outfitRange), so the two never disagree; until
+      // 1.23 it applied to a face labelled low only, and a face of 24.9 got the note that one of 25.1 did not
+      else if (best > outfitRange(p, hi)[1]) add({ id: 'step', score: 0.6, slots: pair, level: 'A/B',
+        text: 'Light-dark step: ' + nmNeck() + ' against ' + nm(over) + ' (' + up(best) + ' points of lightness apart) is far stronger than your own muted contrast (' + dn(outfitRange(p, hi)[1]) + ' at most). Stark light-dark contrast takes the eye from the face; a softer step suits it (Flusser).' });
+      else add({ id: 'step', score: 1, slots: pair, level: 'A/B', text: 'Light-dark step: ' + nmNeck() + ' against ' + nm(over) + ' (' + round(best) + ' points of lightness apart) gives the face a frame.' });
     } else if (L.shirt && K.shirt.frame && !o.study) {
-      add({ id: 'step', score: 0.75, slots: ['shirt'],
+      add({ id: 'step', score: 0.75, slots: ['shirt'], oneLayer: true,
         text: 'One layer at the face: ' + (K.shirt.frame === 'neck' ? 'the roll neck' : 'the collar of the ' + K.shirt.name.toLowerCase()) + ' is the only frame. Fine on a warm day; a jacket, a knit or a tie adds a second (rule 8).' });
     }
 
@@ -74,16 +69,20 @@
       if (pieces.length < 2 && L.trousers) pieces = pieces.concat(['trousers']);
       const Ls = []; pieces.forEach(function (k) { seenColours(L[k]).forEach(function (h) { Ls.push(lum(h)); }); });
       if (LC && pieces.indexOf('shirt') >= 0) Ls.push(lum(LC.mean));   // a contrast collar is a colour at the face too
-      const stepSaid = out.some(function (c) { return c.id === 'step' && c.score < 0.85 && /^Light-dark step/.test(c.text); });   // not the one-layer note
+      const stepSaid = out.some(function (c) { return c.id === 'step' && c.score < 0.85 && !c.oneLayer; });   // not the one-layer note
       if (Ls.length >= 2 && !stepSaid) {
         const range = Math.max.apply(null, Ls) - Math.min.apply(null, Ls);
         const bounds = outfitRange(p, hi), need = bounds[0], most = bounds[1];
+        // lightness, said once per sentence in the reader's terms: 0 is black, 100 white
+        const span = function (v) { return v + ' points of lightness (0 is black, 100 white)'; };
         if (range > most) add({ id: 'ocontrast', level: 'B', score: 0.65, slots: [],
-          text: 'Outfit contrast: from darkest to lightest the outfit spans ' + round(range) + ' in lightness, more than your ' + p.contrastLevel + '-contrast colouring carries (' + round(most) + '). Stark light-dark contrast takes the eye from a muted face; softer steps suit it (Flusser).' });
+          text: 'Outfit contrast: from darkest to lightest the outfit spans ' + span(up(range)) + ', more than your muted colouring carries (' + dn(most) + ' at most). Stark light-dark contrast takes the eye from the face; softer steps suit it (Flusser).' });
+        else if (range < need && need > p.band[0]) add({ id: 'ocontrast', level: 'B', score: 0.65, slots: [],
+          text: 'Outfit contrast: from darkest to lightest the outfit spans only ' + span(dn(range)) + ', less than a face of your contrast asks for (' + up(need) + ' or more). A tonal outfit dampens it; a clearly lighter or darker piece near the face livens it (Flusser).' });
         else if (range < need) add({ id: 'ocontrast', level: 'B', score: 0.65, slots: [],
-          text: 'Outfit contrast: at the face the outfit spans only ' + round(range) + ' in lightness, less than your ' + p.contrastLevel + '-contrast colouring asks for (' + round(need) + ' or more). A tonal outfit dampens a face like yours; a clearly lighter or darker piece near the face livens it (Flusser).' });
-        else if (need > 0 || most < 100) add({ id: 'ocontrast', level: 'B', score: 1, slots: [],
-          text: 'Outfit contrast: a range of ' + round(range) + ' in lightness, in keeping with your ' + p.contrastLevel + '-contrast colouring.' });
+          text: 'Flat: from darkest to lightest the colours near the face span only ' + span(dn(range)) + ', less than your own features differ (' + up(need) + '), so nothing stands clearly lighter or darker in any layering. Add a piece that does.' });
+        else add({ id: 'ocontrast', level: 'B', score: 1, slots: [],
+          text: 'Outfit contrast: from darkest to lightest the outfit spans ' + span(round(range)) + ', in keeping with your colouring.' });
       }
     }
   });

@@ -27,6 +27,8 @@ interface ValetCheck {
   id: string; score: number; text: string;
   slots?: string[]; group?: string; level?: string; acc?: string;
   fixes?: ValetFix[]; fix?: ValetFix; n?: number; hint?: boolean; cloth?: boolean;
+  /** the collar-step note for a single layer at the face (contrast.js), not a step that falls short */
+  oneLayer?: boolean;
 }
 
 /** Your colouring, as analyseProfile (engine.js) returns it and the checks read it. */
