@@ -1443,3 +1443,7 @@ ul.sources { list-style: none; padding-left: 0; }
 .print-card .pc-mv { display: flex; flex-wrap: wrap; gap: 3pt 10pt; }
 .print-card .pc-mv .pc-c { display: inline-flex; }
 .print-card .pc-mv em { color: #666; font-style: normal; font-size: 7.5pt; }
+/* the card's pair tables: a pairing that works with a note */
+.print-card .pc-c.meh { color: #444; }
+.print-card .pc-meh { display: inline-block; width: 9pt; height: 9pt; margin-left: 2pt; border-radius: 50%; background: #b07a1c; color: #fff; font: 700 6.5pt/9pt var(--sans); text-align: center;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; }
