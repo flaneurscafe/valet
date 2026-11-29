@@ -569,7 +569,15 @@
   }
   /* The pale-colours daylight test names its colour: the library neutral at the reader's own skin
      lightness (engine.js, paleProbe), so the test asks exactly what it settles. */
+  /* The daylight checks wait for a first reading (skin at least): before it they have nothing to change.
+     An answer already recorded stays visible and can still be changed. */
+  function renderDayTests() {
+    const ready = !!V.analysis;
+    const lock = $('#dayLocked'); if (lock) lock.hidden = ready;
+    ['undertone', 'clarity'].forEach(function (id) { const el = $('#' + id); if (el) el.disabled = !ready && !V.state[id]; });
+  }
   function renderPaleTest() {
+    renderDayTests();
     const hint = $('#paleHint'), sel = $('#paleTest'); if (!hint || !sel) return;
     const pr = V.analysis ? E.paleProbe(V.analysis) : null;
     sel.disabled = !pr && !V.state.paleTest;
