@@ -428,12 +428,14 @@
         .sort(function (a, b) { return (a.st === 'ok' ? 0 : 1) - (b.st === 'ok' ? 0 : 1); });
     };
     const names = function (l) { return pairCell(l, chip); };
-    h += '<h2>What goes together</h2><p class="pc-note">For each core colour near the face, the core colours that go with it: first those that break no rule, then those that work with a note (marked !), usually to add something clearly lighter or darker near the face; the Palette tab gives each note.</p>' +
+    h += '<h2>What goes together</h2><p class="pc-note">For each core colour near the face, the core colours that go with it: first those that break no rule, then those that work with a note.</p>' + PAIR_KEY +
       '<table class="pc-pairs"><thead><tr><th>Near the face</th><th>Accent</th><th>Below the belt</th></tr></thead><tbody>' +
       S.face.map(function (f) { return '<tr><td>' + (E.scoreColour(f.hex, V.analysis).checkDaylight ? chip(f.hex, f.name).replace('class="pc-c"', 'class="pc-c day"') : chip(f.hex, f.name)) + '</td><td>' + names(okWith(f, 'accent')) + '</td><td>' + names(okWith(f, 'below')) + '</td></tr>'; }).join('') +
       '</tbody></table>';
     return h;
   }
+  /* The key under each of the card's pair tables, with the mark itself, so the "!" is explained where it is seen. */
+  const PAIR_KEY = '<p class="pc-note pc-key"><b class="pc-meh" aria-hidden="true">!</b> works, with a note: usually add something clearly lighter or darker near the face. Unmarked: breaks no rule. The Palette tab gives each note.</p>';
   /* A cell of the card's pair tables: the colours that break no rule, then those that work with a note, marked "!". */
   function pairCell(l, chip) {
     return l.length ? l.map(function (x) { return x.st === 'ok' ? chip(x.c.hex, x.c.name) : chip(x.c.hex, x.c.name).replace('class="pc-c"', 'class="pc-c meh"').replace('</span>', '<b class="pc-meh" aria-label="works with a note">!</b></span>'); }).join(' ')
@@ -467,7 +469,7 @@
       '<p class="pc-note">From the colour study on the Palette tab (Build around one colour), for ' + V.state.season + '.</p>' +
       '<p>' + chip(hex, name + ' T' + t.tier) + ' <strong>' + esc(t.where.title) + '.</strong> ' + esc(where) + esc(themeDay(hex)) + (t.reason && t.tier > 1 ? ' Why: ' + esc(t.reason) : '') + '</p>' +
       (t.tier > 2 && t.versions.length ? '<p><strong>Its versions that suit you at the face:</strong> ' + names(t.versions) + '</p>' : '') +
-      '<table class="pc-pairs"><thead><tr><th>Place</th><th>What goes there</th></tr></thead><tbody>' +
+      PAIR_KEY + '<table class="pc-pairs"><thead><tr><th>Place</th><th>What goes there</th></tr></thead><tbody>' +
       '<tr><td><strong>' + label[place] + '</strong></td><td>' + chip(hex, name) + '</td></tr>' +
       others.map(function (k) { return '<tr><td>' + label[k] + '</td><td>' + names(okWith(k)) + '</td></tr>'; }).join('') +
       '</tbody></table>' +
@@ -717,6 +719,8 @@
     box.innerHTML = '<h3>What goes together</h3>' +
       V.say('<p class="small muted">Your core palette says what suits you, one colour at a time. Choose one for near the face, and every other core colour is tried with it as an accent and below the belt, by the same rules as the study. Point at a colour for the reason.</p>', '<p class="small muted">Your core palette says what suits you, one colour at a time. Choose one for near the face, and every other core colour is tried with it as an accent and below the belt, by the same rules as the study. Tap a colour for the reason.</p>') +
       '<div class="gl-chips pair-pick" role="radiogroup" aria-label="Colour near the face">' + S.face.map(function (c) { return chip(c, c.hex === pairFace ? 'on' : '', null, ' role="radio" aria-checked="' + (c.hex === pairFace) + '"'); }).join('') + '</div>' +
+      // said once here rather than in every note (skin.js leaves it out of the study's)
+      (V.analysis.skinMeasured === false ? '<p class="small muted">Your skin colour was picked by name or read without white paper, so a clash with it is a note, not a failure. Measure it from a daylight photo with white paper to make it count.</p>' : '') +
       '<p class="pair-for">With <strong>' + esc(f.name) + '</strong> near the face:</p>' +
       group('Accent (tie, scarf, pocket square)', sort('accent'), 'accent') + group('Below the belt', sort('below'), 'below') +
       '<div class="pair-actions"><button type="button" class="btn ghost small" id="pairToStudy">Put ' + esc(f.name) + ' in the study, near the face</button></div>' +

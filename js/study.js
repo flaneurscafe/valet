@@ -155,7 +155,7 @@
     });
     if (!best || Math.abs(best.d) < 0.02) return { short: 'overall score', full: 'Several small changes add up; no single rule moved much.' };
     const better = best.d > 0, weak = better ? a[best.id] : b[best.id];
-    const heavy = weak && /Heavier contrast/.test(weak.text);
+    const heavy = weak && weak.side === 'over';   // engine.js, scoreColour: which side of the band
     /** @type {{ [id: string]: string }} */
     const SHORT = {
       contrast: better ? (heavy ? 'less stark' : 'separates better') : (heavy ? 'too stark now' : 'less separation'),

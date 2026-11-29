@@ -32,7 +32,8 @@
     const allSoft = weak.length && weak.every(softFace);
     // When the whole check is a note because of temperature, the sentence says so; when it fails anyway,
     // each piece that would only be a note is marked as such, so the reason is not misread.
-    const tempOnlyNote = allSoft && p.skinMeasured === false && weak.some(function (k) { return k !== 'square' && k !== 'boutonniere'; })
+    // (in the Palette's study this is said once, above its lists, not in every note: palette.js)
+    const tempOnlyNote = allSoft && p.skinMeasured === false && !ctx.o.study && weak.some(function (k) { return k !== 'square' && k !== 'boutonniere'; })
       ? ' Your skin colour was entered by hand (or read without white paper), so a clash with it is a note: measure it from a daylight photo with white paper and it counts.'
       : allSoft && weak.some(tempSoft) ? ' A clash of temperature alone is a note, not a failure (section 3).' : '';
     const showColour = function (k) { const x = L[k]; if (best[k].collar) return ', its ' + LC.name.toLowerCase() + ' collar'; return x.visible && seenColours(x).length > 1 && best[k].hex !== x.hex ? ' at its best colour, ' + best[k].hex.toUpperCase() : ''; };

@@ -142,9 +142,11 @@
       const pair = [neck, by[over]], best = Math.abs(neck.L - by[over].L);
       // a step a little short of the bound (within stepNear of it) still frames the face: a note in the Dresser
       const nearLo = lo * (E.PARAMS ? E.PARAMS.stepNear : 1), short = best >= nearLo && best < lo;
-      const ok = best >= nearLo && !(a && a.contrastLevel === 'low' && best > hi);
-      bracket(pair[0], pair[1], ok, (short ? 'Face just framed: ' : ok ? 'Face framed: ' : best < lo ? 'Face not framed: ' : 'Frame heavy: ') + pair[0].label.toLowerCase() + ' against ' + pair[1].label.toLowerCase() + ', step ' + Math.round(best) +
-        (short ? ' (a little short of the ' + Math.round(lo) + ' your face carries)' : best < lo ? ' (your face needs at least ' + Math.round(lo) + ')' : ok ? ' (needs ' + Math.round(lo) + ' or more)' : ' (more than your colouring carries, ' + Math.round(hi) + ')'));
+      // the same ceiling as the Dresser's step and the outfit's contrast (engine.js, outfitRange)
+      const most = a && E.outfitRange ? E.outfitRange(a, hi)[1] : 100;
+      const ok = best >= nearLo && !(best > most);
+      bracket(pair[0], pair[1], ok, (short ? 'Face just framed: ' : ok ? 'Face framed: ' : best < lo ? 'Face not framed: ' : 'Frame heavy: ') + pair[0].label.toLowerCase() + ' against ' + pair[1].label.toLowerCase() + ', step ' + (best < lo ? Math.floor(best) : !ok ? Math.ceil(best) : Math.round(best)) +
+        (short ? ' (a little short of the ' + Math.ceil(lo) + ' your face carries)' : best < lo ? ' (your face needs at least ' + Math.ceil(lo) + ')' : ok ? ' (needs ' + Math.ceil(lo) + ' or more)' : ' (more than your colouring carries, ' + Math.floor(most) + ')'));
     }
     if (by.shirt && a && Math.abs(neck.L - skinL) < lo) {
       notes.push({ ok: null, text: neck.label + ' at your skin\u2019s lightness (' + Math.round(Math.abs(neck.L - skinL)) + ' apart): beside the face it separates by colour, not by light against dark.' });

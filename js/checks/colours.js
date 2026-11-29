@@ -40,7 +40,9 @@
       const a = fam[0], b = fam[1], d = hueDist(a.h, b.h);
       const calm = function (g) { return g.items.every(function (c) { return c.Lk < 0.45 || c.C < 0.09; }); };
       const accent = a.items.every(function (c) { return c.small; }) || b.items.every(function (c) { return c.small; });
-      const names = a.items[0].k + ' and ' + b.items[0].k;
+      const STUDY_W = { shirt: 'colour near the face', scarf: 'accent', trousers: 'colour below the belt' };
+      const w = function (k) { return ctx.o.study && STUDY_W[k] ? STUDY_W[k] : k; };
+      const names = ctx.o.study ? w(a.items[0].k) + ' and the ' + w(b.items[0].k) : a.items[0].k + ' and ' + b.items[0].k;
       if (Math.abs(d - 180) <= 30) add({ id: 'harmony', score: calm(a) || calm(b) ? 1 : 0.7, slots: [b.items[0].k], level: 'B',
         text: 'Colours: the ' + names + ' are complementary (about ' + Math.round(d) + '° apart). ' + (calm(a) || calm(b) ? 'One is dark or muted, which keeps it calm.' : 'Lively; it calms down if one of them is dark or muted.') });
       else if (accent) add({ id: 'harmony', score: 0.9, slots: [], text: 'Colours: two colour families, but one is a small accent (' + names + '). Accents may stand apart.' });
@@ -87,7 +89,7 @@
           text: 'Jacket in ' + cj.name.toLowerCase() + ' and trousers in ' + ct.name.toLowerCase() + ', both ' + L.jacket.name.toLowerCase() + ': the same colour in two cloths looks like a suit jacket worn with the wrong trousers. Match the cloth too, or make the trousers clearly different.' });
       }
       else if (dE >= PARAMS.nearFrom && dE < PARAMS.nearTo) add({ id: 'near', score: 0.45, slots: [pr[1] === 'shoes' ? pr[0] : pr[1]], level: 'A/B',
-        text: 'Near match: ' + nm(pr[0]) + ' and ' + nm(pr[1]) + ' are almost the same colour (ΔE ' + round(dE, 1) + '). Close but not equal reads as a mistake: match them or separate them.' });
+        text: 'Near match: ' + nm(pr[0]) + ' and ' + nm(pr[1]) + ' are almost the same colour. Close but not equal reads as a mistake: match them or separate them.' });
     });
     if (suitText) add({ id: 'suit', score: 1, slots: [], text: suitText });
 

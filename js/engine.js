@@ -270,15 +270,17 @@
     const whiteish = ok[1] < PARAMS.whiteC && lab[0] >= p.lab.skin[0] + PARAMS.whiteAboveL;
     let sContrast = sep < lo ? falloff(sep, lo, 999, 20) : falloff(dL, 0, hi, 20);
     if (whiteish && sep < lo) sContrast = Math.max(sContrast, PARAMS.whiteMergeFloor);
+    // which side of the band it misses, for the reasons and the season moves (skinReasons, study.js):
+    // read from here, never from the sentence, so rewording a sentence cannot change a reason
     rules.push({
-      id: 'contrast', level: 'A/B', score: sContrast,
+      id: 'contrast', level: 'A/B', score: sContrast, side: sep < lo ? 'under' : dL > hi ? 'over' : null,
       text: sContrast >= 0.99
-        ? 'Separation from your skin (' + round(sep) + ') and lightness step (' + round(dL) + ') sit inside your face-contrast band (' + round(lo) + '–' + round(hi) + ').'
+        ? 'Stands apart from your skin about as much as your own features do: it frames the face.'
         : sep < lo && whiteish
-          ? 'Little separation from your skin (' + round(sep) + ' vs at least ' + round(lo) + '), but a white lighter than the skin still frames the face: best as the light half of a step under a darker layer.'
+          ? 'Close to your skin, but a white lighter than the skin still frames the face: best as the light half of a step under a darker layer.'
           : sep < lo
-          ? 'Too little separation from your skin (' + round(sep) + ' vs at least ' + round(lo) + '): little definition at the face.'
-          : 'Heavier contrast against your skin (' + round(dL) + ') than your own colouring carries (up to ' + round(hi) + '): the clothes can dominate the face.'
+          ? 'Too close to your skin: the face has little definition against it.'
+          : 'Heavier contrast against your skin than your own features have: the clothes can dominate the face.'
     });
 
     // 2. Merging (A)
@@ -290,8 +292,8 @@
       rules.push({
         id: 'merge', level: 'A/B', score: sMerge,   // the distance is measured (A); 10 and 20 are where Valet draws the line (B)
         text: whiteish
-          ? 'Close to your skin tone by the formula (ΔE2000 ' + round(dE, 1) + '), but a white lighter than the skin still frames the face; best as the light half of a step under a darker layer.'
-          : 'Close to your skin tone overall (ΔE2000 ' + round(dE, 1) + '): the face tends to blend into the garment.'
+          ? 'Close to your skin colour by the formula, but a white lighter than the skin still frames the face; best as the light half of a step under a darker layer.'
+          : 'Close to your skin colour: the face tends to blend into the garment.'
       });
     }
 
@@ -305,8 +307,14 @@
     // reading in good light, in full. Either way temperature caps a tier (the weakest rule, below)
     // only once the daylight test has confirmed the undertone: until then it is one rule of four in
     // the score, as How it works (section 8) says.
+    // Two things lower the score: the pull of a colour against the lean, and, for a neutral undertone, any
+    // strong temperature at all (0.25 of it at a lean of 0). The second fades out as the lean grows to the
+    // edge of the neutral band (0.35), where the pull takes over, so the score has no step there. Until
+    // 1.23 the rule switched formulas at ±0.35: a lean of -0.33 penalised cool colours that one of -0.38
+    // did not, and nine colours changed tier on a hair's difference in the reading.
     const tempScore = function (lean) {
-      return clamp(p.tempLevel === 'neutral' ? 1 - Math.abs(tColour) * 0.25 : 1 - Math.max(0, -tColour * lean), 0, 1);
+      const neutralPull = Math.abs(tColour) * 0.25 * Math.max(0, 1 - Math.abs(lean) / 0.35);
+      return clamp(1 - Math.max(Math.max(0, -tColour * lean), neutralPull), 0, 1);
     };
     const sTempFull = tempScore(p.lean);
     // confirming a cool or warm reading makes it a clear one (analyseProfile): the lean that would give
@@ -314,7 +322,8 @@
     const tw = p.tempWeight != null ? p.tempWeight : 1;
     const sTemp = 1 - tw * (1 - sTempFull);
     const tGate = p.confidence === 'confirmed';
-    const tWord = tColour > 0.3 ? 'warm' : tColour < -0.3 ? 'cool' : 'temperature-neutral';
+    // the words follow the score: a colour that lowers it is never called neutral
+    const tWord = tColour > 0.3 ? 'warm' : tColour < -0.3 ? 'cool' : tColour > 0.1 ? 'slightly warm' : tColour < -0.1 ? 'slightly cool' : 'temperature-neutral';
     const TEMP_SO = {
       low: ' Your undertone reading is low confidence, so this does not count yet: the daylight test on the You tab settles it.',
       medium: ' Your undertone reading is medium confidence, so this counts half until the daylight test on the You tab confirms it.',
@@ -323,7 +332,7 @@
     rules.push({
       id: 'temp', level: 'B', score: sTemp, full: sTempFull,
       text: sTempFull >= 0.85
-        ? 'A ' + tWord + ' colour that agrees with your ' + p.tempLevel + ' colouring.'
+        ? 'A ' + tWord + ' colour that sits easily with your ' + p.tempLevel + ' colouring.'
         : 'A ' + tWord + ' colour against your ' + p.tempLevel + ' colouring: the temperatures pull against each other at the face.' + (TEMP_SO[p.confidence] || '')
     });
 
@@ -333,8 +342,8 @@
     rules.push({
       id: 'chroma', level: 'B', score: sChroma,
       text: sChroma >= 0.99
-        ? 'Saturation (C* ' + round(C) + ') within what your colouring carries.'
-        : 'More saturated (C* ' + round(C) + ') than your colouring (C* ' + round(p.chroma) + '): the colour arrives before you do.'
+        ? 'No more vivid than your colouring carries.'
+        : (C >= 2 * Math.max(p.chroma, 1) ? 'Far more vivid' : 'More vivid') + ' than your own colouring: the colour arrives before you do.'
     });
 
     // 5. Simultaneous contrast (A) — induced shift of the skin's appearance
@@ -565,7 +574,9 @@
     // Every position has a type, worn or not, so a rule can ask what is (or would be) there.
     // Pieces may be missing: the palette's study checks two or three colours on their own.
     const K = {}; SLOTS.forEach(function (k) { K[k] = G.kind(k, o[k]); });
-    const nm = function (k) { return L[k].name + ' ' + K[k].name.toLowerCase(); };
+    // In the Palette's study the pieces are places the user chose, not garments, so they are named so
+    const STUDY_AT = { shirt: 'near the face', scarf: 'as the accent', trousers: 'below the belt' };
+    const nm = function (k) { return L[k].name + ' ' + (o.study && STUDY_AT[k] ? STUDY_AT[k] : K[k].name.toLowerCase()); };
     const lum = function (hex) { return VC.hexToLab(hex)[0]; };
     const lo = p.band[0], hi = p.band[1];      // the face's contrast band (section 4), the same as for a colour against the skin
 
@@ -607,7 +618,7 @@
       let t;
       if (r.id === 'temp') t = (s.temperature > 0 ? 'too warm' : 'too cool') + ' for your ' + (p.tempLevel === 'neutral' ? '' : p.tempLevel + ' ') + 'colouring';
       else if (r.id === 'merge') t = 'too close to your skin colour, so the face blends into it';
-      else if (r.id === 'contrast') t = /^Too little/.test(r.text) ? 'too little light-dark separation from your skin' : 'heavier than the contrast your face carries';
+      else if (r.id === 'contrast') t = r.side === 'under' ? 'too little light-dark separation from your skin' : 'heavier than the contrast your face carries';
       else if (r.id === 'chroma') t = 'more vivid than your own colouring';
       else if (r.id === 'sim') t = 'shifts how your skin looks beside it (Chevreul)';
       else if (r.id === 'red') t = 'brings out redness in your skin';
@@ -641,6 +652,20 @@
      is seen before the face (A: the step is measured; B: where it becomes too much is the
      convention of section 4). Metal frames are thin lines and clear frames show the skin through
      them, so only acetate is judged. Frame lightness by material is Valet's working value. */
+  /* The range of lightness the pieces of an outfit near the face should span for this face: [at least, at
+     most], on the 0-100 lightness scale. hi is the top of the face's band (section 4), and the face's own
+     minimum step, its band's bottom (p.band[0]), is the floor for every face: an outfit whose colours all
+     lie closer together than that has no clear light-dark step in any layering, so it is flat whatever
+     is worn over what. A medium face has the most latitude (Flusser, p. 26), so the middle of the medium
+     band asks for nothing more; towards each end the bound of that end phases in, reaching it at the band's
+     edge: the floor rises to contrastHigh at the start of the high band, and the ceiling falls from none
+     at the middle to hi at the top of the low band. Until 1.23 both jumped at the band's edges. */
+  function outfitRange(p, hi) {
+    const lo = PARAMS.contrastMedium, top = PARAMS.contrastHigh, mid = (lo + top) / 2;
+    const up = Math.max(0, Math.min(1, (p.contrast - mid) / (top - mid))), down = Math.max(0, Math.min(1, (mid - p.contrast) / (mid - lo)));
+    return [Math.max(top * up, p.band ? p.band[0] : 0), 100 - (100 - hi) * down];
+  }
+
   /* Any other judgement against the undertone (the metal worn, frames beside a colour) weighs it as
      the colour rule does (section 7): base is the score it has against a confirmed undertone; the
      reading's confidence scales how far below 1 it goes (PARAMS.tempWeight: nothing at low, half at
@@ -773,10 +798,10 @@
   window.VENGINE = {
     ORDER: ORDER, part: part,
     // the helpers the files in js/checks/ share with this one
-    kit: { VC: VC, G: G, PARAMS: PARAMS, FACE: FACE, SLOTS: SLOTS, P: P, SCALE_TEXT: SCALE_TEXT, round: round, look: look, seenColours: seenColours, bestAtFace: bestAtFace, skinReasons: skinReasons, stepOver: stepOver, scoreCached: scoreCached, okc: okc, wardrobeNeutral: wardrobeNeutral, hueDist: hueDist, samePattern: samePattern, suitWorn: suitWorn, colourName: colourName, framesOf: framesOf, frameWeight: frameWeight, frameTemp: frameTemp, watchRange: watchRange, isNeutral: isNeutral, tempWeigh: tempWeigh, tempSays: tempSays },
+    kit: { VC: VC, G: G, PARAMS: PARAMS, FACE: FACE, SLOTS: SLOTS, P: P, SCALE_TEXT: SCALE_TEXT, round: round, look: look, seenColours: seenColours, bestAtFace: bestAtFace, skinReasons: skinReasons, stepOver: stepOver, scoreCached: scoreCached, okc: okc, wardrobeNeutral: wardrobeNeutral, hueDist: hueDist, samePattern: samePattern, suitWorn: suitWorn, colourName: colourName, framesOf: framesOf, frameWeight: frameWeight, frameTemp: frameTemp, watchRange: watchRange, isNeutral: isNeutral, tempWeigh: tempWeigh, tempSays: tempSays, outfitRange: outfitRange },
     analyseProfile: analyseProfile, bodyRatios: bodyRatios, scoreColour: scoreColour,
     RULES: RULES, PARAMS: PARAMS, stepOver: stepOver, seenColours: seenColours, bestAtFace: bestAtFace, ruleOf: ruleOf, kindOf: kindOf, wardrobeNeutral: wardrobeNeutral, checkOutfit: checkOutfit, verdict: verdict, penalty: penalty, SECTIONS: SECTIONS, sectionOf: sectionOf, watchRange: watchRange, summary: summary, look: look, SLOTS: SLOTS, FACE: FACE, TIER_TEXT: TIER_TEXT, corrected: corrected, HAIR: HAIR, UNDERTONES: UNDERTONES,
     okc: okc, hueDist: hueDist, scoreCached: scoreCached, round: round, G: G,
-    echoes: echoes, tempWeigh: tempWeigh, tempSays: tempSays, hairShown: hairShown, frameWeight: frameWeight, frameTemp: frameTemp, framesOf: framesOf, skinClashes: skinClashes, skinReasons: skinReasons, seasonProfile: seasonProfile, TAN: TAN, SEASONS4: SEASONS4, SKIN_OF: SKIN_OF
+    echoes: echoes, outfitRange: outfitRange, tempWeigh: tempWeigh, tempSays: tempSays, hairShown: hairShown, frameWeight: frameWeight, frameTemp: frameTemp, framesOf: framesOf, skinClashes: skinClashes, skinReasons: skinReasons, seasonProfile: seasonProfile, TAN: TAN, SEASONS4: SEASONS4, SKIN_OF: SKIN_OF
   };
 })();

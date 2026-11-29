@@ -1447,3 +1447,5 @@ ul.sources { list-style: none; padding-left: 0; }
 .print-card .pc-c.meh { color: #444; }
 .print-card .pc-meh { display: inline-block; width: 9pt; height: 9pt; margin-left: 2pt; border-radius: 50%; background: #b07a1c; color: #fff; font: 700 6.5pt/9pt var(--sans); text-align: center;
   -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.print-card .pc-key { margin: 2pt 0 4pt; break-after: avoid; page-break-after: avoid; }
+.print-card .pc-key .pc-meh { margin: 0 3pt 0 0; vertical-align: -1pt; }

@@ -4,7 +4,7 @@
    Run with Node from the project folder: node tests/scenarios.js (VERBOSE=1 lists each). Exits 1 on failure.
    When a rule changes on purpose, change its scenario with it. */
 global.window={}; const path=require('path'); const ROOT=path.join(__dirname,'..');
-require('./load')(['colour','vision','patterns','data','garments', 'rules', 'engine', 'suggest','body','proportion','chart','outfit']);
+require('./load')(['colour','vision','patterns','data','garments', 'rules', 'engine', 'suggest','body','proportion','chart','outfit','study']);
 const E=window.VENGINE, G=window.VGARM, D=window.VDATA, O=window.VOUTFIT;
 const aW=E.analyseProfile(Object.assign({},D.demo,{season:'winter'})), aS=E.analyseProfile(Object.assign({},D.demo,{season:'summer'}));
 const P=(hex,kind,cloth,extra)=>Object.assign({hex,name:hex,kind,cloth,pat:{type:'solid'}},extra||{});
@@ -201,6 +201,38 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
   chk('white on fair, high-contrast skin: at the face, its weak separation a note on both rules', wt.tier <= 2 && wc.score >= E.PARAMS.whiteMergeFloor && /still frames the face/.test(wc.text), wt.tier + ' ' + wc.score);
   const lg = E.scoreColour('#d4d6d9', fair);
   chk('a light grey as close to the same skin is no white: no exception for it', lg.tier > 2 && !/still frames the face/.test(lg.rules.find(r => r.id === 'contrast').text));
+  // 1.23: an outfit whose colours all lie closer together than the face's own minimum step is flat in any
+  // layering, for every face: the two tonal combinations reported on a face of about 34 are noted, not failed
+  { const lc = (L, C, h) => { const r = h * Math.PI / 180; return window.VC.labToHex([L, C * Math.cos(r), C * Math.sin(r)]); };
+    const nameOf = h => { const c = D.colours.find(x => x.hex.toLowerCase() === h.toLowerCase()); return c ? c.name : h; };
+    const hx = n => D.colours.find(c => c.name === n).hex, ST = window.VSTUDY;
+    const mid34 = E.analyseProfile({ samples: { white: null, skin: lc(86.5, 14, 57), hair: lc(43.5, 22, 60), eyes: '#7d8f66' }, manual: { skin: true, hair: true, eyes: true }, named: {}, useWhite: true, hairStyle: 'none', season: 'winter', undertone: 'cool' });
+    const v = (f, ac, b, a) => ST.comboVerdict({ face: hx(f), accent: hx(ac), below: hx(b) }, a || mid34, nameOf);
+    chk('flat: on a medium face (contrast about 34), taupe, mid grey and greige is noted as flat, not passed', Math.abs(mid34.contrast - 34) < 2 && v('Taupe', 'Mid grey', 'Greige').st === 'meh' && /Flat:/.test(v('Taupe', 'Mid grey', 'Greige').why), mid34.contrast + ' ' + JSON.stringify(v('Taupe', 'Mid grey', 'Greige')));
+    chk('flat: taupe, mushroom and mid grey likewise', v('Taupe', 'Mushroom', 'Mid grey').st === 'meh');
+    chk('flat: taupe with navy and mid grey is not flat', v('Taupe', 'Navy', 'Mid grey').st === 'ok', JSON.stringify(v('Taupe', 'Navy', 'Mid grey')));
+    const muted = E.analyseProfile({ samples: { white: null, skin: lc(70, 16, 55), hair: lc(58, 14, 60), eyes: '#7d8f66' }, manual: { skin: true, hair: true, eyes: true }, named: {}, useWhite: true, hairStyle: 'none', season: 'winter', undertone: 'cool' });
+    // the floor follows the face: a soft tonal outfit (taupe, mushroom, greige: 16 apart) suits a muted face and is flat on a medium one
+    chk('flat: the floor follows the face: a soft tonal outfit passes on a muted face and is flat on a medium one', muted.contrastLevel === 'low' && !/Flat:/.test(v('Taupe', 'Mushroom', 'Greige', muted).why) && /Flat:/.test(v('Taupe', 'Mushroom', 'Greige').why), muted.contrast + ' ' + JSON.stringify(v('Taupe', 'Mushroom', 'Greige', muted)));
+    chk('flat: even a muted face is not served by an outfit flatter than its own features (taupe, mid grey, greige: 5 apart)', /Flat:/.test(v('Taupe', 'Mid grey', 'Greige', muted).why));
+    // the study speaks of the places the user chose, not of garments; and the skin caveat is said once, above its lists
+    const w = ST.comboVerdict({ face: hx('Oatmeal'), accent: hx('Stone') }, mid34, nameOf).why;
+    chk('study: notes name the places (near the face, as the accent), not a shirt or a scarf', /as the accent/.test(w) && !/ scarf| shirt/.test(w), w);
+    chk('study: no "ΔE" in what the user reads', !/ΔE/.test(w), w);
+    const hand = ST.comboVerdict({ face: hx('Cream') }, mid34, nameOf).why + ST.judgePair({ face: hx('Cream'), below: hx('Navy') }, mid34, nameOf, ST.newCache()).why;
+    chk('study: the hand-entered skin caveat is not repeated in each note', !/entered by hand/.test(hand), hand);
+  }
+  // a reason is read from the rule's own flag, not its wording: rewording a sentence cannot change a reason
+  { const under = D.colours.find(c => { const r = E.scoreColour(c.hex, aW).rules.find(x => x.id === 'contrast'); return r.side === 'under' && r.score < 0.7; });
+    const lc2 = (L, C, h) => { const r = h * Math.PI / 180; return window.VC.labToHex([L, C * Math.cos(r), C * Math.sin(r)]); };
+    const soft = E.analyseProfile({ samples: { white: null, skin: lc2(72, 16, 55), hair: lc2(62, 14, 60), eyes: '#7d8f66' }, manual: { skin: true, hair: true, eyes: true }, named: {}, useWhite: true, hairStyle: 'none', season: 'winter' });
+    const overC = D.colours.find(c => { const r = E.scoreColour(c.hex, soft).rules.find(x => x.id === 'contrast'); return r.side === 'over' && r.score < 0.7; });
+    const over = overC && { hex: overC.hex, name: overC.name };
+    chk('reasons: a colour too close to the skin is said to have too little separation, a heavy one too much contrast',
+      under && over && E.skinReasons(under.hex, aW).some(t => /too little light-dark separation/.test(t)) && !E.skinReasons(under.hex, aW).some(t => /heavier/.test(t)) && E.skinReasons(over.hex, soft).some(t => /heavier than the contrast/.test(t)),
+      (under && under.name) + ' / ' + (over && over.name)); }
+  // the temperature words follow the score: a colour that lowers it is never called neutral
+  chk('temperature: no colour that pulls against the colouring is called temperature-neutral', D.colours.every(c => !/temperature-neutral colour against/.test(E.scoreColour(c.hex, aW).rules.find(r => r.id === 'temp').text)));
   const conf = se => E.analyseProfile(E.seasonProfile(Object.assign({}, D.demo, { season: se }), se)).confidence;
   chk('an estimated tan keeps the winter reading\'s confidence, so no colour moves between seasons for confidence alone', conf('winter') === 'good' && conf('summer') === 'good' && conf('autumn') === 'good', ['winter', 'summer', 'autumn'].map(conf).join(' '));
   chk('the daylight test settles the undertone in every season', E.analyseProfile(Object.assign(E.seasonProfile(Object.assign({}, D.demo, { undertone: 'warm' }), 'summer'))).confidence === 'confirmed');
