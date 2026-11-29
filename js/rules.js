@@ -19,6 +19,7 @@
     bandHiFactor: 1.5, bandHiAdd: 15,              // B §4  upper bound = 1.5 × contrast + 15
     mergeFrom: 10, mergeTo: 20,                    // B §5  ΔE2000 from no separation to full
     whiteC: 0.02, whiteAboveL: 5, whiteMergeFloor: 0.6,  // B §5  a white (OKLCH chroma under 0.02, 5 L* or more above the skin) is at worst tier 2 for separation, never failed
+    chromaMuted: 14, chromaClear: 24,              // B §3  a colouring's chroma: muted under 14, clear from 24 (and what the cobalt-against-slate test sets)
     chromaExcess: 35,                              // B §7  C* above your own colouring that arrives before you
     colourWeights: { contrast: 0.3, merge: 0.2, temp: 0.25, chroma: 0.25 },   // B §8  how the four rules of a colour at the face add up to its score
     tier1Score: 0.8, tier1Floor: 0.7,              // B §8  tier 1: score, and weakest rule

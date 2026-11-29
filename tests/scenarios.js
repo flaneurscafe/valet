@@ -231,6 +231,23 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
     chk('reasons: a colour too close to the skin is said to have too little separation, a heavy one too much contrast',
       under && over && E.skinReasons(under.hex, aW).some(t => /too little light-dark separation/.test(t)) && !E.skinReasons(under.hex, aW).some(t => /heavier/.test(t)) && E.skinReasons(over.hex, soft).some(t => /heavier than the contrast/.test(t)),
       (under && under.name) + ' / ' + (over && over.name)); }
+  // 1.23: the two daylight tests that join navy against camel
+  { const kp = x => E.analyseProfile(Object.assign({ samples: { white: '#c5d6e9', skin: '#bb8b7a', hair: '#4e3c3a', eyes: '#342c25' }, manual: {}, named: {}, useWhite: true, hairStyle: 'none', redness: 'some', underEye: 'deep', undertone: 'cool', season: 'winter' }, x || {}));
+    const a0 = kp(), soft = kp({ clarity: 'soft' }), clear = kp({ clarity: 'clear' }), mid = kp({ clarity: 'neither' }), blends = kp({ paleTest: 'blends' }), holds = kp({ paleTest: 'holds' });
+    const T = (n, a) => E.scoreColour(D.colours.find(c => c.name === n).hex, a);
+    chk('clarity: soft caps the colouring at muted, clear lifts it to clear, in between keeps it moderate; the photo\'s reading is kept beside it',
+      soft.chroma <= E.PARAMS.chromaMuted && soft.chromaLevel === 'muted' && clear.chroma >= E.PARAMS.chromaClear && clear.chromaLevel === 'clear' && mid.chromaLevel === 'moderate' && soft.chromaRead === a0.chromaRead);
+    chk('clarity: not done, cobalt is marked with the tier a soft answer gives it; soft gives it that tier and the mark goes',
+      T('Cobalt', a0).checkClarity && T('Cobalt', soft).tier === T('Cobalt', a0).tierSoft && !T('Cobalt', soft).checkClarity, T('Cobalt', a0).tier + ' ' + T('Cobalt', a0).tierSoft + ' ' + T('Cobalt', soft).tier);
+    chk('clarity: a clear answer never moves a colour away from the face', D.colours.every(c => T(c.name, clear).tier <= T(c.name, a0).tier));
+    const pr = E.paleProbe(a0);
+    chk('pale: the test colour is a neutral at the skin\'s own lightness', pr && Math.abs(window.VC.hexToLab(pr.hex)[0] - a0.lab.skin[0]) < a0.band[0], JSON.stringify(pr));
+    chk('pale: "it blends" moves the colours told from the skin by hue alone away from the face, as marked; "it holds" changes nothing',
+      T('Greige', a0).checkPale && T('Greige', blends).tier === T('Greige', a0).tierPale && T('Greige', blends).tier > 2 && D.colours.every(c => T(c.name, holds).tier === T(c.name, a0).tier));
+    chk('pale: "it blends" leaves colours separated by lightness alone (navy, light blue, white) where they were', ['Navy', 'Light blue', 'White', 'Charcoal'].every(n => T(n, blends).tier === T(n, a0).tier));
+    chk('pale: once recorded, no colour is marked for it', D.colours.every(c => !T(c.name, blends).checkPale && !T(c.name, holds).checkPale));
+    chk('summary: a test is listed until recorded, with what it would move', E.summary(a0).tests.some(t => t.record === 'clarity') && E.summary(a0).tests.some(t => t.record === 'paleTest') && !E.summary(soft).tests.some(t => t.record === 'clarity') && !E.summary(blends).tests.some(t => t.record === 'paleTest'));
+  }
   // the temperature words follow the score: a colour that lowers it is never called neutral
   chk('temperature: no colour that pulls against the colouring is called temperature-neutral', D.colours.every(c => !/temperature-neutral colour against/.test(E.scoreColour(c.hex, aW).rules.find(r => r.id === 'temp').text)));
   const conf = se => E.analyseProfile(E.seasonProfile(Object.assign({}, D.demo, { season: se }), se)).confidence;

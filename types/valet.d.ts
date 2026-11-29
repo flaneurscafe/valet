@@ -39,6 +39,8 @@ interface ValetAnalysis {
   band: number[]; depth: number; depthLevel: string;
   skinHue: number; lean: number; tempLevel: string; confidence: string; skinMeasured: boolean;
   leanRead: number; tempRead: string; undertone: string | null; tempWeight: number;
+  /** the colouring chroma as read, before the cobalt-against-slate test; the test as recorded; the stone-against-white test as recorded */
+  chromaRead: number; clarity: string | null; paleTest: string | null;
   chroma: number; chromaLevel: string; hairStyle: string; hairLabel: string; redness: string; underEye: string;
 }
 
