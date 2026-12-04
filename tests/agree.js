@@ -4,7 +4,7 @@
    For the seven colourings recorded from the page (tests/palette.json) and every library colour: a plain
    shirt in a colour the Palette puts at the face (tier 1 or 2) raises no clash with the skin in the
    Dresser, and one it keeps from the face (tier 3 or 4) does; the Dresser's suggestions for the shirt are
-   never kept from the face; and Choose the best colours never puts such a colour at the face. */
+   never kept from the face; a colour the Palette marks "depends" gets the Dresser's depends note, and only such a colour (1.29); and Choose the best colours never puts such a colour at the face. */
 'use strict';
 const path = require('path');
 global.window = {};
@@ -23,8 +23,12 @@ for (const [name, entry] of Object.entries(rec)) {
   D.colours.forEach(c => {
     n++;
     const face = E.checkOutfit(outfit(c.hex), a).find(x => x.id === 'face');
-    const flagged = !!(face && face.slots && face.slots.indexOf('shirt') >= 0 && face.score < 1);
+    const flagged = !!(face && face.slots && face.slots.indexOf('shirt') >= 0 && face.score < 1 && !face.depOnly);
     if ((tierOf[c.hex.toLowerCase()] > 2) !== flagged) problems.push(name + ': ' + c.name + ' is tier ' + tierOf[c.hex.toLowerCase()] + ' on the Palette, but the Dresser ' + (flagged ? 'flags' : 'passes') + ' it at the face');
+    // a colour the Palette marks "depends" is said to depend in the Dresser too, and one it does not mark is not (1.29)
+    n++;
+    const marked = tierOf[c.hex.toLowerCase()] <= 2 && E.dependsAtFace(E.scoreColour(c.hex, a)), said = !!(face && face.depOnly && face.slots.indexOf('shirt') >= 0);
+    if (marked !== said) problems.push(name + ': ' + c.name + (marked ? ' is marked "depends" on the Palette, but the Dresser says nothing' : ' is not marked on the Palette, but the Dresser says it depends'));
   });
   ['#f7f6f2', '#1d2a44', '#c19a6b'].forEach(h => {
     n++;

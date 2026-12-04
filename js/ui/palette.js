@@ -58,6 +58,8 @@
     return n ? ' ' + n.slice(2).charAt(0).toUpperCase() + n.slice(3) + '.' : '';
   }
   function dayLegend(n, a) {
+    // no lean yet (1.27): the comparison could go either way
+    if (a.tempLevel === 'neutral' && a.confidence !== 'confirmed') return n + ' colour' + (n > 1 ? 's' : '') + ' near the face ' + (n > 1 ? 'carry' : 'carries') + ' this mark, half cool and half warm at the same depth, like the check it asks for: Valet has no warm or cool lean for you yet (your eyes are between light and dark, or your skin is darker than the faces studied), and ' + (n > 1 ? 'they' : 'it') + ' would drop a tier if the comparison comes out one way or the other. Hold a cool and a warm piece of the same depth at the jaw by a window (navy and dark brown, or a white and a cream shirt), and record which looks better on the You tab, under Daylight tests.';
     return n + ' colour' + (n > 1 ? 's' : '') + ' near the face ' + (n > 1 ? 'carry' : 'carries') + ' this mark, half cool and half warm at the same depth, like the check it asks for: ' + (n > 1 ? 'they suit' : 'it suits') + ' you now, but ' + (n > 1 ? 'pull' : 'pulls') + ' against your ' + a.tempLevel + ' lean (' +
       (a.confidence === 'medium' ? 'from your eyes, counted half' : 'not yet counted') + ') and would drop a tier if a daylight comparison confirms it. Hold a cool and a warm piece of the same depth at the jaw by a window (navy and dark brown, or a white and a cream shirt), and record which looks better on the You tab, under Daylight tests.';
   }
@@ -81,9 +83,9 @@
         (items.length ? groups.map(function (g) { return (g[0] && groups.length > 1 ? '<p class="tier-sub">' + esc(g[0]) + '</p>' : '') + sw(g[1], !!t); }).join('') : '<p class="empty-tier">None in the library.</p>') + '</div>';
     };
     const atFace = scored.filter(function (s) { return s.tier <= 2; }).length, nDay = scored.filter(function (s) { return s.checkDaylight; }).length;
-    const nDep = scored.filter(function (s) { return s.tier <= 2 && ST.marked(s); }).length;
-    let html = '<p class="pal-sum">' + (V.state.season !== 'winter' ? '<strong>' + V.state.season.charAt(0).toUpperCase() + V.state.season.slice(1) + '.</strong> ' : '') + atFace + ' of the ' + scored.length + ' named colours work at your face' +
-      (nDep ? ', ' + (atFace - nDep) + ' of them safe whatever the checks not yet done show' : '') + '. ' + (scored.length - atFace) + ' belong below the belt or in small doses. Colours alike on cloth are shown as one.</p>';
+    // how settled it is, first (1.27): safe, a test settles it, or your exact skin (study.js, settledLine)
+    let html = '<p class="pal-sum">' + (V.state.season !== 'winter' ? '<strong>' + V.state.season.charAt(0).toUpperCase() + V.state.season.slice(1) + '.</strong> ' : '') + esc(ST.settledLine(scored)) +
+      ' ' + (scored.length - atFace) + ' of the ' + scored.length + ' named colours belong below the belt or in small doses. Colours alike on cloth are shown as one.</p>';
     if (palView === 'tier') {
       html += [1, 2, 3, 4].map(function (t) {
         return block(tt(t) + ' ' + TIER_HEAD[t], E.TIER_TEXT[t].note, scored.filter(function (s) { return s.tier === t; }).sort(function (a, b) { return b.score - a.score; }), t);
@@ -382,7 +384,7 @@
       (a.hex.hair ? '<span class="pc-feat"><span class="pc-dot" style="background:' + a.hex.hair + '"></span>' + (bald ? 'Brows' : 'Hair') + '</span>' : '') +
       (a.hex.eyes ? '<span class="pc-feat"><span class="pc-dot" style="background:' + a.hex.eyes + '"></span>Eyes</span>' : '') + '</div>' +
       '<p>Contrast <strong>' + a.contrastLevel + '</strong>, warm or cool <strong>' + a.tempLevel + '</strong> (' + (a.confidence === 'confirmed' ? 'from a daylight comparison' : a.confidence === 'medium' ? 'from the eyes, counted half' : 'no clear lean, not counted') + '), colour strength <strong>' + a.chromaLevel + '</strong>' + (a.clarity ? ' (from a daylight comparison)' : ' (from the eyes and hair)') + (a.paleTest ? ', pale colours at the face ' + (a.paleTest === 'blends' ? 'blend into it' : 'hold') + ' (from the daylight test)' : '') + ', depth <strong>' + a.depthLevel + '</strong>.</p>' +
-      '<h2>Where each colour can go</h2>' +
+      '<h2>Where each colour can go</h2><p class="pc-note">' + esc(ST.settledLine(scored)) + '</p>' +
       [1, 2, 3, 4].map(function (t) {
         const list = scored.filter(function (s) { return s.tier === t; }).sort(function (x, y) { return y.score - x.score; });
         const groups = tierGroups(t, list).filter(function (g) { return g[1].length; });
@@ -731,7 +733,7 @@
       V.say('<p class="small muted">Your core palette says what suits you, one colour at a time. Choose one for near the face, and every other core colour is tried with it as an accent and below the belt, by the same rules as the study. Point at a colour for the reason.</p>', '<p class="small muted">Your core palette says what suits you, one colour at a time. Choose one for near the face, and every other core colour is tried with it as an accent and below the belt, by the same rules as the study. Tap a colour for the reason.</p>') +
       '<div class="gl-chips pair-pick" role="radiogroup" aria-label="Colour near the face">' + S.face.map(function (c) { return chip(c, c.hex === pairFace ? 'on' : '', null, ' role="radio" aria-checked="' + (c.hex === pairFace) + '"'); }).join('') + '</div>' +
       // said once here rather than in every note (skin.js leaves it out of the study's)
-      (V.analysis.skinMeasured === false ? '<p class="small muted">Your skin colour was picked by name or read without white paper, so a clash with it is a note, not a failure. Measure it from a daylight photo with white paper to make it count.</p>' : '') +
+      '<p class="small muted">A clash with your skin fails an outfit only when it holds for every skin close to yours; one that depends on your exact skin is a note.</p>' +
       '<p class="pair-for">With <strong>' + esc(f.name) + '</strong> near the face:</p>' +
       group('Accent (tie, scarf, pocket square)', sort('accent'), 'accent') + group('Below the belt', sort('below'), 'below') +
       '<div class="pair-actions"><button type="button" class="btn ghost small" id="pairToStudy">Put ' + esc(f.name) + ' in the study, near the face</button></div>' +

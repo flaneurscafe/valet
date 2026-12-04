@@ -174,6 +174,16 @@
     if (!hex.skin) return null;
     const lab = /** @type {{ [feature: string]: number[] }} */ ({});
     Object.keys(hex).forEach(function (k) { if (hex[k]) lab[k] = VC.hexToLab(hex[k]); });
+    // one point of the skin's range (skinRangeOf, below): the skin read a little differently
+    const variant = profile._skinVariant || null;
+    // through a colour value and back, as a skin typed in or sampled would be: so a point out of the screen's
+    // gamut is clipped as it would be in practice, and the range is exactly what a person could enter
+    if (variant) { hex.skin = VC.labToHex([clamp(variant.lab[0], 0, 100), variant.lab[1], variant.lab[2]]); lab.skin = VC.hexToLab(hex.skin); }
+    // a photo's error moves the whole picture: the features sampled from it move with the skin (skinRangeOf)
+    if (variant && variant.shift) ['hair', 'eyes'].forEach(function (k) {
+      if (!lab[k] || (profile.manual && profile.manual[k])) return;
+      hex[k] = VC.labToHex([clamp(lab[k][0] + variant.shift[0], 0, 100), lab[k][1] + variant.shift[1], lab[k][2] + variant.shift[2]]); lab[k] = VC.hexToLab(hex[k]);
+    });
     const feats = Object.keys(lab);
     const style = hairStyleOf(profile), H = HAIR[style], Ls = lab.skin[0];
 
@@ -194,10 +204,6 @@
     depth /= wSum;
     const depthLevel = depth > 62 ? 'light' : depth > 45 ? 'medium' : 'deep';
 
-    // Whether the skin was read from a photo with a usable white reference (not typed in, picked by name
-    // or read without white): only then does a clash with it fail an outfit (checkOutfit, the face rule).
-    const src = profile.tanFrom || { manual: !!(profile.manual && profile.manual.skin), white: whiteFor(profile, 'skin') };
-    const skinMeasured = !src.manual && !!(profile.useWhite && src.white) && !VC.whiteProblem(src.white);
     const skinLch = VC.labToLch(lab.skin);
     const h = skinLch[2];   // shown on the You tab; it no longer sets warm or cool (below)
 
@@ -257,13 +263,13 @@
 
     // What the grey has changed, for the explanation on the You tab.
     let noGrey = null;
-    if (grey > 0 && hairBase && !profile._noGrey) {
+    if (grey > 0 && hairBase && !profile._noGrey && !variant) {
       const q = analyseProfile(Object.assign({}, profile, { grey: 0, _noGrey: true }));
       noGrey = { contrast: q.contrast, contrastLevel: q.contrastLevel, depth: q.depth, depthLevel: q.depthLevel, chroma: q.chroma, chromaLevel: q.chromaLevel,
         hairStep: q.lab.hair ? Math.abs(q.lab.skin[0] - q.lab.hair[0]) : 0 };
     }
 
-    return {
+    const out = {
       hex: hex, lab: lab, grey: grey, hairBase: hairBase, noGrey: noGrey, season: profile.season || 'winter', tanFrom: profile.tanFrom || null,
       contrast: contrast, contrastPair: contrastPair, contrastLevel: contrastLevel, edges: edges, contrastEdge: contrastEdge,
       band: [Math.max(PARAMS.bandLoMin, contrast * PARAMS.bandLoFactor), contrast * PARAMS.bandHiFactor + PARAMS.bandHiAdd],
@@ -274,13 +280,76 @@
       skinHue: h, lean: lean, tempLevel: tempLevel, confidence: confidence, eyeClass: eyeClass, eyeName: eyeName, eyeGuess: eyesFromPhoto && lab.eyes ? nearestEye(hex.eyes) : null,
       // what the eyes give, before any daylight comparison; and how much temperature counts (rules.js)
       leanRead: leanRead, tempRead: tempRead, undertone: undertone, tempWeight: PARAMS.tempWeight[confidence],
-      skinMeasured: skinMeasured,
       // chromaRead: where vividness starts without a daylight comparison; chromaPhoto: the photo's mean, shown only
       chroma: chroma, chromaLevel: chromaLevel, chromaRead: chromaRead, chromaPhoto: chromaPhoto, clarity: clarity,
       paleTest: PALE_TESTS.indexOf(profile.paleTest) >= 0 ? profile.paleTest : null,
       hairStyle: style, hairLabel: H.label,
       redness: profile.redness || 'none', underEye: profile.underEye || 'none'
     };
+    // The skin as a range (1.27): the colour rules judge each colour against every point of it, and a colour
+    // that leaves the face anywhere in it is marked "depends on your exact skin" (scoreColour, tierSkin)
+    out.skinRange = variant || profile._noGrey ? null : skinRangeOf(profile, lab.skin).map(function (v) {
+      return analyseProfile(Object.assign({}, profile, { _skinVariant: v }));
+    });
+    out.skinFrom = skinFromPhoto(profile) ? 'photo' : 'words';
+    return out;
+  }
+
+  /* How far the skin as read can be from the skin as it is (How it works, section 2; 1.27).
+     Words: people describe their skin well but not exactly; adjacent words overlap (Reeder et al. 2010,
+     p. 1170), and the match was weaker for non-Europeans (p. 1167). So a word or a colour set by hand stands for
+     a range: lightness ± PARAMS.skinDoubtL (5 on light skin, widening to 8 on deep skin, where the ladder's
+     steps are twice as wide and the match weaker), with the change of chroma the skin ladder has over that step, and the undertone one step either way (PARAMS.skinToneDoubt: the
+     7° between pink, neutral and golden, plus a degree for rounding), with the corners. Symmetric: people describe themselves darker
+     than their inner arm measures, but they judge from face and hands (p. 1172), which is the skin Valet needs.
+     A photo: its absolute error, even in a laboratory set-up, was about ΔE2000 7.6 (Niakan et al. 2025, p. 602),
+     so the range is that far in each direction of lightness, red-green and yellow-blue, and in the eight directions between them. The error moves the
+     whole picture, the features sampled with the skin, so the contrast the photo measured stands, except where
+     the shift runs into white or black and clips. If a skin word was
+     also picked and differs, its range is added: the range widens rather than trusting the photo. */
+  function skinDoubtL(L) { const d = PARAMS.skinDoubtL; return d.light + (d.deep - d.light) * clamp((d.lightL - L) / (d.lightL - d.deepL), 0, 1); }
+  function skinFromPhoto(profile) { return !!(profile.samples && profile.samples.skin && !(profile.manual && profile.manual.skin)); }
+  // the skin ladder's chroma at a lightness (data.js): lighter and darker skin differ in chroma too, so a step
+  // in lightness carries the ladder's change of chroma with it
+  function ladderC(L) {
+    const d = window.VDATA.features.skin.depths;
+    if (L >= d[0].L) return d[0].C;
+    for (let i = 1; i < d.length; i++) if (L >= d[i].L) return d[i].C + (d[i - 1].C - d[i].C) * (L - d[i].L) / (d[i - 1].L - d[i].L);
+    return d[d.length - 1].C;
+  }
+  function wordRange(lab) {
+    const lch = VC.labToLch(lab), d = skinDoubtL(lab[0]), t = PARAMS.skinToneDoubt, out = [];
+    [-d, 0, d].forEach(function (dl) { [-t, 0, t].forEach(function (dh) {
+      if (!dl && !dh) return;
+      const h = (lch[2] + dh) * Math.PI / 180, L = clamp(lab[0] + dl, 1, 99), C = Math.max(0, lch[1] + ladderC(L) - ladderC(lab[0]));
+      out.push({ lab: [L, C * Math.cos(h), C * Math.sin(h)] });
+    }); });
+    return out;
+  }
+  function skinRangeOf(profile, skin) {
+    if (!skinFromPhoto(profile)) return wordRange(skin);
+    const out = [];
+    // the six directions along the axes, and the eight between them (the corners), so an error in any direction is near one
+    const k = 1 / Math.sqrt(3);   // a corner direction of unit length
+    const dirs = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    [-1, 1].forEach(function (x) { [-1, 1].forEach(function (y) { [-1, 1].forEach(function (z) { dirs.push([x * k, y * k, z * k]); }); }); });
+    dirs.forEach(function (dir) {
+      // the step along this direction that is ΔE2000 PARAMS.photoSkinErr from the reading
+      let lo = 0, hi = 40;
+      for (let i = 0; i < 30; i++) {
+        const m = (lo + hi) / 2, x = [skin[0] + dir[0] * m, skin[1] + dir[1] * m, skin[2] + dir[2] * m];
+        if (VC.deltaE2000(skin, x) < PARAMS.photoSkinErr) lo = m; else hi = m;
+      }
+      out.push({ lab: [skin[0] + dir[0] * lo, skin[1] + dir[1] * lo, skin[2] + dir[2] * lo], shift: [dir[0] * lo, dir[1] * lo, dir[2] * lo] });
+    });
+    const n = profile.named && profile.named.skin, D = window.VDATA.features.skin;
+    const dep = n && D.depths.find(function (x) { return x.id === n.id; });
+    if (dep) {
+      const tone = D.tones.find(function (x) { return x.id === n.tone; }) || D.tones[1], h = (PARAMS.neutralHue + tone.dh) * Math.PI / 180;
+      const word = [dep.L, dep.C * Math.cos(h), dep.C * Math.sin(h)];
+      if (VC.deltaE2000(word, skin) > PARAMS.photoSkinErr) out.push.apply(out, [{ lab: word }].concat(wordRange(word)));
+    }
+    return out;
   }
 
   /* Body ratios for the profile card, placed among the survey's men (ANSUR II, body.js) in neutral
@@ -529,12 +598,34 @@
     // a clash of temperature alone, even if temperature tips it). A low-confidence temperature reading
     // makes such a clash a note (checkOutfit).
     const tierNoTemp = sTemp >= 1 ? tier : tierOf(clamp(raw + CW.temp * (1 - sTemp), 0, 1), othersMin);
+    // Closeness alone (1.28): kept from the face only by standing too close to the skin, the merge rule and the
+    // lower side of separation. Their numbers are Valet's own (B, section 5), and in the Gentleman's Gazette set
+    // they failed as many looks GG approves (tone on tone: an ecru shirt, a camel jacket) as looks it crosses out,
+    // at the same closeness, so such a clash is a note in the Dresser, as temperature alone is. The Palette
+    // still keeps the colour from the face (tier 3), so the advice before buying stands.
+    // Heavier than the face alone (1.29): kept from the face only by the upper side of separation, the outfit's
+    // ceiling that only a muted face has. It is a matter of degree (Flusser pp. 20-22: "the same degree of
+    // contrast"), and the outfit's contrast and the light-dark step already note it for the whole outfit, so
+    // as a failure it counted one thing twice and failed the navy suit on 13% of colourings. A note in the
+    // Dresser, as closeness is; the Palette still keeps the colour from the face.
+    const sepNow = paleBlends ? sepPale : sep, under = sepNow < lo;
+    const sClose = Math.min(sMerge, sContrast);
+    const othersNoClose = Math.min(sChroma, sRed);
+    const tierNoClose = sClose >= 1 ? tier : tierOf(clamp(raw + CW.merge * (1 - sMerge) + CW.contrast * (1 - sContrast), 0, 1), tGate ? Math.min(othersNoClose, sTemp) : othersNoClose);
+    const sepOnly = tier > 2 && tierNoClose <= 2 && sClose <= (tGate ? Math.min(othersNoClose, sTemp) : othersNoClose);
+    const closeOnly = sepOnly && (under || sMerge < 1), heavyOnly = sepOnly && !closeOnly;
     // Until the daylight test is recorded: the tier this colour would have if it confirmed the reading
     // (temperature in full, and able to cap the tier). A colour at the face that would drop is marked
     // on the palette, "against your lean: check it in daylight".
     const tierPale = p.paleTest || !hueOnly ? tier : tierWith('contrast', sContrastPale, sepPale);
     const tierSoft = sChromaSoft === sChroma ? tier : tierWith('chroma', sChromaSoft);
-    const tierConfirmed = tGate ? tier : tierOf(clamp(raw + CW.temp * (sTempConf - sTemp), 0, 1), Math.min(othersMin, sTempConf));
+    // No lean yet (1.27): eyes between light and dark, or skin darker than the faces tested, give no lean, and
+    // until 1.27 that read as settled. The warm-or-cool comparison could still come out either way, so the
+    // tier is worked out both ways, and a colour that either result would move is marked for that test.
+    const noLean = !tGate && p.tempLevel === 'neutral';
+    const tierAs = function (sg) { const sc = tempScore(sg * PARAMS.clearLean); return tierOf(clamp(raw + CW.temp * (sc - sTemp), 0, 1), Math.min(othersMin, sc)); };
+    const tierCool = noLean ? tierAs(-1) : tier, tierWarm = noLean ? tierAs(1) : tier;
+    const tierConfirmed = tGate ? tier : noLean ? Math.max(tierCool, tierWarm) : tierOf(clamp(raw + CW.temp * (sTempConf - sTemp), 0, 1), Math.min(othersMin, sTempConf));
     // In a tie, scarf or square, a red is not held against the redness (above): the tier there.
     const tierAccent = redPen ? tierOf(clamp(raw + redPen, 0, 1), (function (m) { return tGate ? Math.min(m, sTemp) : m; })(Math.min(sContrast, sMerge, sChroma, sRedSmall))) : tier;
     // Safe or depends (1.26): your contrast is read from a photo or a word, and neither is exact. The tier
@@ -547,10 +638,22 @@
     const tierDoubt = Math.max(hiDoubt >= hi ? tier : tierWith('contrast', contrastOf(paleBlends ? sepPale : sep, hiDoubt)),
       sChromaDoubt === sChroma ? tier : tierWith('chroma', sChromaDoubt));
 
+    // Your exact skin (1.27): the tier against every point of the skin's range (analyseProfile, skinRangeOf).
+    // tierSkin is the worst, tierSkinBest the best: a clash that holds across the whole range is certain,
+    // one that holds only somewhere in it depends on your exact skin, which no test at home settles.
+    let tierSkin = tier, tierSkinBest = tier, tierAccentBest = tierAccent;
+    if (p.skinRange) p.skinRange.forEach(function (v) {
+      const sv = scoreColour(hex, v);
+      tierSkin = Math.max(tierSkin, sv.tier); tierSkinBest = Math.min(tierSkinBest, sv.tier); tierAccentBest = Math.min(tierAccentBest, sv.tierAccent);
+    });
+
     return {
       hex: hex, lab: lab, lch: lch, oklch: ok, neutral: neutral,
-      temperature: tColour, score: score, tier: tier, tempOnly: tier > 2 && tierNoTemp <= 2 && sTemp <= othersMin,
+      temperature: tColour, score: score, tier: tier, tempOnly: tier > 2 && tierNoTemp <= 2 && sTemp <= othersMin, closeOnly: closeOnly, heavyOnly: heavyOnly,
       tierConfirmed: tierConfirmed, checkDaylight: tier <= 2 && tierConfirmed > tier,
+      // with no lean yet: the tier if the warm-or-cool comparison comes out cool, or warm
+      noLean: noLean, tierCool: tierCool, tierWarm: tierWarm,
+      tierSkin: tierSkin, tierSkinBest: tierSkinBest, tierAccentBest: tierAccentBest, checkSkin: tier <= 2 && tierSkin > tier,
       // the other two daylight tests, not yet done: the tier the colour would drop to at the face
       tierPale: tierPale, checkPale: tier <= 2 && tierPale > tier,
       tierSoft: tierSoft, checkClarity: tier <= 2 && tierSoft > tier,
@@ -597,10 +700,32 @@
      colour greyed below OKLCH chroma 0.06, which reads as a neutral (slate, forest, light blue). The one
      definition, used by the tiers (tier 1 is free), the colour rule and the statements rule; until 1.26 the
      tiers, the colour rule and the study each had their own. */
-  /* Whether a colour at the face could leave it on a check not yet done (1.26): a daylight test, or the
-     contrast read a step lower (scoreColour). A move within the face (tier 1 to 2) keeps its mark but is safe. */
+  /* Whether a colour at the face could leave it on a check not yet done (1.26): a daylight test, the contrast
+     read a step lower, or (1.27) another point of your skin's range (scoreColour). A move within the face
+     (tier 1 to 2) keeps its mark but is safe. */
   function dependsAtFace(s) {
+    return dependsOnTest(s) || dependsOnSkin(s);
+  }
+  /* The two kinds of "depends" (1.27), by what settles them. A test settles it: the warm-or-cool, vivid-or-soft
+     or pale-colours comparison, or a photo with white paper for the contrast. Your exact skin: no test at home
+     settles it, so the mark stays. */
+  function dependsOnTest(s) {
     return s.tier <= 2 && ((s.checkDaylight && s.tierConfirmed > 2) || (s.checkClarity && s.tierSoft > 2) || (s.checkPale && s.tierPale > 2) || (s.checkContrast && s.tierDoubt > 2));
+  }
+  function dependsOnSkin(s) {
+    return s.tier <= 2 && !!s.checkSkin && s.tierSkin > 2;
+  }
+  /* What would settle a "depends" (1.29), in words, for the Dresser and the suggestions: the tests first, in
+     the order the Palette's settled line names them, then the exact skin, which no test settles. */
+  function dependsWhy(s) {
+    const w = [];
+    if (s.tier > 2) return w;
+    if (s.checkDaylight && s.tierConfirmed > 2) w.push('the warm-against-cool comparison');
+    if (s.checkClarity && s.tierSoft > 2) w.push('the vivid-against-greyed comparison');
+    if (s.checkPale && s.tierPale > 2) w.push('the pale-colours comparison');
+    if (s.checkContrast && s.tierDoubt > 2) w.push('a photo with white paper (for your contrast)');
+    if (dependsOnSkin(s)) w.push('your exact skin');
+    return w;
   }
   function freeColour(hex) { return wardrobeNeutral(hex) || okc(hex)[1] < PARAMS.freeC; }
   function wardrobeNeutral(hex) {
@@ -678,6 +803,10 @@
       const next = ['mid', 'jacket', 'coat'].find(has);
       if (next && Math.abs(light('shirt') - light(next)) > Math.abs(light('shirt') - light('scarf'))) over = next;
     }
+    // A knit under a jacket (1.29): the jacket's lapels lie beside the shirt collar too, so the stronger of the
+    // two steps frames the face, as with a scarf. Until 1.29 the knit alone counted, and the Style Guide's
+    // navy jacket over a light grey knit and a white shirt went "flat". A coat over a jacket still does not count.
+    if (over === 'mid' && has('shirt') && has('jacket') && Math.abs(light('shirt') - light('jacket')) > Math.abs(light('shirt') - light('mid'))) over = 'jacket';
     return over || null;
   }
 
@@ -869,7 +998,7 @@
     const what = checks.filter(function (c) { return c.score < 0.5; }).map(function (c) { return (RULES[c.id] && RULES[c.id].name) || c.id; })
       .filter(function (x, i, arr) { return arr.indexOf(x) === i; });
     if (fails >= 2) return { level: 'bad', title: 'Start again', text: 'Fails on ' + what.join(', ') + '. Fix the first one below; the others often follow.', fails: fails, warns: warns };
-    if (fails === 1) return { level: 'fix', title: 'One fix away', text: 'Fails on ' + what[0] + '. Apply its fix and this is a good outfit.', fails: fails, warns: warns };
+    if (fails === 1) return { level: 'fix', title: 'One fix away', text: 'Fails on ' + what[0] + '. Apply its fix and nothing fails.', fails: fails, warns: warns };
     if (warns) return { level: 'ok', title: 'Works', text: warns + ' thing' + (warns > 1 ? 's' : '') + ' to be aware of, nothing that fails.', fails: 0, warns: warns };
     return { level: 'good', title: 'Good outfit', text: 'Every rule passes.', fails: 0, warns: 0 };
   }
@@ -964,9 +1093,9 @@
   window.VENGINE = {
     ORDER: ORDER, part: part,
     // the helpers the files in js/checks/ share with this one
-    kit: { SMALL_AT_NECK: SMALL_AT_NECK, freeColour: freeColour, ceilingFor: ceilingFor, VC: VC, G: G, PARAMS: PARAMS, FACE: FACE, SLOTS: SLOTS, P: P, SCALE_TEXT: SCALE_TEXT, round: round, look: look, seenColours: seenColours, bestAtFace: bestAtFace, skinReasons: skinReasons, stepOver: stepOver, scoreCached: scoreCached, okc: okc, wardrobeNeutral: wardrobeNeutral, hueDist: hueDist, samePattern: samePattern, suitWorn: suitWorn, colourName: colourName, framesOf: framesOf, frameWeight: frameWeight, frameTemp: frameTemp, watchRange: watchRange, isNeutral: isNeutral, tempWeigh: tempWeigh, tempSays: tempSays, outfitRange: outfitRange },
+    kit: { SMALL_AT_NECK: SMALL_AT_NECK, freeColour: freeColour, dependsWhy: dependsWhy, ceilingFor: ceilingFor, VC: VC, G: G, PARAMS: PARAMS, FACE: FACE, SLOTS: SLOTS, P: P, SCALE_TEXT: SCALE_TEXT, round: round, look: look, seenColours: seenColours, bestAtFace: bestAtFace, skinReasons: skinReasons, stepOver: stepOver, scoreCached: scoreCached, okc: okc, wardrobeNeutral: wardrobeNeutral, hueDist: hueDist, samePattern: samePattern, suitWorn: suitWorn, colourName: colourName, framesOf: framesOf, frameWeight: frameWeight, frameTemp: frameTemp, watchRange: watchRange, isNeutral: isNeutral, tempWeigh: tempWeigh, tempSays: tempSays, outfitRange: outfitRange },
     analyseProfile: analyseProfile, bodyRatios: bodyRatios, scoreColour: scoreColour,
-    freeColour: freeColour, ceilingFor: ceilingFor, dependsAtFace: dependsAtFace, RULES: RULES, PARAMS: PARAMS, stepOver: stepOver, seenColours: seenColours, bestAtFace: bestAtFace, ruleOf: ruleOf, kindOf: kindOf, wardrobeNeutral: wardrobeNeutral, checkOutfit: checkOutfit, verdict: verdict, penalty: penalty, SECTIONS: SECTIONS, sectionOf: sectionOf, watchRange: watchRange, summary: summary, look: look, SLOTS: SLOTS, FACE: FACE, TIER_TEXT: TIER_TEXT, corrected: corrected, HAIR: HAIR, UNDERTONES: UNDERTONES, CLARITIES: CLARITIES, PALE_TESTS: PALE_TESTS, paleProbe: paleProbe,
+    freeColour: freeColour, ceilingFor: ceilingFor, dependsAtFace: dependsAtFace, dependsOnTest: dependsOnTest, dependsOnSkin: dependsOnSkin, dependsWhy: dependsWhy, RULES: RULES, PARAMS: PARAMS, stepOver: stepOver, seenColours: seenColours, bestAtFace: bestAtFace, ruleOf: ruleOf, kindOf: kindOf, wardrobeNeutral: wardrobeNeutral, checkOutfit: checkOutfit, verdict: verdict, penalty: penalty, SECTIONS: SECTIONS, sectionOf: sectionOf, watchRange: watchRange, summary: summary, look: look, SLOTS: SLOTS, FACE: FACE, TIER_TEXT: TIER_TEXT, corrected: corrected, HAIR: HAIR, UNDERTONES: UNDERTONES, CLARITIES: CLARITIES, PALE_TESTS: PALE_TESTS, paleProbe: paleProbe,
     okc: okc, hueDist: hueDist, scoreCached: scoreCached, round: round, G: G,
     echoes: echoes, outfitRange: outfitRange, tempWeigh: tempWeigh, tempSays: tempSays, hairShown: hairShown, frameWeight: frameWeight, frameTemp: frameTemp, framesOf: framesOf, skinClashes: skinClashes, skinReasons: skinReasons, seasonProfile: seasonProfile, TAN: TAN, SEASONS4: SEASONS4, SKIN_OF: SKIN_OF
   };

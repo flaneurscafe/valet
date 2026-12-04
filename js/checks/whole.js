@@ -51,7 +51,7 @@
       add({ id: 'shoe', group: 'formality', score: 0.4, slots: ['shoes'], text: 'A ' + K.tie.name.toLowerCase() + ' with trainers: the tie says business, the shoes say weekend. Wear leather shoes, or lose the tie.' });
     } else if (suitWorn(o, L, K, C) && shoeF != null && shoeF <= 1) {
       handled.shoes = true;
-      // Gentleman's Gazette: never sneakers with a full suit (tests/canon.js). A fail since 1.19.1, at KP's
+      // Gentleman's Gazette: never sneakers with a full suit (tests/canon.js). A fail since 1.19.1, at the owner's
       // decision; before, a note calling it a fashion look.
       add({ id: 'shoe', group: 'formality', score: 0.45, slots: ['shoes'],
         fixes: [{ label: 'Loafers instead', slot: 'shoes', kind: 'loafer' }, { label: 'Derbies instead', slot: 'shoes', kind: 'derby' }],
@@ -174,5 +174,20 @@
   E.part('whole', /** @param {ValetCtx} ctx */ function (ctx) {
     const o = ctx.o, p = ctx.p, L = ctx.L, K = ctx.K, add = ctx.add, nm = ctx.nm;
     if (!o.study) wholeChecks(o, L, K, p, add, nm);
+    // Colour notes that add up (1.29). The colour rules note an outfit one at a time: a colour a little off the
+    // face, two temperatures, three colour families, two statements. Each alone is a matter of degree, but when
+    // clashNotes of them note the same outfit the colours fight, and until 1.29 an orange shirt, an emerald tie
+    // and a purple blazer read "Works". Only these four count, and only as notes (a failure already fails);
+    // a "depends" note at the face is not a clash and does not count.
+    if (o.study) return;
+    const STORY = ['face', 'temp', 'harmony', 'budget'];
+    const noted = STORY.filter(function (id) {
+      const cs = ctx.out.filter(function (c) { return c.id === id && !c.depOnly; });
+      return cs.length && cs.every(function (c) { return c.score >= 0.5; }) && cs.some(function (c) { return c.score < 0.85; });
+    });
+    if (noted.length >= PARAMS.clashNotes) {
+      const said = noted.map(function (id) { return E.RULES[id].name; });
+      add({ id: 'clash', score: 0.45, text: 'Colours that fight: ' + said.slice(0, -1).join(', ') + ' and ' + said[said.length - 1] + ' each give a note, and together the colours compete (section 9). Settle one of them, usually by making one colour a neutral, and the rest are notes again.' });
+    }
   });
 })();

@@ -152,12 +152,13 @@
       ]
     },
 
-    /* KP's test profile, no longer offered as a button: the tests load it, and the interface (js/ui) uses its name
-       to upgrade profiles saved from it (they were bald). Colours are estimates transcribed from the
+    /* The reference test profile, no longer offered as a button: the tests load it, and the interface (js/ui)
+       recognises profiles saved from it by their colours, to upgrade them (they were bald). Anonymised in 1.27:
+       a neutral name and round example measurements. Colours are estimates transcribed from the
        Style Guide's photo analysis (fair, cool-neutral skin; bald, so the medium-brown brows stand
        in for hair; muted hazel eyes with a green-grey cast), not a calibrated photo. */
     kp: {
-      name: 'KP (test)',
+      name: 'Reference (test)',
       note: 'Estimated from earlier photo analysis, not a calibrated photo. Replace with a daylight photo and white reference for a real reading.',
       samples: {
         white: null,
@@ -168,7 +169,7 @@
       manual: { skin: true, hair: true, eyes: true },
       useWhite: true,
       hairStyle: 'none', grey: 0,
-      measurements: { height: 185, chest: 103 },
+      measurements: { height: 180, chest: 100 },
       glasses: 'gold', underEye: 'deep', redness: 'none'
     },
 

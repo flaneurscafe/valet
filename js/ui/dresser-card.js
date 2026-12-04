@@ -51,7 +51,7 @@
     const chart = $('#chartOutfit svg.chart-svg');
     return '<h1>' + esc(name || 'Outfit card') + '</h1>' +
       '<p class="pc-sub">' + esc(occ ? occ.name : '') + ', ' + DR.api.season() + '. ' + (DR.S().name ? 'For ' + esc(DR.S().name) + '. ' : '') + 'Valet, ' + date + '.</p>' +
-      '<div class="oc-verdict ' + hd.level + '"><strong>' + esc(hd.title) + '.</strong> ' + esc(hd.text.replace(/ Fix the first one below; the others often follow\.| Apply its fix and this is a good outfit\./, '')) +
+      '<div class="oc-verdict ' + hd.level + '"><strong>' + esc(hd.title) + '.</strong> ' + esc(hd.text.replace(/ Fix the first one below; the others often follow\.| Apply its fix and nothing fails\./, '')) +
         ' <span class="oc-count">' + v.fails + ' fail' + (v.fails === 1 ? '' : 's') + ', ' + v.warns + ' to note</span></div>' +
       '<div class="oc-grid"><div>' +
       '<h2>Pieces, head to feet</h2><table class="oc-table"><thead><tr><th></th><th>Piece</th><th>Colour</th><th>Cloth</th><th>Pattern</th><th>Tier</th><th>With the rest</th></tr></thead><tbody>' + rows + '</tbody></table>' +

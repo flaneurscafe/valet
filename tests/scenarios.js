@@ -150,12 +150,25 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
     const low = E.analyseProfile({ samples: skin, manual: { skin:true, hair:true, eyes:true }, useWhite:true, hairStyle:'none', season:'winter', undertone:'cool' });
     const good = E.analyseProfile({ samples: Object.assign({}, skin, { white:'#f2f2f2' }), manual: {}, useWhite:true, hairStyle:'none', season:'winter', undertone:'cool' });
     const gold = base({shirt:P(col('White'),'shirt','poplin'), tie:P('#d0bc87','tie','repsilk')});
-    chk('the reading is cool in both, confirmed by the daylight test; the skin typed in is still not measured', gold, low, () => low.tempLevel === 'cool' && good.tempLevel === 'cool' && low.confidence === 'confirmed' && good.confidence === 'confirmed' && low.skinMeasured === false && good.skinMeasured === true);
-    chk('gold tie, skin typed in: a note that says the skin was entered by hand (1.16)', gold, low, cs => cs.some(c => c.id === 'face' && c.score === 0.6 && /entered by hand/.test(c.text)));
+    chk('the reading is cool in both, confirmed by the daylight test; the skin typed in is still not measured', gold, low, () => low.tempLevel === 'cool' && good.tempLevel === 'cool' && low.confidence === 'confirmed' && good.confidence === 'confirmed' && low.skinFrom === 'words' && good.skinFrom === 'photo');
+    // 1.27: where the skin came from no longer decides; the gold tie is a clash of temperature alone, a note either way
+    chk('gold tie, skin typed in: a note, for temperature alone', gold, low, cs => cs.some(c => c.id === 'face' && c.score === 0.6 && /temperature alone/.test(c.text)));
     chk('gold tie, cool skin, measured and confirmed: also a note since 1.15 (temperature alone never fails)', gold, good, cs => cs.some(c => c.id === 'face' && c.score === 0.6 && !/low confidence/.test(c.text)));
     const flat = base({shirt:P('#7a5a48','shirt','poplin'), tie:P('#d0bc87','tie','repsilk')});   // a shirt that merges with the skin, besides the tie
     chk('temperature plus another clash, measured skin: still a failure', flat, good, cs => cs.some(c => c.id === 'face' && c.score === 0.3));
-    chk('the same with the skin typed in: a note (1.16)', flat, low, cs => cs.some(c => c.id === 'face' && c.score === 0.6 && /entered by hand/.test(c.text))); }
+    // 1.27: a shirt that blends with the skin across the whole range Valet allows for it fails, typed in or not
+    chk('the same with the skin typed in: still a failure, as the clash holds for every skin close to it (1.27)', flat, low, cs => cs.some(c => c.id === 'face' && c.score === 0.3)); }
+}
+
+// ---- 1.27: no lean yet is not settled: the warm or cool colours a comparison could take away are marked ----
+{
+  const chk = (name, ok, why) => { count++; if (!ok) { fails++; console.log('✗', name, why ? '\n   ' + why : ''); } else if (process.env.VERBOSE) console.log('✓', name); };
+  const a = E.analyseProfile(D.kp), S = n => E.scoreColour(D.colours.find(c => c.name === n).hex, a);
+  const warm = ['Camel', 'Tan', 'Cognac', 'Mustard', 'Ochre', 'Orange'];
+  chk('the reference profile (hazel eyes) has no lean, and its warm colours at the face are marked for the warm-against-cool comparison',
+    a.tempLevel === 'neutral' && warm.every(n => S(n).tier > 2 || (S(n).checkDaylight && S(n).noLean && S(n).tierCool > 2 && E.dependsOnTest(S(n)))), warm.map(n => n + ' T' + S(n).tier + ' cool T' + S(n).tierCool).join(', '));
+  const cool = E.analyseProfile(Object.assign({}, D.kp, { undertone: 'cool' }));
+  chk('and a cool result takes them away from the face, as marked', warm.every(n => E.scoreColour(D.colours.find(c => c.name === n).hex, cool).tier > 2));
 }
 
 // ---- 1.24: warm or cool from the eyes, weighed by its confidence; a daylight comparison settles it ----
@@ -273,10 +286,11 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
     const T = (n, a) => E.scoreColour(D.colours.find(c => c.name === n).hex, a);
     chk('clarity: soft caps the colouring at muted, clear lifts it to clear, in between keeps it moderate; the photo\'s reading is kept beside it',
       soft.chroma <= E.PARAMS.chromaMuted && soft.chromaLevel === 'muted' && clear.chroma >= E.PARAMS.chromaClear && clear.chromaLevel === 'clear' && mid.chromaLevel === 'moderate' && soft.chromaRead === a0.chromaRead);
-    // since 1.26 a vivid colour is tier 2 at most, so the test moves only the most vivid (tomato on the demo, not cobalt here)
+    // since 1.26 a vivid colour is tier 2 at most, and since 1.28 (an allowance of 25) the most vivid are tier 4 already,
+    // so the test moves the next ones (royal blue on the demo)
     const dm = E.analyseProfile(D.demo), dmSoft = E.analyseProfile(Object.assign({}, D.demo, { clarity: 'soft' })), TD = (n, a) => E.scoreColour(D.colours.find(c => c.name === n).hex, a);
-    chk('clarity: not done, tomato is marked with the tier a soft answer gives it; soft gives it that tier and the mark goes',
-      TD('Tomato', dm).checkClarity && TD('Tomato', dmSoft).tier === TD('Tomato', dm).tierSoft && !TD('Tomato', dmSoft).checkClarity, TD('Tomato', dm).tier + ' ' + TD('Tomato', dm).tierSoft + ' ' + TD('Tomato', dmSoft).tier);
+    chk('clarity: not done, royal blue is marked with the tier a soft answer gives it; soft gives it that tier and the mark goes',
+      TD('Royal blue', dm).checkClarity && TD('Royal blue', dmSoft).tier === TD('Royal blue', dm).tierSoft && !TD('Royal blue', dmSoft).checkClarity, TD('Royal blue', dm).tier + ' ' + TD('Royal blue', dm).tierSoft + ' ' + TD('Royal blue', dmSoft).tier);
     chk('clarity: a clear answer never moves a colour away from the face', D.colours.every(c => T(c.name, clear).tier <= T(c.name, a0).tier));
     const pr = E.paleProbe(a0);
     chk('pale: the test colour is a neutral at the skin\'s own lightness', pr && Math.abs(window.VC.hexToLab(pr.hex)[0] - a0.lab.skin[0]) < a0.band[0], JSON.stringify(pr));
@@ -284,7 +298,7 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
       T('Greige', a0).checkPale && T('Greige', blends).tier === T('Greige', a0).tierPale && T('Greige', blends).tier > 2 && D.colours.every(c => T(c.name, holds).tier === T(c.name, a0).tier));
     chk('pale: "it blends" leaves colours separated by lightness alone (navy, light blue, white) where they were', ['Navy', 'Light blue', 'White', 'Charcoal'].every(n => T(n, blends).tier === T(n, a0).tier));
     chk('pale: once recorded, no colour is marked for it', D.colours.every(c => !T(c.name, blends).checkPale && !T(c.name, holds).checkPale));
-    chk('summary: a test is listed until recorded, and only while it would move a colour', E.summary(dm).tests.some(t => t.record === 'clarity') && !E.summary(dmSoft).tests.some(t => t.record === 'clarity') && !E.summary(a0).tests.some(t => t.record === 'clarity') && E.summary(a0).tests.some(t => t.record === 'paleTest') && !E.summary(blends).tests.some(t => t.record === 'paleTest'));
+    chk('summary: a test is listed until recorded, and only while it would move a colour', E.summary(dm).tests.some(t => t.record === 'clarity') && !E.summary(dmSoft).tests.some(t => t.record === 'clarity') && E.summary(a0).tests.some(t => t.record === 'clarity') === D.colours.some(c => E.scoreColour(c.hex, a0).checkClarity) && E.summary(a0).tests.some(t => t.record === 'paleTest') && !E.summary(blends).tests.some(t => t.record === 'paleTest'));
   }
   // the temperature words follow the score: a colour that lowers it is never called neutral
   chk('temperature: no colour that pulls against the colouring is called temperature-neutral', D.colours.every(c => !/temperature-neutral colour against/.test(E.scoreColour(c.hex, aW).rules.find(r => r.id === 'temp').text)));
@@ -440,8 +454,15 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
   const measured = E.analyseProfile({ samples: Object.assign({ white: '#f2f2f2' }, samples), manual: {}, useWhite: true, hairStyle: 'short', season: 'winter' });
   const pale = base({ shirt: P('#ead8cc', 'shirt', 'poplin') });   // a shirt very close to this skin
   const fT = E.checkOutfit(pale, typed).find(c => c.id === 'face'), fM = E.checkOutfit(pale, measured).find(c => c.id === 'face');
-  chk('skin typed in: a clash with it is a note, and says why', typed.skinMeasured === false && fT && fT.score === 0.6 && /entered by hand/.test(fT.text), fT && fT.text);
-  chk('skin measured with white paper: the same clash fails', measured.skinMeasured === true && fM && fM.score === 0.3, fM && fM.text);
+  // 1.27: the source no longer decides; the range does. 1.28: closeness to the skin alone is a note. This shirt is too
+  // close to every skin near the one read: a note both ways, saying why; a clash the range cannot change (too vivid) fails both ways
+  chk('a closeness clash that holds across the whole skin range is a note, typed in or measured, and says so', typed.skinFrom === 'words' && measured.skinFrom === 'photo' && fT && fT.score === 0.6 && fM && fM.score === 0.6 && /Close to your skin alone is a note/.test(fT.text), fT && fT.text);
+  const tom = base({ shirt: P('#d9472b', 'shirt', 'poplin') }), tT = E.checkOutfit(tom, typed).find(c => c.id === 'face'), tM = E.checkOutfit(tom, measured).find(c => c.id === 'face');
+  chk('a clash that is not closeness or temperature and holds across the range fails, typed in or measured (a tomato shirt)', tT && tT.score === 0.3 && tM && tM.score === 0.3, tT && tT.text);
+  // greige is too close to this skin as read, but not to a skin a little different: it depends on the exact skin, a note
+  const gr = E.checkOutfit(base({ shirt: P('#b6ad9f', 'shirt', 'poplin') }), typed).find(c => c.id === 'face'), gs = E.scoreColour('#b6ad9f', typed);
+  chk('a clash that holds only somewhere in the skin range is a note that says so, and the Palette marks it', gs.tier > 2 && gs.tierSkinBest <= 2 && gr && gr.score === 0.6 && /exact skin/.test(gr.text), gr && gr.text);
+  chk('a colour at the face that a skin close to this one would lose is marked "depends on your exact skin"', D.colours.some(c => { const x = E.scoreColour(c.hex, typed); return x.tier <= 2 && x.checkSkin && E.dependsOnSkin(x) && !E.dependsOnTest(x); }));
   // a flower close to the tie: no near match; the same colour exactly: a note
   const fl = (h) => base({ jacket: P('#1d2a44', 'blazer', 'hopsack'), tie: P('#c17eac', 'tie', 'grenadine'), boutonniere: P(h, 'flower') });
   const csN = E.checkOutfit(fl('#ce97d2'), aW);
@@ -459,7 +480,7 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
   count++; if (other.some(c => c.id === 'sqmatch')) { fails++; console.log('✗ the same colour in another cloth is tone on tone, not an exact match'); }
   // a high-contrast face, a pale top: dark trousers far below no longer count as contrast at the face
   const hi = E.analyseProfile({ samples: { skin: '#e8c8b0', hair: '#1a1410', eyes: '#3a2a20' }, manual: { skin: true, hair: true, eyes: true }, named: {}, hairStyle: 'short', season: 'winter' });
-  hi.confidence = 'medium'; hi.skinMeasured = true;
+  hi.confidence = 'medium';
   const tonal = base({ shirt: P('#f1f1f1', 'shirt', 'poplin'), jacket: P('#9c9288', 'jacket', 'worsted'), trousers: P('#3d4045', 'trousers', 'worsted') });
   count++; if (hi.contrastLevel !== 'high') { fails++; console.log('✗ the test face should read as high contrast, read ' + hi.contrastLevel); }
   // noted once: by the light-dark step at the collar if it is short, otherwise by the outfit's contrast

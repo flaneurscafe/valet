@@ -545,7 +545,7 @@
       // carrying it only fills a place no other could (engine.js, summary)
       const day = c.checkDaylight || E.dependsAtFace(c) ? window.VSTUDY.dayNote(c, a) : '';
       if (day) title = (title || c.name) + day;
-      const inner = '<i style="background:' + c.hex + '"></i>' + esc(c.name) + (extra || '') + (day ? (c.checkDaylight ? ' <span class="day-key" aria-hidden="true"></span>' : ' <span class="dep-key" aria-hidden="true">?</span>') + '<span class="sr-only">' + esc(day) + '</span>' : '');
+      const inner = '<i style="background:' + c.hex + '"></i>' + esc(c.name) + (extra || '') + (day ? (c.checkDaylight ? ' <span class="day-key" aria-hidden="true"></span>' : E.dependsOnTest(c) ? ' <span class="dep-key" aria-hidden="true">?</span>' : ' <span class="dep-key" aria-hidden="true" title="depends on your exact skin">≈</span>') + '<span class="sr-only">' + esc(day) + '</span>' : '');
       return clickable ? '<button type="button" class="gl-c" data-hex="' + c.hex + '" title="' + esc(title || c.name) + '">' + inner + '</button>'
         : '<span class="gl-c" title="' + esc(title || c.name) + '">' + inner + '</span>';
     };
@@ -613,7 +613,9 @@
     const skin = featSource('skin'), hair = featSource('hair'), feat = a.hairStyle === 'none' ? 'brows' : 'hair';
     const measured = skin === 'photo' && (hair === 'photo' || hair === 'unset');
     const contrast = '<p class="src-line">' + (measured ? tag('meas', 'Measured') : tag('est', 'Estimated')) + (hair === skin ? ' skin and ' + feat + ' from ' + SRC_WORD[skin] : ' skin from ' + SRC_WORD[skin] + (hair !== 'unset' ? ', ' + feat + ' from ' + SRC_WORD[hair] : ', no ' + feat + ' set')) + '.</p>';
-    const depth = '<p class="src-line">' + (skin === 'photo' ? tag('meas', 'Measured') : tag('est', 'Estimated')) + ' from ' + SRC_WORD[skin] + '.</p>';
+    // the skin's own colour is an estimate whatever its source (1.27): a photo measures differences within one
+    // picture well (the contrast, above), but not the skin's absolute colour (How it works, section 2)
+    const depth = '<p class="src-line">' + tag('est', 'Estimated') + ' from ' + SRC_WORD[skin] + ', as a range: Valet judges each colour against skins a little lighter, darker, pinker and more golden too.</p>';
     const eyeWord = a.eyeName ? namedLabel('eyes', { id: a.eyeName }).toLowerCase() : EYE_WORDS[a.eyeClass];
     const why = a.eyeClass === 'unconfirmed' ? 'your eyes come from a photo and their colour is not confirmed yet: choose it under Eyes'
       : a.eyeClass === 'unknown' ? 'your eye colour is not set: choose it under Eyes'
@@ -631,9 +633,11 @@
     const n = function (k) { return scored.filter(function (x) { return x[k]; }).length; };
     const opts = [['checkDaylight', 'the cool-against-warm check'], ['checkClarity', 'the vivid-against-greyed check'], ['checkPale', 'a colour as light as your skin against white']]
       .map(function (o) { return { n: n(o[0]), name: o[1] }; }).filter(function (o) { return o.n; }).sort(function (x, y) { return y.n - x.n; });
-    if (!opts.length) return '<strong>Nothing left to check</strong> that would move a colour near your face.';
+    const bySkin = scored.filter(function (x) { return !E.dependsOnTest(x) && E.dependsOnSkin(x); }).length;
+    const skinNote = bySkin ? ' ' + bySkin + ' colour' + (bySkin > 1 ? 's' : '') + ' near the face depend' + (bySkin > 1 ? '' : 's') + ' on your exact skin, which no test settles: try ' + (bySkin > 1 ? 'them' : 'it') + ' on before buying.' : '';
+    if (!opts.length) return '<strong>Nothing left to check</strong> that would move a colour near your face.' + skinNote;
     return '<strong>Next check that would change most:</strong> ' + opts[0].name + ' (' + opts[0].n + ' colour' + (opts[0].n > 1 ? 's' : '') + ' near the face), under Daylight tests.' +
-      (opts.length > 1 ? ' Then ' + opts.slice(1).map(function (o) { return o.name + ' (' + o.n + ')'; }).join(', ') + '.' : '');
+      (opts.length > 1 ? ' Then ' + opts.slice(1).map(function (o) { return o.name + ' (' + o.n + ')'; }).join(', ') + '.' : '') + skinNote;
   }
   function renderProfileCard() {
     renderPaleTest();

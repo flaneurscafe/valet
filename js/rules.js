@@ -24,12 +24,13 @@
     mergeFrom: 10, mergeTo: 20,                    // B §5  ΔE2000 from no separation to full
     whiteC: 0.02, whiteAboveL: 5, whiteMergeFloor: 0.6,  // B §5  a white (OKLCH chroma under 0.02, 5 L* or more above the skin) is at worst tier 2 for separation, never failed
     chromaMuted: 14, chromaClear: 24,              // B §3  a colouring's chroma: muted under 14, clear from 24 (and what the vivid-against-greyed comparison sets)
-    chromaExcess: 35,                              // B §7  C* above your own colouring that arrives before you
+    chromaExcess: 25,                              // B §7  C* above your own colouring that arrives before you (35 until 1.28: tier 4 was almost always empty; 25 is the lowest value that keeps every colour the owner's Style Guide keeps at the face)
     colourWeights: { contrast: 0.3, merge: 0.2, temp: 0.25, chroma: 0.25 },   // B §8  how the four rules of a colour at the face add up to its score
     tier1Score: 0.8, tier1Floor: 0.7,              // B §8  tier 1: score, and weakest rule
     tier2Score: 0.62, tier2Floor: 0.45,            // B §8  tier 2
     nearFrom: 1.5, nearTo: 7,                      // A/B §10  ΔE2000: a match below 1.5, a near miss up to 7 (leather shoes are not compared with the trousers)
-    stepNear: 0.8,                                 // B §10  a light-dark step at the face short of the lower bound but within 80% of it is a note, not a failure
+    stepOne: 7,                                    // B §10  ΔE2000: a shirt and the layer at its neck closer than this read as one on cloth and fail the light-dark step (1.29; until then a lightness step under 80% of the face's lower bound failed, and a white shirt under a light grey knit failed on most faces); short of the face's bound above it is a note
+    clashNotes: 3,                                 // B §9  colour rules noting the same outfit (face, temperature, colour families, statements) that add up to a clash (1.29)
     halvesL: 12,                                   // B §13  top and trousers closer than this in L* are one long line (judged by build: Flusser pp. 52–54)
     halvesStrong: 30,                              // B §13  a strong light-dark step between top and trousers, which cuts a short figure (Flusser p. 53) and marks where the legs start
     patternMajor: 0.35,                            // B §11  a pattern that reads at 3 m is judged at the face by each colour covering at least this share of the cloth
@@ -39,7 +40,10 @@
     sockFamilyHue: 35, sockLoudC: 0.2,             // B §10  socks in the trousers' colour family: hue within 35°; electric or neon from OKLCH chroma 0.2 (royal blue, 0.16, is strong but not electric); neutral below 0.025
     columnL: 15,                                   // A/B §13  a tonal column: main pieces within 15 L*; and since 1.26 the least step a garment near the face needs from the skin (§4)
     freeC: 0.06,                                   // B §9  a colour greyed below this OKLCH chroma reads as a neutral: free in the colour rule, and tier 1 can hold it
-    contrastDoubt: 8,                              // B §4  how far a contrast reading can be off: about one named hair level (10 L*) at the brows' weight (0.8); a colour that would change tier a step lower is marked "depends on your contrast"
+    skinDoubtL: { light: 5, deep: 8, lightL: 60, deepL: 40 },   // B §2  how far a skin word or a colour set by hand can be off in lightness: about one step of the skin ladder where it is finest (Reeder 2010: adjacent words overlap), widening on deep skin, where the steps are twice as wide and words matched less well (1.27)
+    skinToneDoubt: 8,                              // B §2  and in undertone: one step of the skin ladder (pink, neutral, golden are 7° apart), plus about 1° for the rounding of a colour value on deep skin, so the neighbouring word is inside the range
+    photoSkinErr: 7.6,                             // A §2  a phone photo's absolute skin error, ΔE2000 (Niakan et al. 2025, p. 602), in a laboratory set-up
+        contrastDoubt: 8,                              // B §4  how far a contrast reading can be off: about one named hair level (10 L*) at the brows' weight (0.8); a colour that would change tier a step lower is marked "depends on your contrast"
     trousers: ['Mid grey', 'Charcoal', 'Navy', 'Stone', 'Khaki', 'Tan', 'Mid brown', 'Olive', 'Écru'],   // B §10  the trouser colours the Palette suggests (Flusser p. 114 and the classic odd-trouser colours)
     formalWide: 3, formalMistake: 4,               // B §10  formality steps apart: a wide mix, and a mistake
     coatSteps: 5,                                  // B §10  a coat this far below what it covers
@@ -92,6 +96,7 @@
     bout: { name: 'a buttonhole without lapels', weight: 1, reason: null, kind: 'possibility', how: 'r-buttonhole' },
     brim: { name: 'the brim for the frame', weight: 1, reason: null, section: 'frame', kind: 'convention', how: 'r-pgarment' },
     budget: { name: 'too many statements', weight: 0.8, reason: 'leaves one deliberate colour', section: 'colour', kind: 'convention', how: 'r-statement' },
+    clash: { name: 'colour notes that add up', weight: 1, reason: 'keeps the colours from fighting', section: 'colour', kind: 'convention', how: 'r-clash' },
     coat: { name: 'a coat far from the occasion', weight: 1, reason: null, kind: 'convention', how: 'r-outer' },
     dose: { name: 'one colour head to toe', weight: 1, reason: 'keeps the colour to one piece', section: 'colour', kind: 'convention', how: 'r-dose' },
     face: { name: 'a colour at the face', weight: 1.6, reason: 'suits your face', section: 'skin', kind: 'perceptual', how: 'r-face' },

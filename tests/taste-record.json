@@ -2,13 +2,13 @@
  "summary": {
   "estimated": {
    "approved": 31,
-   "passed": 28,
+   "passed": 30,
    "crossed": 8,
    "flagged": 6
   },
   "measured": {
    "approved": 31,
-   "passed": 25,
+   "passed": 30,
    "crossed": 8,
    "flagged": 6
   }
@@ -17,7 +17,7 @@
   [
    "A/09",
    "estimated",
-   "Good outfit"
+   "Works"
   ],
   [
    "A/09",
@@ -47,7 +47,7 @@
   [
    "A/19",
    "estimated",
-   "Works"
+   "Good outfit"
   ],
   [
    "A/19",
@@ -107,12 +107,12 @@
   [
    "B/03 #2",
    "estimated",
-   "One fix away"
+   "Works"
   ],
   [
    "B/03 #2",
    "measured",
-   "Start again"
+   "Works"
   ],
   [
    "B/05",
@@ -167,12 +167,12 @@
   [
    "B/82",
    "estimated",
-   "Good outfit"
+   "Works"
   ],
   [
    "B/82",
    "measured",
-   "Good outfit"
+   "Works"
   ],
   [
    "B/83",
@@ -202,7 +202,7 @@
   [
    "B/84",
    "measured",
-   "One fix away"
+   "Works"
   ],
   [
    "C/00 #1",
@@ -262,7 +262,7 @@
   [
    "C/38",
    "measured",
-   "One fix away"
+   "Works"
   ],
   [
    "C/54",
@@ -272,7 +272,7 @@
   [
    "C/54",
    "measured",
-   "One fix away"
+   "Works"
   ],
   [
    "C/58",
@@ -297,12 +297,12 @@
   [
    "C/72",
    "estimated",
-   "One fix away"
+   "Works"
   ],
   [
    "C/72",
    "measured",
-   "One fix away"
+   "Works"
   ],
   [
    "all/02 #1",
@@ -357,12 +357,12 @@
   [
    "all/11",
    "estimated",
-   "Good outfit"
+   "Works"
   ],
   [
    "all/11",
    "measured",
-   "Good outfit"
+   "Works"
   ],
   [
    "all/10",
@@ -402,7 +402,7 @@
   [
    "all/05",
    "measured",
-   "Start again"
+   "One fix away"
   ]
  ]
 }
