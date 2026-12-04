@@ -96,9 +96,12 @@
   const BADGE = {
     'A': 'Badge A: measured science, or a definition (a size standard).',
     'A/B': 'Badge A/B: the measurement is science (A); the threshold that decides the verdict is a published convention or Valet\u2019s working value, as the passage says.',
-    'B': 'Badge B: a published convention of tailoring, colour or fit, from the menswear writers or the Style Guide.',
+    'B': 'Badge B: a convention of tailoring, colour or fit, from the menswear writers, or from the owner\u2019s Style Guide (unpublished) where no published source has been found yet.',
     'W': 'Badge W: a working value of Valet\u2019s own, where no source gives a number; open to argument.'
   };
+  /* How it works keeps each section's detail folded under its "In brief" (1.33): a passage being pointed at is
+     opened first, with every fold around it. */
+  function reveal(el) { for (let d = el && el.closest('details'); d; d = d.parentElement ? d.parentElement.closest('details') : null) d.open = true; }
   const esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   // the "Sources ›" pill for Proportion and Fit; empty when the item has no passage
   function button(how, level, src) {
@@ -126,7 +129,7 @@
     host.appendChild(bubble); btn.setAttribute('aria-expanded', 'true');
     bubble.querySelector('.rule-more').addEventListener('click', function () {
       const tab = /** @type {HTMLElement} */ (document.querySelector('.tabs [data-tab=how]')); if (tab) tab.click();
-      setTimeout(function () { el.scrollIntoView({ block: 'center' }); el.classList.add('rule-flash'); setTimeout(function () { el.classList.remove('rule-flash'); }, 2200); }, 60);
+      setTimeout(function () { reveal(el); el.scrollIntoView({ block: 'center' }); el.classList.add('rule-flash'); setTimeout(function () { el.classList.remove('rule-flash'); }, 2200); }, 60);
     });
   }
   /* Proportion and Fit: the references the item rests on, as listed in section 19 (with their links), or
@@ -150,7 +153,7 @@
     host.appendChild(bubble); btn.setAttribute('aria-expanded', 'true');
     bubble.querySelector('.rule-more').addEventListener('click', function () {
       const tab = /** @type {HTMLElement} */ (document.querySelector('.tabs [data-tab=how]')); if (tab) tab.click();
-      setTimeout(function () { el.scrollIntoView({ block: 'center' }); el.classList.add('rule-flash'); setTimeout(function () { el.classList.remove('rule-flash'); }, 2200); }, 60);
+      setTimeout(function () { reveal(el); el.scrollIntoView({ block: 'center' }); el.classList.add('rule-flash'); setTimeout(function () { el.classList.remove('rule-flash'); }, 2200); }, 60);
     });
   }
   if (typeof document !== 'undefined' && document.addEventListener) {
@@ -160,5 +163,5 @@
       ev.preventDefault(); ev.stopPropagation(); open(btn);
     });
   }
-  window.VWHY = { MAP: MAP, SOURCES: SOURCES, KIND: KIND, BADGE: BADGE, button: button, open: open };
+  window.VWHY = { reveal: reveal, MAP: MAP, SOURCES: SOURCES, KIND: KIND, BADGE: BADGE, button: button, open: open };
 })();

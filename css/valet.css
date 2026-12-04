@@ -1511,3 +1511,14 @@ ul.sources { list-style: none; padding-left: 0; }
 .swatch .also { color: var(--muted); font-size: 0.66rem; }
 /* 1.26: a core colour that depends on a check other than warm or cool (contrast, vividness, pale colours) */
 .dep-key { color: var(--muted); font: 700 0.7rem/1 var(--sans); margin-left: 0.15rem; }
+
+/* How it works: each section's detail folded under its "In brief" (1.33) */
+details.sec-more { margin: 0.2rem 0 0.6rem; }
+details.sec-more > summary { cursor: pointer; font: 600 0.85rem var(--sans); color: var(--accent); padding: 0.35rem 0; list-style: none; }
+details.sec-more > summary::-webkit-details-marker { display: none; }
+details.sec-more > summary::before { content: '\25B8'; display: inline-block; width: 1rem; transition: transform 0.15s; }
+details.sec-more[open] > summary::before { transform: rotate(90deg); }
+details.sec-more[open] > summary { margin-bottom: 0.4rem; }
+.toc .toc-all { margin-top: 0.5rem; }
+@media print { details.sec-more > summary { display: none; } }
+@media (prefers-reduced-motion: reduce) { details.sec-more > summary::before { transition: none; } }
