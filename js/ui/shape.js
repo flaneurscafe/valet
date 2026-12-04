@@ -25,7 +25,7 @@
     $('#propEmpty').hidden = has; $('#propBody').hidden = !has;
     if (!has) return;
     const PR = window.VPROP, per = PR.PERIODS[V.state.period] ? V.state.period : 'classic';
-    const res = PR.targets(m, V.state.shape || {}, per, { hairStyle: V.state.hairStyle });
+    const res = PR.targets(m, V.state.shape || {}, per, { hairStyle: V.state.hairStyle, from: V.state.measureFrom });
     $('#propPeriod').innerHTML = Object.keys(PR.PERIODS).map(function (id) {
       return '<button type="button" role="radio" data-per="' + id + '" aria-checked="' + (id === per) + '">' + esc(PR.PERIODS[id].name) + '</button>';
     }).join('');
@@ -95,7 +95,7 @@
   /* The proportion card, printed: period, measurements, and every target with its range. */
   $('#propPrint').addEventListener('click', function () {
     const PR = window.VPROP, per = PR.PERIODS[V.state.period] ? V.state.period : 'classic';
-    const res = PR.targets(V.state.measurements || {}, V.state.shape || {}, per, { hairStyle: V.state.hairStyle });
+    const res = PR.targets(V.state.measurements || {}, V.state.shape || {}, per, { hairStyle: V.state.hairStyle, from: V.state.measureFrom });
     const ms = MEASURES.filter(function (x) { return V.state.measurements[x.key] > 0; });
     let h = '<h1>Proportion card' + (V.state.name ? ': ' + esc(V.state.name) : '') + '</h1>' +
       '<p class="pc-sub">Valet, ' + new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) + '. ' + esc(PR.PERIODS[per].name) + '. Garment lengths are measured down the centre back from the base of the collar.</p>' +

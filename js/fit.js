@@ -16,6 +16,12 @@
   const r1 = function (v) { return Math.round(v * 10) / 10; };
   const inch = function (cm) { return cm / IN; };
 
+  /* The jacket sleeve: Proportion's rule (proportion.js, sleeveRange), or the same rule here when it is not loaded. */
+  function sleeveOf(arm) {
+    if (window.VPROP && window.VPROP.sleeveRange) return window.VPROP.sleeveRange(arm);
+    const rr = function (x) { return Math.round(x * 2) / 2; };
+    return { lo: rr(arm - 1.9), hi: rr(arm - 1.3), cuff: [1.3, 1.9], pct: null };
+  }
   /* Shirt collar: the neck plus about half an inch (1.25 cm), so one finger fits (B). Standard
      collar sizes, centimetres with their inch labels as in UK shirtmakers' charts. */
   const COLLARS = [[37, 14.5], [38, 15], [39, 15.5], [40, 15.75], [41, 16], [42, 16.5], [43, 17], [44, 17.5], [45, 17.75], [46, 18], [47, 18.5], [48, 19]];
@@ -51,7 +57,7 @@
     } else need('Shirts', 'Collar', ['neck']);
     if (has('shoulder') && has('arm')) {
       const cb = m.shoulder / 2 + m.arm + 2.5;
-      add({ group: 'Shirts', label: 'Sleeve, centre back to cuff', value: Math.round(cb) + ' cm (' + Math.round(inch(cb)) + ' in)', level: 'B',
+      add({ group: 'Shirts', label: 'Sleeve, centre back to cuff', value: Math.round(cb) + ' cm (' + Math.round(inch(Math.round(cb))) + ' in)', level: 'B',
         how: 'Half your shoulder width, your arm to the wrist bone, and about 2.5 cm so the cuff covers the wrist bone and shows below a jacket sleeve. Shirtmakers who give a sleeve in centimetres from the shoulder seam mean ' + Math.round(m.arm + 2.5) + ' cm.' });
     } else need('Shirts', 'Sleeve', ['shoulder', 'arm']);
 
@@ -59,7 +65,7 @@
     if (has('chest')) {
       const half = m.chest / 2, de = Math.round(half / 2) * 2, ci = inch(m.chest);
       const usEven = Math.round(ci / 2) * 2, len = lengthLetter(m.height);
-      add({ group: 'Jackets and suits', label: 'European size (German, Italian, French)', value: String(de) + (Math.abs(half - de) > 0.6 ? ' (between ' + (de - 2) + ' and ' + (de + 2) + ' on the ' + (half < de ? 'small' : 'large') + ' side)' : ''), level: 'A',
+      add({ group: 'Jackets and suits', label: 'European size (German, Italian, French)', value: String(de) + (Math.abs(half - de) > 0.6 ? ' (between ' + (half < de ? (de - 2) + ' and ' + de : de + ' and ' + (de + 2)) + ')' : ''), level: 'A',
         how: 'Half your chest in centimetres (' + m.chest + ' / 2 = ' + r1(half) + '), to the nearest even size. German brands also make long sizes for tall, slim men, numbered 2 × size − 2 (here ' + (2 * de - 2) + '), and short sizes, numbered half the size (here ' + (de / 2) + ').' });
       add({ group: 'Jackets and suits', label: 'UK and US size', value: usEven + (len ? len.id : '') + (Math.abs(ci - usEven) >= 0.5 ? ' or ' + Math.round(ci) + (len ? len.id : '') : ''), level: 'B',
         how: 'Your chest in inches (' + r1(ci) + '), to the nearest size; ' + (len ? 'the letter is the length for your height (' + len.name + ').' : 'add your height for the length letter.') + ' For a slimmer fit some brands advise a size about an inch smaller.' });
@@ -72,22 +78,22 @@
             : d <= 5 ? 'Yours is smaller: the trousers of a standard suit will be tight. Look for drop 4 or 5 (about 10 or 13 cm), or buy separately.'
               : 'Yours matches, so a standard suit fits both halves.') });
     } else need('Jackets and suits', 'Drop', ['chest', 'waist']);
-    if (has('arm')) add({ group: 'Jackets and suits', label: 'Jacket sleeve, from the shoulder seam', value: Math.round(m.arm - 1) + ' cm', level: 'B',
-      how: 'Just short of the wrist bone, so 1 to 1.5 cm of shirt cuff shows below it.' });
+    if (has('arm')) { const sl = sleeveOf(m.arm); add({ group: 'Jackets and suits', label: 'Jacket sleeve, from the shoulder seam', value: (sl.lo === sl.hi ? sl.lo : sl.lo + '–' + sl.hi) + ' cm', level: 'B',
+      how: 'Where the wrist meets the hand, so ' + sl.cuff[0] + ' to ' + sl.cuff[1] + ' cm of shirt cuff shows below it' + (sl.pct != null && sl.pct >= 70 ? ', a little more because your arms are longer than most' : '') + ' (Flusser, pp. 44, 59): the same rule as Proportion and the shop check. A tape on the arm can be out by about 1.5 cm, so try the sleeve on.' }); }
     else need('Jackets and suits', 'Jacket sleeve', ['arm']);
     if (has('backNeckFloor')) add({ group: 'Jackets and suits', label: 'Jacket length, back of the collar to the hem', value: Math.round(m.backNeckFloor / 2) + ' cm', level: 'B',
       how: 'About half your back-neck-to-floor height: the classic rule, which covers the seat and leaves the legs their length.' });
     else need('Jackets and suits', 'Jacket length', ['backNeckFloor']);
 
     // Trousers
-    if (has('waist')) add({ group: 'Trousers', label: 'Waist', value: Math.round(m.waist) + ' cm (' + Math.round(inch(m.waist)) + ' in)', level: 'A',
+    if (has('waist')) add({ group: 'Trousers', label: 'Waist', value: Math.round(m.waist) + ' cm (' + Math.round(inch(Math.round(m.waist))) + ' in)', level: 'A',
       how: 'Trousers are sized by the waist where they sit. Measure there if your trousers sit lower than your natural waist.' });
     else need('Trousers', 'Waist', ['waist']);
     if (has('waist')) add({ group: 'Trousers', label: 'European size (German, Italian)', value: String(2 * Math.round((m.waist / 2 + 6) / 2)), level: 'B',
       how: 'German and Italian trouser sizes step 4 cm of waist a size: half your waist plus 6 (' + Math.round(m.waist) + ' / 2 + 6), to the nearest even size. Size charts differ by a centimetre or two; French sizes run on their own scale.' });
     if (has('inseam')) {
       const t = m.inseam - 3;
-      add({ group: 'Trousers', label: 'Inside leg of the trousers', value: Math.round(t) + ' cm (' + Math.round(inch(t)) + ' in)', level: 'B',
+      add({ group: 'Trousers', label: 'Inside leg of the trousers', value: Math.round(t) + ' cm (' + Math.round(inch(Math.round(t))) + ' in)', level: 'B',
         how: 'Your inseam to the floor is ' + m.inseam + ' cm; with shoes on, trousers about 3 cm shorter rest on the shoe in a slight break. Less for no break, more for a full one; a tailor shortens trousers easily.' });
     } else need('Trousers', 'Inside leg', ['inseam']);
 
@@ -153,11 +159,11 @@
         high: ['loose', 'Wider than your shoulders: the seam hangs off the shoulder and the sleeve head collapses. Hard and costly to alter.', 'no'],
         ok: 'The seam sits at the shoulder bone.',
         bands: [[-99, -1, 'tight', 'Narrower than your shoulders: the sleeve head will dent and pull. Shoulders cannot be let out; choose another size.', 'no'], [-1, 3.5, 'right', 'Right: the seam sits at the shoulder bone (a jacket is usually 1 to 2 cm wider than the body measurement).', null], [3.5, 99, 'loose', 'Wider than your shoulders: the seam hangs off the shoulder and the sleeve head collapses. Hard and costly to alter.', 'no']] },
-      { key: 'sleeve', label: 'Sleeve, from the shoulder seam', target: function (m) { return m.arm ? m.arm - 1 : null; }, needs: ['arm'], prop: 'sleeve',
+      // one rule with Proportion and Your sizes (sleeveOf); within the tape's 1.5 cm on the arm is wearable (1.31)
+      { key: 'sleeve', label: 'Sleeve, from the shoulder seam', rng: function (m) { if (!m.arm) return null; const sl = sleeveOf(m.arm); return [sl.lo, sl.hi]; }, needs: ['arm'], prop: 'sleeve', tol: 1.5,
         low: ['short', 'Short: the shirt cuff will show too much. A tailor can let it out only by what is folded inside, often 2 to 3 cm.', 'some'],
         high: ['long', 'Long: covers the shirt cuff. Shortening a sleeve is the most common and easiest alteration.', 'easy'],
-        ok: 'It ends just before the wrist bone, with a little shirt cuff showing.',
-        bands: [[-99, -2.5, 'short', 'Short: the shirt cuff will show too much. A tailor can let it out only by what is folded inside, often 2 to 3 cm.', 'some'], [-2.5, 2, 'right', 'Right: ending just before the wrist bone, with a little shirt cuff showing.', null], [2, 99, 'long', 'Long: covers the shirt cuff. Shortening a sleeve is the most common and easiest alteration.', 'easy']] },
+        ok: 'It ends where the wrist meets the hand, with a line of shirt cuff showing.' },
       { key: 'length', label: 'Length, back of the collar to the hem', target: function (m) { return m.backNeckFloor ? m.backNeckFloor / 2 : null; }, needs: ['backNeckFloor'], prop: 'jacketLength',
         low: ['short', 'Short for you: the seat shows and the legs look long. Length cannot be added.', 'no'],
         high: ['long', 'Long for you: it cuts the leg. Only slightly shortenable, as the pockets set the limit.', 'some'],
@@ -206,7 +212,7 @@
         loose: [18, 'Bulky: it gathers at the waist and fills a jacket. Knitwear cannot be taken in well.', 'no'] },
       { key: 'length', label: 'Length, back of the collar to the hem', prop: 'knit', periodSoft: true,
         low: ['short', 'Short for your rise and the period: the shirt shows between knit and waistband. Cannot be lengthened.', 'no'],
-        high: ['long', 'Long even over lower trousers: it covers the hips and bunches under a jacket. Knitwear cannot be shortened well.', 'no'],
+        high: ['long', 'Long even over lower trousers: it covers the hips and bunches under a jacket. Another size would hardly change the length, so this is the cut of the knit, not its size: look for a shorter style, or wear it over lower trousers without a jacket.', 'no'], longIsCut: true,
         // longer than the period's knit is a choice of trousers, not a misfit: right over a lower rise
         soft: [10, 'Longer than a knit for the period\'s trousers, which end higher: right over mid- or low-rise trousers, but over high-waisted ones it bunches.'],
         ok: 'The hem meets the waistband of the period\'s trousers.' },
@@ -228,7 +234,7 @@
         ok: 'The seam sits at the shoulder bone.' },
       { key: 'length', label: 'Length, back of the collar to the hem', prop: 'knit', periodSoft: true,
         low: ['short', 'Short: worn out, the waistband shows when you reach. Cannot be lengthened.', 'no'],
-        high: ['long', 'Long: worn out it covers the seat, so it can only be tucked in.', 'some'],
+        high: ['long', 'Long: worn out it covers the seat, so it can only be tucked in. Another size would hardly change the length: a matter of the cut, not the size.', 'some'], longIsCut: true,
         soft: [8, 'Longer than a knit for the period\'s trousers: fine tucked in, and worn out over lower trousers.'],
         ok: 'Worn out, the hem covers the waistband; long enough to stay tucked in.' }
     ] },
@@ -383,10 +389,11 @@
       const v = dbl(f, v0);
       if (f.around && f.flat && !flat[f.key] && m[f.body] > 0 && v < m[f.body] * 0.7)
         return { key: f.key, label: f.label, garment: v, halfHint: true };
-      const r0 = +ref[f.key];
-      // 1. your own garment
-      if (r0 > 0 && r0 <= 250) {
-        const rv = dbl(f, r0), d = v - rv, tol = f.tol || (f.around ? REF_TOL.around : REF_TOL.length);
+      const r0 = +ref[f.key], ra = ctx.refAround && ctx.refAround[f.key] > 0 ? +ctx.refAround[f.key] : 0;
+      // 1. your own garment: typed here, or (1.31) the jacket the You tab's chest was measured from, which is
+      // already around, so never doubled
+      if ((r0 > 0 && r0 <= 250) || ra) {
+        const rv = r0 > 0 && r0 <= 250 ? dbl(f, r0) : ra, d = v - rv, tol = f.tol || (f.around ? REF_TOL.around : REF_TOL.length);
         const base = { key: f.key, label: f.label, garment: r1(v), target: r1(rv), diff: r1(d), against: 'yours' };
         if (Math.abs(d) <= tol) return Object.assign(base, { state: 'right', text: 'Within ' + tol + ' cm of yours, so it should fit as yours does.' });
         if (f.style) return Object.assign(base, { state: 'close', style: true, text: Math.abs(r1(d)) + ' cm ' + (d < 0 ? 'narrower' : 'wider') + ' than yours: a different style, not a different fit.' });
@@ -414,6 +421,9 @@
           if (other.length) return Object.assign(base, { state: 'close', style: true, text: (d < 0 ? 'Below' : 'Above') + ' the range for the period chosen on Proportion, but in the range for ' + other.map(function (id) { return window.VPROP ? window.VPROP.PERIODS[id].name : id; }).join(', ') + ': a matter of period, not of size, and another size would hardly change it.' });
         }
         if (f.style) return Object.assign(base, { state: 'close', style: true, text: f.styleText(d, r1(lo), r1(hi)) });
+        // a knit or T-shirt longer than any period's: sizes step the chest, not the length, so another size
+        // would hardly change it (1.31; until then a 70 cm shop knit got "Try another size")
+        if (d > 0 && f.longIsCut) return Object.assign(base, { state: 'close', style: true, cutLength: true, text: f.high[1] });
         const s = d < 0 ? f.low : f.high;
         return Object.assign(base, { state: s[0], text: s[1], alter: s[2] });
       }
@@ -422,13 +432,25 @@
       if (!target) return { key: f.key, label: f.label, garment: v, missing: f.needs || [f.body] };
       const d = v - target, base = { key: f.key, label: f.label, garment: r1(v), target: r1(target), diff: r1(d), against: 'body' };
       if (f.cuts) {
-        if (d < f.tight[0]) return Object.assign(base, { state: 'tight', text: f.tight[1], alter: f.tight[2] });
-        if (d >= f.loose[0]) return Object.assign(base, { state: 'loose', text: f.loose[1], alter: f.loose[2] });
-        const cut = CUT_ORDER.find(function (c) { return d >= f.cuts[c][0] && d < f.cuts[c][1]; });
+        // A home measurement is good to about ±1.5 cm (body.js, UNC), and the cuts are 4 to 5 cm bands with hard
+        // edges, so near an edge the cut is said as "between" (1.31; until then 1.5 cm of error flipped the cut
+        // over most of the range), and just past the outer edges is close, not a misfit.
+        const err = (window.VBODY && window.VBODY.UNC[f.body]) || 1.5;
+        if (d < f.tight[0] - err) return Object.assign(base, { state: 'tight', text: f.tight[1], alter: f.tight[2] });
+        if (d >= f.loose[0] + err) return Object.assign(base, { state: 'loose', text: f.loose[1], alter: f.loose[2] });
+        // within the error of the outer edges: the edge of a slim or a classic cut, said so, never a misfit
+        const edge = d < f.tight[0] + err ? 'tight' : d >= f.loose[0] - err ? 'loose' : null;
+        if (d < f.tight[0]) return Object.assign(base, { state: 'close', cut: 'slim', between: ['tight', 'slim'], text: 'Ease ' + r1(d) + ' cm: at the tight edge of a slim cut, within the ' + err + ' cm a measurement at home can be out. Try it on: it may pull across the front.' });
+        if (d >= f.loose[0]) return Object.assign(base, { state: 'close', cut: 'classic', between: ['classic', 'loose'], text: 'Ease ' + r1(d) + ' cm: at the full edge of a classic cut, within the ' + err + ' cm a measurement at home can be out. Try it on: it may hang away from the chest.' });
+        const ci = CUT_ORDER.findIndex(function (c) { return d >= f.cuts[c][0] && d < f.cuts[c][1]; }), cut = CUT_ORDER[ci];
+        const nb = d - f.cuts[cut][0] < err && ci > 0 ? CUT_ORDER[ci - 1] : f.cuts[cut][1] - d <= err && ci < CUT_ORDER.length - 1 ? CUT_ORDER[ci + 1] : null;
+        const pair = nb ? (CUT_ORDER.indexOf(nb) < ci ? [nb, cut] : [cut, nb]) : null;
+        const edgeWords = edge === 'tight' ? ', at the tight edge of it (within the ' + err + ' cm a measurement at home can be out)' : edge === 'loose' ? ', at the full edge of it (within the ' + err + ' cm a measurement at home can be out)' : '';
         const w = f.cuts[want], mid = (w[0] + w[1]) / 2, gap = mid - d, sizes = Math.round(gap / f.step);
-        const ease = 'Ease ' + r1(d) + ' cm, which makes it a ' + CUT_NAME[cut] + ' cut on you';
-        if (cut === want) return Object.assign(base, { state: 'right', cut: cut, text: ease + ', as you want (' + w[0] + ' to ' + w[1] + ' cm for a ' + CUT_NAME[want] + ' cut).' });
-        return Object.assign(base, { state: 'close', cut: cut, text: ease + '; a ' + CUT_NAME[want] + ' cut needs ' + w[0] + ' to ' + w[1] + ' cm. ' +
+        const ease = 'Ease ' + r1(d) + ' cm, which makes it ' + (pair ? 'between a ' + CUT_NAME[pair[0]] + ' and a ' + CUT_NAME[pair[1]] + ' cut on you (within the ' + err + ' cm a measurement at home can be out)' : 'a ' + CUT_NAME[cut] + ' cut on you' + edgeWords);
+        const between = pair || (edge === 'tight' ? ['tight', 'slim'] : edge === 'loose' ? ['classic', 'loose'] : null);
+        if (cut === want || (pair && pair.indexOf(want) >= 0)) return Object.assign(base, { state: 'right', cut: want, between: between, text: ease + (cut === want && !pair ? ', as you want' : ', so it can be the cut you want') + ' (' + w[0] + ' to ' + w[1] + ' cm for a ' + CUT_NAME[want] + ' cut).' });
+        return Object.assign(base, { state: 'close', cut: cut, between: between, text: ease + '; a ' + CUT_NAME[want] + ' cut needs ' + w[0] + ' to ' + w[1] + ' cm. ' +
           (sizes ? 'About ' + Math.abs(sizes) + ' size' + (Math.abs(sizes) > 1 ? 's' : '') + ' ' + (sizes > 0 ? 'up' : 'down') + ' would give that, if the shoulders still fit.' : 'Within a size of it: wearable as it is.') });
       }
       // the outer bands are open-ended: anything beyond them belongs to the first or last
@@ -471,6 +493,9 @@
     const word = function (r) { return r.label.split(',')[0].toLowerCase(); };
     const cutOff = other.find(function (r) { return r.cut; });
     if (!bad.length && cutOff) return { level: 'ok', title: 'Fits, in a different cut', text: 'It fits, but as a ' + CUT_NAME[cutOff.cut] + ' cut rather than the one you want. See the notes for the size that would give your cut.' };
+    // a knit or T-shirt long in its cut (1.31): no size changes that, so it is said, not failed
+    const cutLong = styled.filter(function (r) { return r.cutLength; });
+    if (!bad.length && !other.length && cutLong.length && cutLong.length === styled.length) return { level: 'ok', title: 'Fits; long in its cut', text: 'It fits, but it is cut long: another size would hardly change the length. Over lower trousers and without a jacket it works; over high-waisted ones it bunches.' };
     if (!bad.length && !other.length && styled.length) return { level: 'ok', title: 'Fits; the cut is another period\'s', text: 'It fits, but its ' + styled.map(word).join(' and ') + ' belong' + (styled.length > 1 ? '' : 's') + ' to a different period from the one chosen on Proportion. The periods it suits are listed with the measurements.' };
     if (!bad.length && other.length) return { level: 'ok', title: 'Fits, near enough', text: 'The ' + other.map(word).join(' and ') + ' ' + (other.length > 1 ? 'are' : 'is') + ' just outside the ideal, by little enough to wear.' +
       (styled.length ? ' The ' + styled.map(word).join(' and ') + ' belong' + (styled.length > 1 ? '' : 's') + ' to another period than the one chosen on Proportion; see the periods it suits.' : '') };
@@ -678,5 +703,56 @@
     return out;
   }
 
-  window.VFIT = { CUT_NAME: CUT_NAME, CUT_ORDER: CUT_ORDER, clean: clean, CLEAN: CLEAN, MAX_SIZES: MAX_SIZES, checkLabel: checkLabel, LABELS: LABELS, sizes: sizes, collar: collar, watchRange: watchRange, lengthLetter: lengthLetter, CHECKS: CHECKS, FOR_DRESSER: FOR_DRESSER, forDresser: forDresser, checkGarment: checkGarment, verdictOf: verdictOf, bestSize: bestSize, periodFit: periodFit, TRYON: TRYON, tryonFor: tryonFor };
+  /* ---------- The chart itself (1.31): grading and ease, the size-chart auditor of the plan ----------
+     A chart can be wrong before it is wrong for you: The Nines' Birmingham chart (November 2026) gave the
+     half chest where it said chest, so the chest grew 2 cm a size while the sizes stepped 4. For sizes named
+     by a number, the size says the chest it is made for: European sizes (40 to 70) are half the chest in cm,
+     British and American ones (32 to 60) the chest in inches. Then each step between sizes should add the
+     size step in chest (within 1.5 cm), and each size should give the body it is made for the ease of some cut.
+     Sizes named by letter are checked for steps that go backwards or jump. list: [{ n: name, v: { chest } }];
+     flat: { chest: true } when the chart gives it flat across. Returns [{ ok, text }], empty when there is
+     nothing to say about (fewer than two sizes with a chest). */
+  // a size number and how it is written: "42R", "40 in" or 40" are inches; a bare number is European from 44
+  function sizeNumber(name) {
+    const t = String(name || '').trim(), mt = t.match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);
+    if (!mt) return null;
+    return { n: parseFloat(mt[1].replace(',', '.')), inch: /^(r|l|s|xl|reg|long|short|in|inch|")/i.test(mt[2]) };
+  }
+  function auditChart(kind, list, flat) {
+    const def = CHECKS[kind], f = def && def.fields.find(function (x) { return x.key === 'chest'; });
+    if (!f) return [];
+    flat = flat || {};
+    const rows = (list || []).map(function (z) { const c = +((z.v || {}).chest); return c > 0 && c <= 250 ? { name: z.n || '', chest: f.flat && flat.chest ? c * 2 : c, num: sizeNumber(z.n) } : null; }).filter(Boolean);
+    if (rows.length < 2) return [];
+    // the whole chart in one system: inches if any size says so or every number is under 44, else European
+    const nums = rows.every(function (r) { return r.num && r.num.n >= 32 && r.num.n <= 70; });
+    const inches = nums && (rows.some(function (r) { return r.num.inch; }) || rows.every(function (r) { return r.num.n < 44; }));
+    rows.forEach(function (r) { r.nom = nums ? { cm: inches ? r.num.n * IN : r.num.n * 2 } : null; });
+    const out = [], numbered = rows.every(function (r) { return r.nom; });
+    if (numbered) rows.sort(function (a, b) { return a.nom.cm - b.nom.cm; });
+    // far under the body each size is made for, or every step half the size step: flat across, said once
+    const halfSteps = numbered && rows.slice(1).every(function (r, i) { return Math.abs((r.chest - rows[i].chest) * 2 - (r.nom.cm - rows[i].nom.cm)) <= 1.5; });
+    if (numbered && !(f.flat && flat.chest) && (halfSteps || rows.every(function (r) { return r.chest < r.nom.cm * 0.7; }))) {
+      return [{ ok: false, text: (halfSteps ? 'The chest grows half a size step from size to size (' + rows.map(function (r) { return r.chest; }).join(', ') + ' cm)' : 'Every chest on the chart is far below the chest its size is made for') + ': the chart gives it flat, across one side. Tick "measured flat" and the numbers double.' }];
+    }
+    for (let i = 1; i < rows.length; i++) {
+      const a = rows[i - 1], b = rows[i], step = r1(b.chest - a.chest);
+      const nm = function (r) { return r.name || 'a size'; };
+      if (step <= 0) { out.push({ ok: false, text: 'The chest does not grow from ' + nm(a) + ' to ' + nm(b) + ' (' + a.chest + ' to ' + b.chest + ' cm): check the chart, or the order of its sizes.' }); continue; }
+      if (!numbered) continue;
+      const nom = r1(b.nom.cm - a.nom.cm);
+      if (Math.abs(step - nom) > 1.5) out.push({ ok: false, text: 'The chest grows ' + step + ' cm from ' + nm(a) + ' to ' + nm(b) + ', while the sizes step ' + nom + ' cm of chest.' +
+        ' One of the two is likely misprinted, or the sizes are graded unevenly: ask the shop before choosing between them.' });
+    }
+    const an = function (w) { return (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w; };
+    if (numbered && f.cuts) rows.forEach(function (r) {
+      const ease = r1(r.chest - r.nom.cm);
+      if (ease < f.tight[0]) out.push({ ok: false, text: (r.name || 'A size') + ' gives the chest it is made for (' + r1(r.nom.cm) + ' cm) only ' + ease + ' cm of ease, less than even ' + an('slim ' + def.name.toLowerCase()) + ' needs (' + f.tight[0] + '): the size runs small.' });
+      else if (ease >= f.loose[0]) out.push({ ok: false, text: (r.name || 'A size') + ' gives the chest it is made for (' + r1(r.nom.cm) + ' cm) ' + ease + ' cm of ease, more than ' + an('classic ' + def.name.toLowerCase()) + ' (' + f.loose[0] + '): the size runs large.' });
+    });
+    if (!out.length) out.push({ ok: true, text: numbered ? 'The chart is graded evenly: each size adds the chest its size step says, and each gives the body it is made for the ease of ' + an(def.name.toLowerCase()) + '.' : 'The chest grows from size to size. Sizes named by letter say no chest of their own, so the steps cannot be checked against them.' });
+    return out;
+  }
+
+  window.VFIT = { auditChart: auditChart, CUT_NAME: CUT_NAME, CUT_ORDER: CUT_ORDER, clean: clean, CLEAN: CLEAN, MAX_SIZES: MAX_SIZES, checkLabel: checkLabel, LABELS: LABELS, sizes: sizes, collar: collar, watchRange: watchRange, lengthLetter: lengthLetter, CHECKS: CHECKS, FOR_DRESSER: FOR_DRESSER, forDresser: forDresser, checkGarment: checkGarment, verdictOf: verdictOf, bestSize: bestSize, periodFit: periodFit, TRYON: TRYON, tryonFor: tryonFor };
 })();

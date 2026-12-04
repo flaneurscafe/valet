@@ -17,6 +17,8 @@
       samples: Object.assign({ white: null, skin: null, hair: null, eyes: null }, s.samples || {}),
       useWhite: s.useWhite !== false,
       measurements: Object.assign({}, s.measurements || {}),
+      // the garment readings some measurements were worked out from (1.31; body.js, fromGarment)
+      measureFrom: Object.assign({}, s.measureFrom || {}),
       redness: s.redness || 'none', underEye: s.underEye || 'none', undertone: E.UNDERTONES.indexOf(s.undertone) >= 0 ? s.undertone : null,
         clarity: E.CLARITIES.indexOf(s.clarity) >= 0 ? s.clarity : null, paleTest: E.PALE_TESTS.indexOf(s.paleTest) >= 0 ? s.paleTest : null,
       eyeName: typeof s.eyeName === 'string' && window.VDATA.features.eyes.some(function (e) { return e.id === s.eyeName; }) ? s.eyeName : null,
@@ -62,7 +64,7 @@
      palette is rebuilt from it with the current rules, and any colour whose tier differs from the
      saved palette is listed. A file with a palette but no colouring gets its colouring from the
      palette, as set by hand. */
-  const VERSION = '1.30';
+  const VERSION = '1.31';
   function paletteFor(season) {
     const a = E.analyseProfile(E.seasonProfile(V.state, season)); if (!a) return null;
     const r1 = function (x) { return Math.round(x * 10) / 10; };
@@ -217,6 +219,8 @@
     if (top === 'colour' || top === 'palette') { V.showPalPane(sub || 'colours'); showTab('colour'); return true; }
     if (['you', 'outfit', 'how', 'proportion', 'fit'].indexOf(top) >= 0) { showTab(top); return true; }
     if (top === 'measurements') { showTab('you'); showYouPane('body'); return true; }
+    // the Roadmap in How it works: how far to trust each part (1.31)
+    if (top === 'roadmap') { showTab('how'); setTimeout(function () { const r = document.getElementById('h-roadmap'); if (r) r.scrollIntoView({ block: 'start' }); }, 0); return true; }
     return false;
   }
   route(hash);

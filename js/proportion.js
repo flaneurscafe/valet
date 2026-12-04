@@ -127,7 +127,7 @@
     'rise', 'opening', 'hem', 'pattern'];
   /* One target: { id, group, label, lo, hi, unit, text, why, grade, uses, est, note } */
   function targets(m, shape, periodId, extra) {
-    const P = PERIODS[periodId] || PERIODS.classic, d = B.derive(m, shape), v = d.v, out = [];
+    const P = PERIODS[periodId] || PERIODS.classic, d = B.derive(m, shape, extra && extra.from), v = d.v, out = [];
     extra = extra || {};
     const H = v.height;
     const add = function (t) { out.push(Object.assign({ unit: 'cm', grade: 'B', uses: [], est: [] }, t)); };
@@ -203,8 +203,8 @@
     // Flusser, pp. 44 and 59: the sleeve ends where the wrist breaks with the hand, and no less than half an
     // inch of shirt cuff shows; on long arms three quarters of an inch to an inch
     if (v.arm) {
-      const ap = d.pct.arm, cuff = ap != null && ap >= 70 ? [1.9, 2.5] : ap != null && ap <= 30 ? [1.3, 1.6] : [1.3, 1.9];
-      add({ id: 'sleeve', group: 'Jacket', label: 'Sleeve, from the shoulder seam', lo: rr(v.arm - cuff[1]), hi: rr(v.arm - cuff[0]),
+      const sl = sleeveRange(v.arm), cuff = sl.cuff, ap = sl.pct;
+      add({ id: 'sleeve', group: 'Jacket', label: 'Sleeve, from the shoulder seam', lo: sl.lo, hi: sl.hi,
         text: 'Where the wrist meets the hand, so ' + cuff[0] + ' to ' + cuff[1] + ' cm of shirt cuff shows below it' + (ap != null && ap >= 70 ? ': a little more, because your arms are longer than most.' : '.'),
         why: 'A line of cuff finishes the sleeve, as a line of collar finishes the neck: no less than half an inch, more on long arms (Flusser, Dressing the Man, pp. 44, 59).',
         uses: ['arm'], est: [] });
@@ -343,5 +343,12 @@
     return out;
   }
 
-  window.VPROP = { PERIODS: PERIODS, targets: targets, describe: describe, frameSize: frameSize };
+  /* The jacket sleeve from the arm (Flusser, pp. 44, 59), one rule for Proportion, Your sizes and the shop
+     check (1.31; until then Your sizes said arm − 1 for everyone, and a long arm got three answers). */
+  function sleeveRange(arm) {
+    const ap = B.percentile('arm', arm), cuff = ap != null && ap >= 70 ? [1.9, 2.5] : ap != null && ap <= 30 ? [1.3, 1.6] : [1.3, 1.9];
+    return { lo: rr(arm - cuff[1]), hi: rr(arm - cuff[0]), cuff: cuff, pct: ap };
+  }
+
+  window.VPROP = { PERIODS: PERIODS, targets: targets, describe: describe, frameSize: frameSize, sleeveRange: sleeveRange };
 })();

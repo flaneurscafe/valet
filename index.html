@@ -13,13 +13,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Valet — dressing from theory</title>
 <meta name="description" content="Valet: a browser tool that works out which colours suit you from colour science and tailoring theory, and charts an outfit's lightness against your own colouring. Nothing leaves your browser.">
-<link rel="stylesheet" href="css/valet.css?v=1.30">
+<link rel="stylesheet" href="css/valet.css?v=1.31">
 </head>
 <body>
 <header class="masthead">
   <div class="brand">
     <h1>Valet</h1>
-    <p class="tagline">Dressing from theory, not from cases <button type="button" class="ver" id="verTag" title="What Valet is and how to use it">v1.30</button></p>
+    <p class="tagline">Dressing from theory, not from cases <button type="button" class="ver" id="verTag" title="What Valet is and how to use it">v1.31</button></p>
   </div>
   <div class="season-bar"><span class="flabel" id="seasonLabel">Season</span>
     <div class="seg" id="season" role="radiogroup" aria-labelledby="seasonLabel">
@@ -181,6 +181,7 @@
       <div class="sheet prop-sheet">
         <h2>Proportion</h2>
         <p class="lede">Where each garment should end and how wide its parts should be on your frame. Every figure is a range with its reason; the badge says whether it is measured (A) or tailoring convention (B).</p>
+        <p class="small muted trust-note">Ranges to take into a fitting room, not a replacement for one; the knit length is still being checked against real knits. <a href="#roadmap">What is checked and what is still being verified</a>.</p>
         <div class="field"><span class="flabel">Period<button type="button" class="info" data-info="period" aria-label="What is this?">?</button></span>
           <div class="seg" id="propPeriod" role="radiogroup" aria-label="Period"></div>
           <p class="small muted" id="propPeriodNote"></p>
@@ -215,6 +216,7 @@
       <div class="sheet">
         <h2>Your palette</h2>
         <p class="lede">Where each named colour can go on you, worked out from your measured colouring. <span data-touch="Tap a colour to put it in the study beside the chart; the palette then marks how every other colour sits with what is in the study.">Click a colour to put it in the study beside the chart; the palette then marks how every other colour sits with what is in the study.</span></p>
+        <p class="small muted trust-note">Reasoned from perception science and the menswear sources, with working values (B) where nothing is measured: a compass, not a verdict on your face. <a href="#roadmap">What is checked and what is still being verified</a>.</p>
         <p class="tt-legend"><span><span class="tt t1">T1</span> the base, even at the face</span><span><span class="tt t2">T2</span> the one deliberate colour</span><span><span class="tt t3">T3</span> below the belt</span><span><span class="tt t4">T4</span> away from the face</span></p>
         <p class="pal-print"><button type="button" class="btn ghost small" id="printCardBtn">Print or save as PDF</button> <span class="ns-note" id="printCardNote">A palette card to keep: your tiers, rules of thumb, the combinations that work and what goes with what.</span></p>
         <div class="seg sub-tabs pal-tabs" role="tablist" aria-label="Palette" id="palTabs"><button type="button" role="tab" data-pane="colours" aria-selected="true">Your colours</button><button type="button" role="tab" data-pane="pairs" aria-selected="false">Pairings</button><button type="button" role="tab" data-pane="map" aria-selected="false">Colour map</button><button type="button" role="tab" data-pane="theme" aria-selected="false">Build around one colour</button></div>
@@ -296,6 +298,7 @@
     <div class="split" id="outfitBody" hidden>
       <div class="sheet">
         <h2>Dresser</h2>
+        <p class="small muted trust-note">Each check says what it rests on: A measured, B agreed practice or a working value. <a href="#roadmap">What is checked and what is still being verified</a>.</p>
         <div class="seg dr-views" role="tablist" aria-label="Dresser">
           <button type="button" role="tab" data-view="outfit" aria-selected="true">Outfit</button>
           <button type="button" role="tab" data-view="garments" aria-selected="false">My garments <span class="dr-count" id="clCount"></span></button>
@@ -360,6 +363,23 @@
           <p><strong>Left out on purpose.</strong> The four colour seasons, the vein test for undertone, face shapes for choosing glasses, and vertical stripes as slimming: each is either untested or contradicted by experiment. <a href="#h-seasons">Section 16</a> gives the evidence for each.</p>
           <p><strong>Beyond the outfit.</strong> Proportion turns your measurements into where each garment should end and how wide its parts should be, for today's cut or a period from the 1930s to the 1970s. Fit checks a garment against you before you buy (sections 13 to 15). Both give ranges to take into a fitting room, not a replacement for one.</p>
           <p><strong>Its limits.</strong> Valet is a compass, not a mirror or a tailor. A photo is only as good as its light: if a colour looks right in daylight in front of a mirror and wrong here, trust the daylight. Everything stays in your browser (section 17).</p>
+        </section>
+
+        <section id="h-roadmap">
+          <h2>Roadmap: how far to trust each part</h2>
+          <p class="lede">What is checked, what is still being verified, and what comes next (1.31). Read a verdict with this in mind: a rule marked <span class="badge A">A</span> rests on measurement, one marked <span class="badge B">B</span> on agreed practice or a working value of Valet's own.</p>
+          <p><strong>Checked on every change.</strong> The tests that run before each version: the colour rules never contradict each other (600 colourings); the Palette and the Dresser agree at the face; the Dresser's verdicts keep their promises (classics never fail, colours that fight never pass, a "depends" colour always says so); Fit and Proportion keep theirs (the same body entered two ways gives the same answer, the cut holds within the tape's error, every tab gives the same sleeve); 23 combinations from Flusser and Gentleman's Gazette are judged as their sources judge them. Three outside reviews (December 2026) tested the Palette, the Dresser and Fit and Proportion; the fixes they asked for are in 1.27 to 1.31.</p>
+          <p><strong>Still being verified: trust these less.</strong></p>
+          <ul>
+            <li><strong>Skin read from a photo.</strong> Valet allows ΔE2000 7.6 of error, a figure from published studies of phone cameras (section 2), not from your camera. It is why some colours, a white shirt among them on the demo, show "depends on your exact skin". Words or a daylight check are steadier than a photo.</li>
+            <li><strong>Working values.</strong> Where no study gives a number, Valet sets one and says so: the vividness allowance (25), the step a garment needs from the skin (15 L*), colours alike on cloth (ΔE2000 7), three notes or three colour families that make colours fight, a contrast step of 8. Each is chosen so the rules agree with each other and with the Style Guide, not measured on faces.</li>
+            <li><strong>The taste test.</strong> Valet agrees with Gentleman's Gazette on 30 of 31 looks it approves and 6 of 8 it crosses out: 39 looks from three presenters, a direction, not proof.</li>
+            <li><strong>The warm-or-cool lean.</strong> The least certain thing read from a face (section 3): no source measures it, so it never fails an outfit on its own.</li>
+            <li><strong>Knit length.</strong> Proportion gives a knit's length as a drop on the body from the base of the neck to the waistband; shops measure a knit along its back, often from the top of the shoulder. The two have not yet been compared on real knits, so a knit's length is a guide: Valet never says "Try another size" for it.</li>
+            <li><strong>A measurement taken from a garment.</strong> Turned back into the body with tailoring's usual margins (a jacket's chest is about 12 cm over the body, its shoulders 1.5 cm, and so on; section 14). The jacket's chest is the roughest of these, so it is marked as an estimate.</li>
+            <li><strong>Ready-to-wear jacket length.</strong> Valet keeps Flusser's half the back-neck-to-floor height; many shops cut 2 to 3 cm longer (section 15).</li>
+          </ul>
+          <p><strong>Next.</strong> Measure two knits that fit (from the back of the collar to the hem) to set the knit's scale; more looks for the taste test, from more presenters; compare a photo with white paper against the words on the same face; then publish this version to the site.</p>
         </section>
 
         <section id="h-terms">
@@ -778,6 +798,7 @@
           <h2>14. Fit before you buy</h2>
           <p>Fit, under Proportion &amp; fit, checks whether a garment will fit you before you buy it. It covers every garment the Dresser offers that comes in sizes, and under each choice names the Dresser's garments it is for: a jacket or blazer; an overcoat, Chesterfield, covert or trench coat; a short coat (peacoat, duffle coat, parka); a casual jacket (overshirt, waxed, field or Harrington jacket); a dress shirt; a polo shirt or T-shirt; a knit (crew neck, V-neck, cardigans, roll neck, knitted polo); a waistcoat; a tie; a bow tie; trousers; shoes; a hat; and gloves. A belt, a watch and socks (by the band of shoe sizes they come in) are sized under <em>Your sizes</em>. Left out: scarves, pocket squares and the buttonhole, which come in one size; and the cravat, worn loosely in an open collar. Gloves are checked against your hand (below, under <em>Gloves</em>). Each result and each of your sizes has a <strong>Sources</strong> button, which lists the references it rests on, or says that it is a definition, a working value or a convention without a published source yet. Fit is judged garment by garment, so it has its own place beside Proportion rather than in the Dresser, which judges how pieces go together.</p>
           <p id="f-bowtie"><span class="badge B">B</span> <strong>The bow tie</strong> is checked for its width, no wider than the face <span class="cite">[<a href="#ref-50">50</a>, p. 162]</span> and no narrower than the outer corners of the eyes, which Valet puts at about 0.7 of the face's width (a working value: it does not measure the eyes), and for whether it adjusts to your collar: it must close round the buttoned collar, your neck plus about 1.25 cm, and tighten to it.</p>
+          <p id="f-garment"><span class="badge B">B</span> <strong>Measurements taken from a garment</strong> (1.31). On the You tab, most measurements can be taken from a garment that fits instead of the body. The garment's number is entered as the garment's, and Valet works the body out from it with the inverse of the rule it uses the other way, so the garment comes back as the target it was: a collar that fits is your neck plus half an inch; a jacket's shoulders 1.5 cm over yours; a jacket sleeve that fits your arm less the cuff that shows (1.6 cm); trousers of the right length your inseam less the 3 cm of the break; high-rise trousers 1.5 cm over your waist, and 3 cm over your seat. A jacket's chest is about 12 cm over the body, the middle of a modern cut, but jackets carry 8 to 16 cm, so that chest is marked as an estimate, no percentile is read from it, and the jacket itself becomes your reference when you check a jacket before buying. Until 1.31 the garment's number went in as the body's: a jacket's chest turned a 42R into a 46R, and trousers' inside leg lost the 3 cm of the break twice.</p>
           <p><strong>What it compares.</strong> The measurements a shop gives for a size, from its size chart: the garment's own measurements, not the body sizes it is said to fit. Up to four sizes from one chart can be entered side by side; the page names the best of them, with the mildest verdict and the smallest misses. Each measurement is judged in the most reliable way available:</p>
           <ul>
             <li id="f-yours"><span class="badge A">A</span> <strong>Against one of yours that fits.</strong> Measure a garment of the same kind that fits well, the same way, and fill in the first column. It carries your build and the ease you like, so it beats any rule: within 2 cm around, or 1.5 cm in length, it should fit as yours does. This is the method made-to-measure shops ask for; a bespoke tailor measures the body itself.</li>
@@ -788,6 +809,9 @@
           <p><strong>Alterations.</strong> Each miss says whether a tailor can mend it: sleeves and trouser hems easily, waists within the cloth folded inside, shoulders, collars, jacket length and knitwear hardly at all. The verdict follows: fits, fits with an easy alteration, close with alterations, or try another size.</p>
           <p id="f-labels"><strong>Size labels.</strong> Without a chart, the label alone can be checked: European jacket sizes are half the chest they are cut for (A), UK and US sizes the chest in inches; collars and trouser waists name the body size; shoe sizes name the last, about 1.5 cm longer than the foot (European in Paris points of 2/3 cm, UK as 3 × the last in inches − 25, US men's one more); hats the head, in cm or in the US as inches over π in eighths. Lasts and cuts differ between makers, so a label is a guide and the measurements are the test.</p>
           <p><strong>Measuring flat.</strong> Charts often give a chest or waist laid flat, across one side; tick <em>measured flat</em> and it is doubled. A number far below your body is flagged as probably flat. Lengths run from the base of the collar at the back; charts that start at the shoulder's highest point give about 2 cm more.</p>
+          <p id="f-audit"><span class="badge A">A</span> <span class="badge B">B</span> <strong>The chart itself</strong> (1.31). With two or more sizes entered, the chart is checked before you: European sizes are half the chest they are made for and British and American ones the chest in inches (A), so each step between sizes should add the size step in chest, within 1.5 cm, and each size should give the body it is made for the ease of some cut (B). A chart whose chest grows half a size step at a time gives it flat; one whose steps are uneven has a misprint or uneven grading. The Nines' Birmingham overcoat chart, as first published in November 2026, gave the half chest where it said chest; corrected, it grades evenly. Sizes named by letter say no chest of their own, so only their order is checked.</p>
+          <p id="f-margin"><span class="badge B">B</span> <strong>The tape's error</strong> (1.31). A chest measured at home can be out by about 1.5 cm, and the cuts are 4 to 5 cm bands, so a garment within 1.5 cm of the edge between two cuts is said to be between them, and one within 1.5 cm past a slim or classic cut is at its edge, to try on, not a misfit. Until 1.31 an error of 1.5 cm changed the cut over most of a jacket's range. The jacket sleeve is judged as wearable within the 1.5 cm a tape on the arm can be out.</p>
+          <p id="f-knitlong"><span class="badge B">B</span> <strong>A long knit.</strong> Sizes step the chest, not the length, so another size would hardly change a knit's or a T-shirt's length. One longer than any period calls for is said to be long in its cut, right over lower trousers without a jacket, and never "Try another size" (1.31; a 70 cm shop knit used to get it). Whether Proportion's knit length matches how shops measure is still being checked (Roadmap, at the top).</p>
         </section>
 
         <section id="h-fitsize">
@@ -796,11 +820,11 @@
           <ul>
             <li id="f-eu"><span class="badge A">A</span> <strong>German and Italian jacket sizes</strong> are half the chest in centimetres (100 cm is size 50). German long sizes, for tall slim men, are numbered 2 × size − 2 (52 becomes 102); short sizes half the size (26).</li>
             <li id="f-ukus"><span class="badge B">B</span> <strong>UK and US jacket sizes</strong> are the chest in inches; the letter (Short, Regular, Long) follows height. Some brands advise an inch smaller for a slimmer fit.</li>
-            <li id="f-collar"><span class="badge B">B</span> <strong>Shirt collar:</strong> the neck plus about half an inch (1.25 cm), so one finger fits <span class="cite">[<a class="web" href="#ref-55">55</a>, <a class="web" href="#ref-56">56</a>]</span>. Flusser's test is two fingers in a new shirt, because good makers add half an inch for the shrinkage of the first washes <span class="cite">[<a href="#ref-50">50</a>, p. 135]</span>.</li>
+            <li id="f-collar"><span class="badge B">B</span> <strong>Shirt collar:</strong> the neck, measured snug with no finger under the tape, plus about half an inch (1.25 cm), so one finger fits (until 1.31 the guide asked for a finger under the tape as well, which added the half inch twice) <span class="cite">[<a class="web" href="#ref-55">55</a>, <a class="web" href="#ref-56">56</a>]</span>. Flusser's test is two fingers in a new shirt, because good makers add half an inch for the shrinkage of the first washes <span class="cite">[<a href="#ref-50">50</a>, p. 135]</span>.</li>
             <li id="f-drop"><span class="badge B">B</span> <strong>Drop:</strong> suits sold as a set pair the jacket with trousers a fixed amount smaller, given in inches even in Europe. Drop 6 (about 15 cm) is what shops stock as standard, read off the size labels rather than any writer; a slimmer cut is drop 7 or 8 (about 18 or 20 cm). When your chest-to-waist difference is larger, a standard suit gapes at the trouser waist.</li>
             <li id="f-cut"><span class="badge B">B</span> <strong>Ease and cut.</strong> A garment is larger than the body by its ease. Tailors add roughly 10 to 18 cm to the chest of a jacket depending on the cut <span class="cite">[<a class="web" href="#ref-53">53</a>, <a class="web" href="#ref-54">54</a>]</span>. Valet reads the cut a garment will have on you from its ease: for a jacket's chest, 6 to 10 cm is slim, 10 to 14 modern (tailored), 14 to 19 classic; less is tight, more hangs. Shirts and trouser seats have their own ranges. The same jacket is slim on a broad man and classic on a narrow one.</li>
             <li><span class="badge B">B</span> <strong>What a tailor can and cannot do.</strong> Each finding says whether it can be altered: sleeves and trouser hems easily; waists within the cloth folded inside, often 2 to 4 cm; shoulders, collars and jacket length hardly or not at all. A wrong size in those is the wrong size.</li>
-            <li id="f-lengths"><span class="badge B">B</span> <strong>Lengths:</strong> a jacket sleeve ends where the wrist meets the hand, with no less than half an inch (1.3 cm) of shirt cuff showing, three quarters of an inch to an inch on long arms <span class="cite">[<a href="#ref-50">50</a>, pp. 44, 59; <a class="web" href="#ref-57">57</a>]</span>; a jacket is about half your back-neck-to-floor height long <span class="cite">[<a href="#ref-50">50</a>, pp. 40–41]</span>; trousers about 3 cm shorter than your inseam to the floor rest on the shoe in a slight break. A casual jacket runs from just over the waistband (a Harrington) to the length of a tailored jacket (a waxed jacket), as its style wants; a short coat covers a jacket by a hand and ends above the knee, where an overcoat begins. Their sleeves cover the shirt cuff, and a short coat's the jacket's sleeve too. These are working values.</li>
+            <li id="f-lengths"><span class="badge B">B</span> <strong>Lengths:</strong> a jacket sleeve ends where the wrist meets the hand, with no less than half an inch (1.3 cm) of shirt cuff showing, three quarters of an inch to an inch on long arms <span class="cite">[<a href="#ref-50">50</a>, pp. 44, 59; <a class="web" href="#ref-57">57</a>]</span>; a jacket is about half your back-neck-to-floor height long <span class="cite">[<a href="#ref-50">50</a>, pp. 40–41]</span>, while many shops cut ready-to-wear 2 to 3 cm longer, so a shop jacket a little over the range is today's cut rather than a misfit; Your sizes, Proportion and the shop check give the same sleeve (1.31); trousers about 3 cm shorter than your inseam to the floor rest on the shoe in a slight break. A casual jacket runs from just over the waistband (a Harrington) to the length of a tailored jacket (a waxed jacket), as its style wants; a short coat covers a jacket by a hand and ends above the knee, where an overcoat begins. Their sleeves cover the shirt cuff, and a short coat's the jacket's sleeve too. These are working values.</li>
             <li id="f-hats"><span class="badge A">A</span> <strong>Hats</strong> are sized by head circumference in centimetres; US sizes are that in inches divided by π, rounded to the nearest eighth (7⅛, 7¼…), and British sizes run an eighth smaller. <span class="badge A">A</span> <span class="badge B">B</span> <strong>Shoes:</strong> European sizes count the last in Paris points of two thirds of a centimetre (a definition, A); the last is usually about 1.5 cm longer than the foot (a maker's convention, B). Lasts differ, so shoes are always a try-on.</li>
             <li id="f-belt"><span class="badge B">B</span> <strong>Belt:</strong> most makers label a belt with the trouser waist it fits, in inches, measured to the middle hole; some label its whole length, about two sizes more. Buckled, its end should finish between the first and second belt loop <span class="cite">[<a href="#ref-50">50</a>, p. 226]</span>.</li>
             <li id="f-gloves"><span class="badge B">B</span> <strong>Gloves</strong> are sized by the hand's circumference around the knuckles, thumb left out, in inches and half sizes (8½ is about 21.5 cm); S, M, L and XL are bands of them, about 7 to 7½, 8 to 8½, 9 to 9½ and 10 to 10½. The hand is the one measurement taken for gloves alone. Leather gives a little with wear, so between sizes the smaller suits leather. <strong>Socks</strong> are sold in bands of shoe sizes, read off the shoe size above. Both are makers' conventions with no published source cited.</li>
@@ -1071,7 +1095,7 @@
         <summary>What it cannot do</summary>
         <p>A colour reading from a photo is only as good as the light it was taken in. Numbers cannot see one shoulder lower than the other, feel how a cloth hangs, or know how a house cuts its sizes, so the sizes are ranges to take into a fitting room, not a replacement for one. And it covers everyday dress, from casual to evening; the codes of black tie, white tie and morning dress are not checked. How it works, section 1, says more.</p>
       </details>
-      <p class="small muted">Version 1.30. Proportion and Fit are still being refined: their numbers are tailoring rules and survey averages, so treat them as a starting point and trust a garment that fits you.</p>
+      <p class="small muted">Version 1.31. Proportion and Fit are still being refined: their numbers are tailoring rules and survey averages, so treat them as a starting point and trust a garment that fits you.</p>
       <div class="wl-foot" id="welcomeFoot"></div>
       <div class="ov-actions">
         <button type="button" class="btn" id="welcomeStart">Set my colouring</button>
@@ -1083,51 +1107,51 @@
 </div>
 
 <div id="printCard" class="print-card" aria-hidden="true"></div>
-<script src="js/colour.js?v=1.30"></script>
-<script src="js/vision.js?v=1.30"></script>
-<script src="js/patterns.js?v=1.30"></script>
-<script src="js/measure-art.js?v=1.30"></script>
-<script src="js/data.js?v=1.30"></script>
-<script src="js/garments.js?v=1.30"></script>
-<script src="js/rules.js?v=1.30"></script>
-<script src="js/engine.js?v=1.30"></script>
-<script src="js/checks/skin.js?v=1.30"></script>
-<script src="js/checks/contrast.js?v=1.30"></script>
-<script src="js/checks/frame.js?v=1.30"></script>
-<script src="js/checks/colours.js?v=1.30"></script>
-<script src="js/checks/feet.js?v=1.30"></script>
-<script src="js/checks/square.js?v=1.30"></script>
-<script src="js/checks/accents.js?v=1.30"></script>
-<script src="js/checks/pattern.js?v=1.30"></script>
-<script src="js/checks/hat.js?v=1.30"></script>
-<script src="js/checks/whole.js?v=1.30"></script>
-<script src="js/checks/collar.js?v=1.30"></script>
-<script src="js/checks/lines.js?v=1.30"></script>
-<script src="js/checks/accessories.js?v=1.30"></script>
-<script src="js/suggest.js?v=1.30"></script>
-<script src="js/outfit.js?v=1.30"></script>
-<script src="js/dress.js?v=1.30"></script>
-<script src="js/study.js?v=1.30"></script>
-<script src="js/closet.js?v=1.30"></script>
-<script src="js/chart.js?v=1.30"></script>
-<script src="js/body.js?v=1.30"></script>
-<script src="js/proportion.js?v=1.30"></script>
-<script src="js/fit.js?v=1.30"></script>
-<script src="js/ui/why.js?v=1.30"></script>
-<script src="js/ui/photos.js?v=1.30"></script>
-<script src="js/ui/closet.js?v=1.30"></script>
-<script src="js/ui/dresser.js?v=1.30"></script>
-<script src="js/ui/dresser-saved.js?v=1.30"></script>
-<script src="js/ui/dresser-editor.js?v=1.30"></script>
-<script src="js/ui/dresser-acc.js?v=1.30"></script>
-<script src="js/ui/dresser-card.js?v=1.30"></script>
-<script src="js/ui/core.js?v=1.30"></script>
-<script src="js/ui/you.js?v=1.30"></script>
-<script src="js/ui/palette.js?v=1.30"></script>
-<script src="js/ui/chart-host.js?v=1.30"></script>
-<script src="js/ui/fit.js?v=1.30"></script>
-<script src="js/ui/shape.js?v=1.30"></script>
-<script src="js/ui/main.js?v=1.30"></script>
-<script src="js/ui/mobile.js?v=1.30"></script>
+<script src="js/colour.js?v=1.31"></script>
+<script src="js/vision.js?v=1.31"></script>
+<script src="js/patterns.js?v=1.31"></script>
+<script src="js/measure-art.js?v=1.31"></script>
+<script src="js/data.js?v=1.31"></script>
+<script src="js/garments.js?v=1.31"></script>
+<script src="js/rules.js?v=1.31"></script>
+<script src="js/engine.js?v=1.31"></script>
+<script src="js/checks/skin.js?v=1.31"></script>
+<script src="js/checks/contrast.js?v=1.31"></script>
+<script src="js/checks/frame.js?v=1.31"></script>
+<script src="js/checks/colours.js?v=1.31"></script>
+<script src="js/checks/feet.js?v=1.31"></script>
+<script src="js/checks/square.js?v=1.31"></script>
+<script src="js/checks/accents.js?v=1.31"></script>
+<script src="js/checks/pattern.js?v=1.31"></script>
+<script src="js/checks/hat.js?v=1.31"></script>
+<script src="js/checks/whole.js?v=1.31"></script>
+<script src="js/checks/collar.js?v=1.31"></script>
+<script src="js/checks/lines.js?v=1.31"></script>
+<script src="js/checks/accessories.js?v=1.31"></script>
+<script src="js/suggest.js?v=1.31"></script>
+<script src="js/outfit.js?v=1.31"></script>
+<script src="js/dress.js?v=1.31"></script>
+<script src="js/study.js?v=1.31"></script>
+<script src="js/closet.js?v=1.31"></script>
+<script src="js/chart.js?v=1.31"></script>
+<script src="js/body.js?v=1.31"></script>
+<script src="js/proportion.js?v=1.31"></script>
+<script src="js/fit.js?v=1.31"></script>
+<script src="js/ui/why.js?v=1.31"></script>
+<script src="js/ui/photos.js?v=1.31"></script>
+<script src="js/ui/closet.js?v=1.31"></script>
+<script src="js/ui/dresser.js?v=1.31"></script>
+<script src="js/ui/dresser-saved.js?v=1.31"></script>
+<script src="js/ui/dresser-editor.js?v=1.31"></script>
+<script src="js/ui/dresser-acc.js?v=1.31"></script>
+<script src="js/ui/dresser-card.js?v=1.31"></script>
+<script src="js/ui/core.js?v=1.31"></script>
+<script src="js/ui/you.js?v=1.31"></script>
+<script src="js/ui/palette.js?v=1.31"></script>
+<script src="js/ui/chart-host.js?v=1.31"></script>
+<script src="js/ui/fit.js?v=1.31"></script>
+<script src="js/ui/shape.js?v=1.31"></script>
+<script src="js/ui/main.js?v=1.31"></script>
+<script src="js/ui/mobile.js?v=1.31"></script>
 </body>
 </html>
