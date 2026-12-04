@@ -34,7 +34,7 @@ const tie = (hex, cloth) => ({ tie: P('tie', hex, cloth || 'silktwill') });
 
 const CASES = [
   // ---- endorsed ----
-  { name: 'shawl cardigan, chunky, over a white shirt and silk tie, flannels, brogues (KP, November 2026)', expect: 'fine', occasion: 'smart',
+  { name: 'shawl cardigan, chunky, over a white shirt and silk tie, flannels, brogues (the owner\'s own, November 2026)', expect: 'fine', occasion: 'smart',
     src: 'Drake\'s, "Perennials: Shawl Collar Cardigans" (a stand-in for a tweed jacket, over shirt and tie); Simon Crompton, Drake\'s editorial (with a shirt, tie and flannels); ' + GG + ', cardigan guide (a dress shirt and tie underneath; a thick knit when it replaces a jacket)',
     o: Object.assign(shirt(C.white), tie(C.forest), { mid: P('shawl', C.charcoal, 'lambswool', { knit: 'chunky' }), trousers: P('trousers', C.stone, 'flannel'), shoes: P('derby', C.mbrown, 'calf', { brogue: 'brogue' }) }) },
   { name: 'the same with a knitted silk tie', expect: 'fine', occasion: 'smart',
@@ -87,7 +87,7 @@ const CASES = [
     src: GG + ', "Sneakers: Should Gentlemen Wear Them?" (never with a full suit)',
     o: Object.assign(suit(C.navy, 'worsted'), shirt(C.white), tie(C.burgundy), { shoes: P('trainer', C.white, 'calf') }) },
   { name: 'sneakers with a full suit, no tie', expect: 'mistake', occasion: 'smart',
-    src: GG + ', "Sneakers: Should Gentlemen Wear Them?" (never with a full suit); a fail at KP\'s decision, November 2026 (before, a note)',
+    src: GG + ', "Sneakers: Should Gentlemen Wear Them?" (never with a full suit); a fail at the owner\'s decision, November 2026 (before, a note)',
     o: Object.assign(suit(C.navy, 'worsted'), shirt(C.white, 'oxford'), { shoes: P('trainer', C.white, 'calf') }) },
   { name: 'chunky trainers with a full suit', expect: 'mistake', occasion: 'smart',
     src: GG + ', "Sneakers: Should Gentlemen Wear Them?" (never with a full suit)',

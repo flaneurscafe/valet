@@ -17,7 +17,11 @@
     if (L.trousers && scoreCached(L.trousers.mean, p).tier === 4) add({ id: 'bold', score: 0.7, slots: ['trousers'],
       text: nm('trousers') + ': a tier 4 colour is loud anywhere. Allowed below the belt as the one bold move.' });
     if (L.shoes && L.trousers) {
-      if (lum(L.shoes.mean) > lum(L.trousers.mean) + 8) add({ id: 'shoes', score: 0.6, slots: ['shoes'],
+      // A trainer is a casual shoe, outside the rule (1.29): Flusser's shoes "the trousers' depth or darker" is
+      // about dress shoes with tailoring (p. 190, a 1936 answer on tan shoes with a navy suit), and white
+      // trainers with chinos or jeans drew the note on every face
+      const trainer = o.shoes && (o.shoes.kind === 'trainer' || o.shoes.kind === 'chunky');
+      if (!trainer && lum(L.shoes.mean) > lum(L.trousers.mean) + 8) add({ id: 'shoes', score: 0.6, slots: ['shoes'],
         text: 'Shoes lighter than the trousers pull the eye to the floor. Same depth or darker.' });
       const st = scoreCached(L.shoes.mean, p).temperature, topCool = face.every(function (k) { return scoreCached(L[k].mean, p).temperature <= 0.3; });
       if (st > 0.4 && lum(L.shoes.mean) > 45 && topCool) add({ id: 'shoes', score: 0.55, slots: ['shoes'],

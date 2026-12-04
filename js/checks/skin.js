@@ -28,19 +28,39 @@
     // the warm-cool lean is the least certain thing Valet reads from a face, and the sources that use
     // it give no measurement for it (section 3), so on its own it never fails an outfit.
     const tempSoft = function (k) { return best[k].s.tempOnly; };
-    // With a skin colour typed in or picked by name, every clash with it is a note: it rests on a guess
-    // (in the GG test, a guessed skin produced seven false failures that the measured skin did not).
-    const softFace = function (k) { return k === 'square' || k === 'boutonniere' || tempSoft(k) || p.skinMeasured === false; };
+    // So is a colour kept from the face by closeness to the skin alone (scoreColour, closeOnly; 1.28): tone on
+    // tone near the face is a matter of taste the sources do not settle, and the Gentleman's Gazette approves it
+    // as often as it crosses it out (How it works, section 10)
+    const closeSoft = function (k) { return !!best[k].s.closeOnly; };
+    // A clash fails only if it holds across the whole range of your skin, as Valet allows for how it was
+    // read (analyseProfile, skinRangeOf; 1.27). One that holds only somewhere in that range depends on your
+    // exact skin and is a note. Until 1.27 a skin typed in made every clash a note and a skin from a photo with
+    // white paper made every clash count, but a photo reads skin less reliably than words (section 2), so
+    // the source no longer decides: the range does, the same for both.
+    // So is a colour heavier than a muted face carries, and only that (scoreColour, heavyOnly; 1.29): the outfit's
+    // contrast and the light-dark step say the same for the whole outfit, as notes (section 9)
+    const heavySoft = function (k) { return !!best[k].s.heavyOnly; };
+    const skinSoft = function (k) { return (X.SMALL_AT_NECK.indexOf(k) >= 0 ? best[k].s.tierAccentBest : best[k].s.tierSkinBest) <= 2; };
+    const softFace = function (k) { return k === 'square' || k === 'boutonniere' || tempSoft(k) || closeSoft(k) || heavySoft(k) || skinSoft(k); };
     const allSoft = weak.length && weak.every(softFace);
     // When the whole check is a note because of temperature, the sentence says so; when it fails anyway,
     // each piece that would only be a note is marked as such, so the reason is not misread.
     // (in the Palette's study this is said once, above its lists, not in every note: palette.js)
-    const tempOnlyNote = allSoft && p.skinMeasured === false && !ctx.o.study && weak.some(function (k) { return k !== 'square' && k !== 'boutonniere'; })
-      ? ' Your skin colour was entered by hand (or read without white paper), so a clash with it is a note: measure it from a daylight photo with white paper and it counts.'
-      : allSoft && weak.some(tempSoft) ? ' A clash of temperature alone is a note, not a failure (section 3).' : '';
+    const tempOnlyNote = allSoft && !ctx.o.study && weak.some(function (k) { return k !== 'square' && k !== 'boutonniere' && !tempSoft(k) && skinSoft(k); })
+      ? ' It depends on your exact skin: for a skin a little different from the one Valet read, it suits you, so this is a note. Try it on in daylight.'
+      : allSoft && weak.some(tempSoft) ? ' A clash of temperature alone is a note, not a failure (section 3).'
+        : allSoft && weak.some(closeSoft) ? ' Close to your skin alone is a note, not a failure: tone on tone near the face is a matter of taste, so check it in daylight (section 10).'
+          : allSoft && weak.some(heavySoft) ? ' Heavier than your face carries is a note, not a failure: how much contrast suits a muted face is a matter of degree (section 10).' : '';
     const showColour = function (k) { const x = L[k]; if (best[k].collar) return ', its ' + LC.name.toLowerCase() + ' collar'; return x.visible && seenColours(x).length > 1 && best[k].hex !== x.hex ? ' at its best colour, ' + best[k].hex.toUpperCase() : ''; };
-    if (near.length) add(weak.length
-      ? { id: 'face', level: 'A/B', score: allSoft ? 0.6 : 0.3, n: weak.length, slots: weak, text: 'Clashes with your skin: ' + weak.map(function (k) { const r = skinReasons(best[k].hex, p); return nm(k) + ' (tier ' + tierAt(k) + showColour(k) + (r.length ? ', ' + r[0] : '') + (!allSoft && tempSoft(k) ? '; temperature only, a note on its own' : '') + ')'; }).join(' and ') + '. Swap it, or move that colour below the belt.' + tempOnlyNote }
+    // A colour that suits the face as Valet read it, but leaves it under another reading (1.29): a test not yet
+    // done or another point of your skin's range (dependsAtFace, the Palette's "depends" marks). Until 1.29 it
+    // passed without a word, and an outfit built on it read "Good outfit, every rule passes". It is a note that
+    // names what settles it; in the Palette's study it is said by the marks, not here.
+    const dep = ctx.o.study ? [] : near.filter(function (k) { return weak.indexOf(k) < 0 && k !== 'square' && k !== 'boutonniere' && X.dependsWhy(best[k].s).length; });
+    const depText = dep.length ? ' Depends on a check: ' + dep.map(function (k) { return nm(k) + ' (' + X.dependsWhy(best[k].s).join(' or ') + ')'; }).join(' and ') + '. It suits your face as read, and could leave it once that is settled.' : '';
+    if (near.length && !weak.length && dep.length) add({ id: 'face', level: 'A/B', score: 0.8, depOnly: true, n: dep.length, slots: dep, text: 'Depends on a check:' + depText.replace(/^ Depends on a check:/, '') });
+    else if (near.length) add(weak.length
+      ? { id: 'face', level: 'A/B', score: allSoft ? 0.6 : 0.3, n: weak.length, slots: weak, text: 'Clashes with your skin: ' + weak.map(function (k) { const r = skinReasons(best[k].hex, p); return nm(k) + ' (tier ' + tierAt(k) + showColour(k) + (r.length ? ', ' + r[0] : '') + (!allSoft && tempSoft(k) ? '; temperature only, a note on its own' : !allSoft && closeSoft(k) ? '; closeness only, a note on its own' : !allSoft && heavySoft(k) ? '; too heavy only, a note on its own' : '') + ')'; }).join(' and ') + '. Swap it, or move that colour below the belt.' + tempOnlyNote + depText }
       : { id: 'face', level: 'A/B', score: 1, slots: face, text: 'Against your skin: everything near the face is tier 1 or 2 for you.' });
   });
 })();

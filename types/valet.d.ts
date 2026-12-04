@@ -29,6 +29,8 @@ interface ValetCheck {
   fixes?: ValetFix[]; fix?: ValetFix; n?: number; hint?: boolean; cloth?: boolean;
   /** the collar-step note for a single layer at the face (contrast.js), not a step that falls short */
   oneLayer?: boolean;
+  /** a face note only because a colour depends on a check not yet done (skin.js, 1.29); not counted as a clash */
+  depOnly?: boolean;
 }
 
 /** Your colouring, as analyseProfile (engine.js) returns it and the checks read it. */
@@ -39,7 +41,7 @@ interface ValetAnalysis {
   band: number[]; depth: number; depthLevel: string;
   /** what a garment at the face needs against the skin (1.26): [at least, at most] L* apart; at most is the outfit's ceiling, 100 when there is none */
   frame: number[];
-  skinHue: number; lean: number; tempLevel: string; confidence: string; skinMeasured: boolean;
+  skinHue: number; lean: number; tempLevel: string; confidence: string; /** the skin read a little differently, each as its own analysis (1.27), and where the skin came from */ skinRange?: ValetAnalysis[] | null; skinFrom?: string;
   /** the eyes: light, dark, between, unknown, or unconfirmed (from a photo, no name confirmed: 1.25); the name confirmed; a photo's nearest name; the lean they give, before any daylight comparison */
   eyeClass: string; eyeName: string | null; eyeGuess: string | null; leanRead: number; tempRead: string; undertone: string | null; tempWeight: number;
   /** where vividness starts, from the eyes and hair, before the vivid-against-greyed comparison; the photo's mean chroma, shown only; the comparison as recorded; the pale-against-white test as recorded */

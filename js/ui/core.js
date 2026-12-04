@@ -248,9 +248,9 @@
   /* Profiles from older versions, stored or opened from a file. */
   function upgrade(s) {
     if (!s.samples) return s;
-    // v0.1 had no hair setting. KP's test profile is bald; anything else keeps the old
+    // v0.1 had no hair setting. The reference test profile (recognised by its colours) is bald; anything else keeps the old
     // behaviour, where hair counted in full.
-    if (!s.hairStyle) s.hairStyle = s.name === D.kp.name ? 'none' : 'short';
+    if (!s.hairStyle) s.hairStyle = s.samples && s.samples.skin === D.kp.samples.skin && s.samples.hair === D.kp.samples.hair ? 'none' : 'short';
     // Without a white sample nothing was corrected in v0.1 either, so treat those colours as set by hand.
     if (!s.manual) s.manual = s.samples.white ? {} : { skin: true, hair: true, eyes: true };
     return s;

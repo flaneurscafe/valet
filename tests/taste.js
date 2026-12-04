@@ -28,7 +28,7 @@ T.looks.forEach(function (l) {
     const prof = Object.assign({}, T.people[l.who][pk], { season: season });
     const a = E.analyseProfile(E.seasonProfile(prof, season));
     // the measured colourings were read against a white reference in each photo, as Valet reads a photo with white paper
-    if (pk === 'measured') { a.confidence = 'medium'; a.skinMeasured = true; }
+    if (pk === 'measured') { a.confidence = 'medium'; }
     const ch = E.checkOutfit(O.engineOutfit(l.outfit, prof, nameOf), a), v = E.verdict(ch);
     rows.push({ id: l.id, gg: l.gg, name: l.name, profile: pk, verdict: v.title, fails: ch.filter(function (c) { return c.score < 0.5 && E.kindOf(c) !== 'context'; }).map(function (c) { return c.id; }) });
   });

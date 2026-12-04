@@ -137,13 +137,17 @@
      colours are split again: the wardrobe neutrals, which sit here for being a little close to the skin and
      are never the outfit's one colour, and the colours. items arrive sorted best first. */
   const marked = function (s) { return E.dependsAtFace(s); };
+  // two kinds (1.27): a test settles the first; nothing at home settles the second. A colour that depends on
+  // both is listed with the test, which is the thing to do first.
+  const DEP_TEST = 'Depends on a test you can do: point at one to see which';
+  const DEP_SKIN = 'Depends on your exact skin: no test at home settles it, so try these on';
   function tierGroups(t, items) {
     if (t > 2) return [[null, items]];
-    const safe = items.filter(function (s) { return !marked(s); }), dep = items.filter(marked);
-    const DEP = 'Depends on a check not yet done: point at one to see which';
-    if (t === 1) return [['Safe', safe], [DEP, dep]];
+    const safe = items.filter(function (s) { return !marked(s); });
+    const test = items.filter(E.dependsOnTest), skin = items.filter(function (s) { return !E.dependsOnTest(s) && E.dependsOnSkin(s); });
+    if (t === 1) return [['Safe', safe], [DEP_TEST, test], [DEP_SKIN, skin]];
     return [['Neutrals: fine at the face beside a darker or stronger layer; never counted as the outfit\'s one colour', safe.filter(function (s) { return E.wardrobeNeutral(s.hex); })],
-      ['Colours: one per outfit, as its deliberate colour', safe.filter(function (s) { return !E.wardrobeNeutral(s.hex); })], [DEP, dep]];
+      ['Colours: one per outfit, as its deliberate colour', safe.filter(function (s) { return !E.wardrobeNeutral(s.hex); })], [DEP_TEST, test], [DEP_SKIN, skin]];
   }
   /* Colours that look alike on cloth shown as one (1.26): within ΔE2000 7 of a colour already shown in the
      same group, a colour joins it as "also". Dye lots and light differ by more than that, so the library's
@@ -219,15 +223,47 @@
 
   /* The words of the "check in daylight" mark on a colour of the palette (engine.js, checkDaylight), or ''. */
   function dayNote(s, a) {
-    return (s.checkDaylight ? '. Against your ' + a.tempLevel + ' lean from the eyes: tier ' + s.tierConfirmed + ' if a daylight comparison confirms it, so check it in daylight' : '') +
+    return (s.checkDaylight ? (s.noLean ? '. No warm or cool lean yet: ' + [s.tierCool > s.tier ? 'tier ' + s.tierCool + ' if the warm-or-cool comparison comes out cool' : '', s.tierWarm > s.tier ? 'tier ' + s.tierWarm + ' if it comes out warm' : ''].filter(Boolean).join(', ') + '. The comparison settles it'
+      : '. Against your ' + a.tempLevel + ' lean from the eyes: tier ' + s.tierConfirmed + ' if a daylight comparison confirms it, so check it in daylight') : '') +
       (s.checkClarity ? '. Tier ' + s.tierSoft + ' if the vivid-against-greyed comparison shows you suit soft colour' : '') +
       (s.checkPale ? '. Tier ' + s.tierPale + ' if the pale-colours test shows such colours blend into your face' : '') +
-      (s.checkContrast ? '. Tier ' + s.tierDoubt + ' if your contrast is a step lower than read: a photo with white paper, or the brows checked in a mirror, settles it' : '');
+      (s.checkContrast ? '. Tier ' + s.tierDoubt + ' if your contrast is a step lower than read: a photo with white paper, or the brows checked in a mirror, settles it' : '') +
+      (s.checkSkin ? '. Tier ' + s.tierSkin + ' for a skin a little ' + skinSide(s, a) + ' than read: it depends on your exact skin, which no test at home settles, so try it on' : '');
+  }
+  /* Which way the skin would have to differ for a colour to drop (lighter, darker, pinker, more golden). */
+  function skinSide(s, a) {
+    if (!a || !a.skinRange) return 'different';
+    const v = a.skinRange.filter(function (x) { return E.scoreColour(s.hex, x).tier === s.tierSkin; }), sk = a.lab.skin, words = [];
+    if (!v.length) return 'different';
+    if (v.some(function (x) { return x.lab.skin[0] > sk[0] + 1; })) words.push('lighter');
+    if (v.some(function (x) { return x.lab.skin[0] < sk[0] - 1; })) words.push('darker');
+    if (!words.length || v.some(function (x) { return Math.abs(x.lab.skin[0] - sk[0]) <= 1; })) words.push('different in colour');
+    return words.join(' or ');
+  }
+  /* How settled the palette is (1.27): the line at the top of the Palette and the card. Of the colours at the
+     face, how many are safe whatever the checks show, how many a test can settle (and which test settles
+     most, so it is done first), and how many depend on the exact skin, which no test settles. */
+  function settledLine(scored) {
+    const at = scored.filter(function (s) { return s.tier <= 2; });
+    const test = at.filter(E.dependsOnTest), skin = at.filter(function (s) { return !E.dependsOnTest(s) && E.dependsOnSkin(s); });
+    const safe = at.length - test.length - skin.length;
+    const TESTS = [
+      ['the warm-against-cool comparison', function (s) { return s.checkDaylight && s.tierConfirmed > 2; }],
+      ['the vivid-against-greyed comparison', function (s) { return s.checkClarity && s.tierSoft > 2; }],
+      ['the pale-colours comparison', function (s) { return s.checkPale && s.tierPale > 2; }],
+      ['a photo with white paper (for your contrast)', function (s) { return s.checkContrast && s.tierDoubt > 2; }]
+    ].map(function (t) { return [t[0], test.filter(t[1]).length]; }).sort(function (x, y) { return y[1] - x[1]; });
+    const n = function (k, one, many) { return k + ' ' + (k === 1 ? one : many); };
+    return 'Of the ' + at.length + ' colours that suit you at the face, ' + safe + ' are safe whatever the checks show.' +
+      (test.length ? ' ' + n(test.length, 'depends', 'depend') + ' on a test you can do; ' + TESTS[0][0] + ' settles ' + (TESTS[0][1] === test.length ? (test.length === 1 ? 'it' : 'all of them') : TESTS[0][1]) + ', so do it first.' : '') +
+      (skin.length ? ' ' + n(skin.length, 'depends', 'depend') + ' on your exact skin, which no test at home settles: try ' + (skin.length === 1 ? 'it' : 'them') + ' on before buying.' : '');
   }
   /* One line for the tests not yet done that would move colours at the face, or ''. */
   function openTests(scored) {
     const n = function (k) { return scored.filter(function (s) { return s[k]; }).length; };
     const parts = [];
+    const nl = scored.filter(function (s) { return s.checkDaylight && s.noLean && s.tierConfirmed > 2; }).length;
+    if (nl) parts.push('warm against cool at the jaw (' + nl + ')');
     if (n('checkClarity')) parts.push('a vivid piece against a greyed one (' + n('checkClarity') + ')');
     if (n('checkPale')) parts.push('a colour as light as your skin against white (' + n('checkPale') + ')');
     const nc = scored.filter(function (s) { return s.checkContrast && s.tierDoubt > 2; }).length;   // only those that would leave the face
@@ -237,5 +273,5 @@
   }
 
   window.VSTUDY = { dayNote: dayNote, openTests: openTests, moveWhy: moveWhy, tierMoves: tierMoves, PLACES: PLACES, placeBy: placeBy, studyOutfit: studyOutfit, fitMarks: fitMarks, placeProblems: placeProblems, comboVerdict: comboVerdict,
-    newCache: newCache, judgePair: judgePair, isNeutralHex: isNeutralHex, mergeNear: mergeNear, marked: marked, coreSets: coreSets, pairList: pairList, tested: tested, tierGroups: tierGroups };
+    settledLine: settledLine, newCache: newCache, judgePair: judgePair, isNeutralHex: isNeutralHex, mergeNear: mergeNear, marked: marked, coreSets: coreSets, pairList: pairList, tested: tested, tierGroups: tierGroups };
 })();

@@ -9,7 +9,7 @@
 (function () {
   'use strict';
   const E = window.VENGINE, X = E.kit;
-  const stepOver = X.stepOver, PARAMS = X.PARAMS, round = X.round, seenColours = X.seenColours;
+  const stepOver = X.stepOver, PARAMS = X.PARAMS, VC = X.VC, round = X.round, seenColours = X.seenColours;
 
   const outfitRange = X.outfitRange;   // engine.js: the range of lightness an outfit near the face should span
   // A measure and the bound it misses, shown so they never read the same: the side that falls short is rounded
@@ -35,16 +35,25 @@
     const o = ctx.o;
     const over = o.study ? null : stepOver(function (k) { return !!L[k]; }, function (k) { return lum(k === 'shirt' && LC ? LC.mean : L[k].mean); });
     if (L.shirt && over) {
-      const best = Math.abs(lum(neckMean) - lum(L[over].mean)), pair = ['shirt', over];
-      if (best < lo * PARAMS.stepNear) add({ id: 'step', score: 0.35, slots: [over, 'shirt'], level: 'A/B',
-        text: 'Light-dark step: ' + nmNeck() + ' and ' + nm(over) + ' are close in lightness (' + dn(best) + ' points apart on the scale from black, 0, to white, 100; your own features differ by at least ' + up(lo) + '). The frame goes flat: make one clearly lighter or darker.' });
+      // Lightness first, as the step is a light-dark frame (Flusser pp. 26, 123), but hue counted as the skin
+      // rule counts it (scoreColour: the larger of the lightness step and 1.2 × ΔE2000), so the two rules judge
+      // separation alike (1.29). It fails only when the two read as one on cloth (ΔE2000 under stepOne, the
+      // figure at which the Palette folds two colours into one); short of the face's own bound it is a note,
+      // since that bound is a working value (B).
+      const neckHex = LC ? LC.mean : L.shirt.mean;
+      const dL = Math.abs(lum(neckHex) - lum(L[over].mean)), dE = VC.deltaE2000(VC.hexToLab(neckHex), VC.hexToLab(L[over].mean));
+      const best = Math.max(dL, dE * 1.2), pair = ['shirt', over];
+      if (dE < PARAMS.stepOne) add({ id: 'step', score: 0.35, slots: [over, 'shirt'], level: 'A/B',
+        text: 'Light-dark step: ' + nmNeck() + ' and ' + nm(over) + ' read as one on cloth (' + dn(dE) + ' apart in colour, under ' + PARAMS.stepOne + '). The frame goes flat: make one clearly lighter or darker.' });
       else if (best < lo) add({ id: 'step', score: 0.65, slots: [over, 'shirt'], level: 'A/B',
-        text: 'Light-dark step: ' + nmNeck() + ' against ' + nm(over) + ' (' + dn(best) + ' points of lightness apart) is a little short of what your own features show (' + up(lo) + '). It still frames the face; a slightly lighter shirt or darker layer frames it more clearly.' });
+        text: 'Light-dark step: ' + nmNeck() + ' against ' + nm(over) + ' (' + dn(best) + ' apart) is a soft frame; for your face a step of ' + up(lo) + ' or more frames it clearly. A slightly lighter shirt or darker layer frames it more.' });
       // the same ceiling as the outfit's contrast (engine.js, outfitRange), so the two never disagree; until
       // 1.23 it applied to a face labelled low only, and a face of 24.9 got the note that one of 25.1 did not
-      else if (best > outfitRange(p, hi)[1]) add({ id: 'step', score: 0.6, slots: pair, level: 'A/B',
-        text: 'Light-dark step: ' + nmNeck() + ' against ' + nm(over) + ' (' + up(best) + ' points of lightness apart) is far stronger than your own muted contrast (' + dn(outfitRange(p, hi)[1]) + ' at most). Stark light-dark contrast takes the eye from the face; a softer step suits it (Flusser).' });
-      else add({ id: 'step', score: 1, slots: pair, level: 'A/B', text: 'Light-dark step: ' + nmNeck() + ' against ' + nm(over) + ' (' + round(best) + ' points of lightness apart) gives the face a frame.' });
+      else if (dL > outfitRange(p, hi)[1]) add({ id: 'step', score: 0.6, slots: pair, level: 'A/B',
+        text: 'Light-dark step: ' + nmNeck() + ' against ' + nm(over) + ' (' + up(dL) + ' points of lightness apart) is far stronger than your own muted contrast (' + dn(outfitRange(p, hi)[1]) + ' at most). Stark light-dark contrast takes the eye from the face; a softer step suits it (Flusser).' });
+      // framed: said as the lightness step where light alone frames it, the familiar number; as the measure with
+      // hue counted only where hue is what carries it
+      else add({ id: 'step', score: 1, slots: pair, level: 'A/B', text: 'Light-dark step: ' + nmNeck() + ' against ' + nm(over) + (dL >= lo ? ' (' + round(dL) + ' points of lightness apart)' : ' (' + round(best) + ' apart, counting the difference in colour)') + ' gives the face a frame.' });
     } else if (L.shirt && K.shirt.frame && !o.study) {
       add({ id: 'step', score: 0.75, slots: ['shirt'], oneLayer: true,
         text: 'One layer at the face: ' + (K.shirt.frame === 'neck' ? 'the roll neck' : 'the collar of the ' + K.shirt.name.toLowerCase()) + ' is the only frame. Fine on a warm day; a jacket, a knit or a tie adds a second (rule 8).' });

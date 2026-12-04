@@ -109,9 +109,9 @@
         if (t > 2) {
           // clashes with your skin: ringed in red; a clash of temperature alone is a note in the Dresser,
           // so it is ringed in a dashed grey instead
-          const soft = !!bestF.s.tempOnly || a.skinMeasured === false;   // a note in the Dresser: temperature alone, or a skin colour typed in
+          const soft = !!bestF.s.tempOnly || !!bestF.s.closeOnly || !!bestF.s.heavyOnly || bestF.s.tierSkinBest <= 2;   // a note in the Dresser: temperature, closeness or heaviness alone, or a clash that depends on your exact skin (skin.js)
           s.push('<rect x="' + r1(x - 12) + '" y="' + (y - 12) + '" width="24" height="24" rx="5" fill="none" stroke="' + (soft ? '#8a8a8a' : '#b0413e') + '" stroke-width="' + (soft ? 1.4 : 1.8) + '"' + (soft ? ' stroke-dasharray="3 2"' : '') + '/>');
-          clashRows.push({ r: r, t: t, soft: soft });
+          clashRows.push({ r: r, t: t, soft: soft, close: !bestF.s.tempOnly && !!bestF.s.closeOnly, heavy: !bestF.s.tempOnly && !!bestF.s.heavyOnly, skin: !bestF.s.tempOnly && !bestF.s.closeOnly && !bestF.s.heavyOnly && bestF.s.tierSkinBest <= 2 });
         }
       }
       s.push('<text x="' + r1(x) + '" y="' + (y - 12) + '" class="c-small" text-anchor="middle">' + Math.round(L) + '</text>');
@@ -124,8 +124,8 @@
     // Clashes with your skin come first: they are the one thing no other piece can fix.
     clashRows.forEach(function (c) {
       const why = E.skinReasons ? E.skinReasons(c.r.hex, a) : [];
-      notes.push({ ok: c.soft ? null : false, text: (c.soft ? (a.skinMeasured === false ? 'Against your skin (as entered): ' : 'Temperature only, at the face: ') : 'Clashes with your skin: ') + (c.r.name ? c.r.name + ' ' : '') + c.r.label.toLowerCase() + ' is T' + c.t + (why.length ? ', ' + why[0] : '') +
-        (c.soft ? (a.skinMeasured === false ? '. Your skin colour was entered by hand, so this is a note until it is measured from a photo with white paper' : '. A clash of temperature alone is a note, not a failure') : '') + '.' });
+      notes.push({ ok: c.soft ? null : false, text: (c.soft ? (c.skin ? 'Depends on your exact skin: ' : c.close ? 'Close to your skin: ' : c.heavy ? 'Heavier than your face carries: ' : 'Temperature only, at the face: ') : 'Clashes with your skin: ') + (c.r.name ? c.r.name + ' ' : '') + c.r.label.toLowerCase() + ' is T' + c.t + (why.length ? ', ' + why[0] : '') +
+        (c.soft ? (c.skin ? '. For a skin a little different from the one read it suits you, so this is a note: try it on in daylight' : c.close ? '. Closeness alone is a note, not a failure: tone on tone near the face is a matter of taste' : c.heavy ? '. Heaviness alone is a note, not a failure: how much contrast suits a muted face is a matter of degree' : '. A clash of temperature alone is a note, not a failure') : '') + '.' });
     });
     function bracket(r1_, r2_, ok, text) {
       const xm = X1 + 38, ya = r1_.y, yb = r2_.y;
@@ -139,14 +139,16 @@
     const neck = by.collar || by.shirt;
     const over = by.shirt && E && E.stepOver ? E.stepOver(function (k) { return !!by[k]; }, function (k) { return k === 'shirt' ? neck.L : by[k].L; }) : null;
     if (over) {
-      const pair = [neck, by[over]], best = Math.abs(neck.L - by[over].L);
-      // a step a little short of the bound (within stepNear of it) still frames the face: a note in the Dresser
-      const nearLo = lo * (E.PARAMS ? E.PARAMS.stepNear : 1), short = best >= nearLo && best < lo;
+      // the Dresser's measure (contrast.js, 1.29): the larger of the lightness step and 1.2 × ΔE2000; one on
+      // cloth (ΔE2000 under stepOne) is not framed, short of the face's bound is softly framed (a note)
+      const dE = VC.deltaE2000(VC.hexToLab(neck.hex), VC.hexToLab(by[over].hex)), dL = Math.abs(neck.L - by[over].L);
+      const pair = [neck, by[over]], best = Math.max(dL, dE * 1.2), one = dE < (E.PARAMS ? E.PARAMS.stepOne : 7);
+      const short = !one && best < lo;
       // the same ceiling as the Dresser's step and the outfit's contrast (engine.js, outfitRange)
       const most = a && E.outfitRange ? E.outfitRange(a, hi)[1] : 100;
-      const ok = best >= nearLo && !(best > most);
-      bracket(pair[0], pair[1], ok, (short ? 'Face just framed: ' : ok ? 'Face framed: ' : best < lo ? 'Face not framed: ' : 'Frame heavy: ') + pair[0].label.toLowerCase() + ' against ' + pair[1].label.toLowerCase() + ', step ' + (best < lo ? Math.floor(best) : !ok ? Math.ceil(best) : Math.round(best)) +
-        (short ? ' (a little short of the ' + Math.ceil(lo) + ' your face carries)' : best < lo ? ' (your face needs at least ' + Math.ceil(lo) + ')' : ok ? ' (needs ' + Math.ceil(lo) + ' or more)' : ' (more than your colouring carries, ' + Math.floor(most) + ')'));
+      const ok = !one && !(dL > most);
+      bracket(pair[0], pair[1], ok, (one ? 'Face not framed: ' : short ? 'Face softly framed: ' : ok ? 'Face framed: ' : 'Frame heavy: ') + pair[0].label.toLowerCase() + ' against ' + pair[1].label.toLowerCase() + ', step ' + (one || short ? Math.floor(best) : !ok ? Math.ceil(dL) : Math.round(dL >= lo ? dL : best)) +
+        (one ? ' (the two read as one on cloth)' : short ? ' (a step of ' + Math.ceil(lo) + ' or more frames your face clearly)' : ok ? ' (needs ' + Math.ceil(lo) + ' or more)' : ' (more than your colouring carries, ' + Math.floor(most) + ')'));
     }
     if (by.shirt && a && Math.abs(neck.L - skinL) < a.frame[0]) {
       notes.push({ ok: null, text: neck.label + ' at your skin\u2019s lightness (' + Math.round(Math.abs(neck.L - skinL)) + ' apart): beside the face it separates by colour, not by light against dark.' });
@@ -217,12 +219,12 @@
       '<li><b>Rows:</b> one per piece, head to toe, placed by lightness: black (0) on the left, white (100) on the right. Your features sit on the top row.</li>' +
       '<li><b>Dashed line:</b> your skin\'s lightness, ' + Math.round(skinL) + ', carried down the chart.</li>' +
       '<li><b>Green zones</b> (on the rows at the face): the lightness that frames your face, far enough from your skin to give it an edge and not so far that it takes over. Yours: ' + dark + ' on the dark side' + (light ? ', ' + light + ' on the light side' : '') + '.</li>' +
-      '<li><b>T1 to T4</b> at the right: each colour\'s tier at your face. <b>A red ring:</b> the colour clashes with your skin. <b>A dashed grey ring:</b> the Dresser only notes the clash: your skin colour was typed in or read without white paper, or the colour is kept from your face by temperature alone (which can happen only once the daylight test has confirmed your undertone).</li>' +
+      '<li><b>T1 to T4</b> at the right: each colour\'s tier at your face. <b>A red ring:</b> the colour clashes with your skin. <b>A dashed grey ring:</b> the Dresser only notes the clash: it depends on your exact skin, or the colour is kept from your face by temperature, closeness or heaviness alone.</li>' +
       '<li><b>Two coloured ticks:</b> a pattern\'s two colours; its square sits where they add up from a distance.</li>' +
       '<li><b>Bracket and number:</b> the light-dark step between the shirt and the layer that meets it at the neck, the pair the Dresser judges.</li></ul>' +
       '<p class="ck-how"><b>Where to put colours</b></p><ol class="ck-place">' +
       '<li>At least one layer at the face in a green zone.</li>' +
-      '<li>Between the shirt and the layer at the neck, a step of at least ' + lo + ' (your face carries contrast ' + Math.round(a.contrast) + '); a little short of it, down to ' + Math.round(lo * (window.VENGINE ? window.VENGINE.PARAMS.stepNear : 1)) + ', is a note.</li>' +
+      '<li>Between the shirt and the layer at the neck, a step of at least ' + lo + ' (your face carries contrast ' + Math.round(a.contrast) + '); short of it is a note, and only two that read as one on cloth fail. With a knit under a jacket, the stronger of the two counts.</li>' +
       '<li>The top and the trousers: close in lightness for a long line on a short or average frame, a clear break for a tall one (with your height on, the Dresser judges it).</li>' +
       '<li>Shoes level with the trousers or to their left, darker.</li>' +
       '<li>Below the face there is no zone: any lightness works there, within these steps.</li></ol>';

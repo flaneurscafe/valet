@@ -52,9 +52,15 @@
       const left = chk.filter(function (x) { return x.score < 0.5; }).length;
       if (!why && left) why = (wardrobeNeutral(c.hex) ? 'a neutral; ' : '') + 'as good as any here; ' + left + ' rule' + (left > 1 ? 's fail' : ' fails') + ' elsewhere in the outfit';
       else if (!why) why = wardrobeNeutral(c.hex) ? 'a neutral; keeps every rule' : 'keeps every rule';
-      return { hex: c.hex, name: c.name, tier: t, cost: penalty(chk) + slotFit(slot, c.hex, p, c.name, o[slot].kind), fails: chk.filter(function (x) { return x.score < 0.5; }).length, why: why };
+      // at the face, a colour that depends on a check not yet done (1.29) says so, and comes after the ones
+      // that hold either way, as in the Palette's summary
+      const dep = FACE.indexOf(slot) >= 0 ? E.dependsWhy(scoreCached(c.hex, p)) : [];
+      if (dep.length) why += '; depends on ' + dep.join(' or ');
+      return { hex: c.hex, name: c.name, tier: t, cost: penalty(chk) + slotFit(slot, c.hex, p, c.name, o[slot].kind), fails: chk.filter(function (x) { return x.score < 0.5; }).length, why: why, dep: dep.length > 0, away: FACE.indexOf(slot) >= 0 && t > 2 };
     });
-    res.sort(function (a, b) { return a.cost - b.cost; });
+    // nothing failing first; at the face, the colours the Palette keeps there (a clash that is only a note still
+    // keeps a colour from the face on the Palette), and of those the ones that hold either way; then by cost
+    res.sort(function (a, b) { return (a.fails > 0 ? 1 : 0) - (b.fails > 0 ? 1 : 0) || (a.away ? 1 : 0) - (b.away ? 1 : 0) || (a.dep ? 1 : 0) - (b.dep ? 1 : 0) || a.cost - b.cost; });
     // keep the list varied: no two suggestions closer than ΔE 6
     const pick = [];
     for (let i = 0; i < res.length && pick.length < (n || 8); i++) {
