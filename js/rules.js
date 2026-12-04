@@ -14,7 +14,7 @@
     neutralHue: 57, leanSpan: 12,                  // B §3  the skin-hue scale the named skin tones are built on (pink 57 − 7, golden 57 + 7); since 1.24 it no longer sets warm or cool
     clearLean: 0.8,                                // B §3, §7  the lean that light or dark eyes give, and the least a cool or warm daylight comparison sets
     eyeDarkL: 40,                                  // B §3  brown eyes darker than this are dark (Perrett 2023 compared dark brown with blue-grey); light brown, amber, hazel and green are between
-    eyeLeanMinL: 50,                               // A/B §3  the eyes set a lean only on skin at least this light: the lightest faces tested were 51–57 (Perrett 2023, p. 9), and below about 50 melanin and yellowness part ways (Perrett and Sprengelmeyer 2021, p. 17)
+    eyeLeanMinL: 50,                               // A/B §3  the eyes set a lean only on skin at least this light: the faces tested had skin of about 51–57 (Perrett 2023, p. 9), and below about 50 melanin and yellowness part ways (Perrett and Sprengelmeyer 2021, p. 17)
     tempWeight: { low: 0, medium: 0.5, confirmed: 1 },   // B §3, §8  how much the temperature rule counts: nothing without a reading, half from the eyes (no study tested men's faces), in full once the daylight comparison confirms it; it caps a tier only once confirmed
     chromaStart: { light: 16.5, between: 19, dark: 21.5 },   // B §3  where a colouring's chroma starts, by the eyes: dark eyes drew more vivid colours, light eyes softer (Perrett 2023, pp. 20–23); inside the moderate band, as the effect is moderate
     chromaHair: 1, hairDarkL: 25, hairLightL: 55,  // B §3  dark hair or brows (L* under 25) add 1, light or grey (over 55) take 1 (Perrett 2023, p. 23: a small effect)

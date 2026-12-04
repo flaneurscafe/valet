@@ -223,11 +223,13 @@ button.conf { font: inherit; cursor: pointer; }
 .pal-sum { font: 0.88rem var(--sans); margin: 0 0 1rem; }
 /* how far to trust a tab, with a link to the Roadmap (1.31) */
 .trust-note { margin: 0.2rem 0 0.7rem; }
-.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 0.5rem 0.45rem; }
-.swatch { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; font: 0.72rem/1.2 var(--sans); color: var(--ink); min-width: 0; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 0.5rem 0.45rem; align-items: start; }
+/* a button centres what it holds; a swatch keeps its box at the top, so a name on two lines never moves the box (1.32) */
+.swatch { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; font: 0.72rem/1.2 var(--sans); color: var(--ink); min-width: 0; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; align-self: start; }
 .swatch .chip { position: relative; display: block; height: var(--sw-grid); border-radius: var(--sw-r); border: var(--sw-edge); margin-bottom: 0.25rem; }
 /* a name wraps to a second line rather than being cut (1.30: "Cornflower blue" read "Cornflower…") */
 .swatch .sname { display: block; overflow-wrap: anywhere; hyphens: auto; line-height: 1.2; }
+.swatch .also { white-space: nowrap; }
 .swatch:hover .chip { transform: translateY(-1px); box-shadow: 0 3px 8px rgba(0,0,0,0.18); }
 .swatch.sel .chip { outline: 2px solid var(--gold); outline-offset: 2px; }
 .by-family .empty-tier { font: 0.82rem var(--sans); color: var(--muted); font-style: italic; }
@@ -266,6 +268,10 @@ button.conf { font: inherit; cursor: pointer; }
 .badge { display: inline-block; font: 700 0.68rem var(--sans); padding: 0.05rem 0.35rem; border-radius: 3px; color: #fff; vertical-align: 0.1em; }
 .badge.A { background: var(--badgeA); } .badge.B { background: var(--badgeB); } .badge.C { background: var(--badgeC); }
 .badge.AB { background: linear-gradient(90deg, var(--badgeA) 50%, var(--badgeB) 50%); }
+/* W: a working value of Valet's own, where no source gives a number (1.32) */
+.badge.W { background: none; color: var(--badgeB); border: 1px solid var(--badgeB); padding: 0 0.3rem; }
+/* section 16: what the evidence found, in words rather than a badge (1.32) */
+.verdict-tag { display: inline-block; font: 600 0.72rem var(--sans); color: var(--muted); border: 1px solid var(--rule); border-radius: 3px; padding: 0 0.35rem; margin-left: 0.3rem; vertical-align: 0.1em; }
 .tierpill { font: 600 0.72rem var(--sans); padding: 0.05rem 0.4rem; border-radius: 99px; border: 1px solid var(--rule); white-space: nowrap; }
 .tierpill.t1 { color: var(--good); } .tierpill.t2 { color: var(--badgeA); } .tierpill.t3 { color: var(--warn); } .tierpill.t4 { color: var(--bad); }
 
@@ -446,8 +452,9 @@ svg.ma { width: 100%; height: auto; max-height: 360px; overflow: visible; }
 .gl-h { display: flex; flex-wrap: wrap; gap: 0.1rem 0.45rem; align-items: baseline; font: 0.82rem var(--sans); }
 .gl-h span { color: var(--muted); font-size: 0.74rem; }
 .gl-chips { display: flex; flex-wrap: wrap; gap: 0.25rem 0.35rem; margin-top: 0.25rem; }
-.gl-c { display: inline-flex; align-items: center; gap: 0.25rem; font: 0.72rem var(--sans); border: 1px solid var(--rule); border-radius: 99px; padding: 0.05rem 0.45rem 0.05rem 0.12rem; }
-.gl-c i { width: var(--sw-inline); height: var(--sw-inline); border-radius: 3px; border: var(--sw-edge); }
+/* a colour chip: the box clear of the pill's rounded end and never squeezed (1.31: it was clipped by the curve) */
+.gl-c { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 30px; font: 0.76rem var(--sans); border: 1px solid var(--rule); border-radius: 99px; padding: 0.2rem 0.7rem 0.2rem 0.45rem; }
+.gl-c i { width: 20px; height: 20px; border-radius: 4px; border: var(--sw-edge); flex: none; }
 .tests { list-style: none; padding: 0; margin: 0.3rem 0 0; font: 0.8rem/1.4 var(--sans); }
 .tests li { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem; padding: 0.45rem 0; border-top: 1px solid var(--rule); }
 .tests .pair { display: flex; }
