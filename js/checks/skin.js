@@ -21,7 +21,9 @@
       const bc = bestAtFace(LC, p);
       if (bc.s.tier > best.shirt.s.tier || (bc.s.tier === best.shirt.s.tier && bc.s.score < best.shirt.s.score)) best.shirt = Object.assign({ collar: true }, bc);
     }
-    const weak = !near.length ? [] : near.filter(function (k) { return best[k].s.tier > 2; });
+    // in a tie, scarf or square a red is not held against a ruddy skin (scoreColour, tierAccent; Flusser p. 31)
+    const tierAt = function (k) { return X.SMALL_AT_NECK.indexOf(k) >= 0 ? best[k].s.tierAccent : best[k].s.tier; };
+    const weak = !near.length ? [] : near.filter(function (k) { return tierAt(k) > 2; });
     // A small accent (square, flower) is a note. So is a colour kept from the face by temperature alone:
     // the warm-cool lean is the least certain thing Valet reads from a face, and the sources that use
     // it give no measurement for it (section 3), so on its own it never fails an outfit.
@@ -38,7 +40,7 @@
       : allSoft && weak.some(tempSoft) ? ' A clash of temperature alone is a note, not a failure (section 3).' : '';
     const showColour = function (k) { const x = L[k]; if (best[k].collar) return ', its ' + LC.name.toLowerCase() + ' collar'; return x.visible && seenColours(x).length > 1 && best[k].hex !== x.hex ? ' at its best colour, ' + best[k].hex.toUpperCase() : ''; };
     if (near.length) add(weak.length
-      ? { id: 'face', level: 'A/B', score: allSoft ? 0.6 : 0.3, n: weak.length, slots: weak, text: 'Clashes with your skin: ' + weak.map(function (k) { const r = skinReasons(best[k].hex, p); return nm(k) + ' (tier ' + best[k].s.tier + showColour(k) + (r.length ? ', ' + r[0] : '') + (!allSoft && tempSoft(k) ? '; temperature only, a note on its own' : '') + ')'; }).join(' and ') + '. Swap it, or move that colour below the belt.' + tempOnlyNote }
+      ? { id: 'face', level: 'A/B', score: allSoft ? 0.6 : 0.3, n: weak.length, slots: weak, text: 'Clashes with your skin: ' + weak.map(function (k) { const r = skinReasons(best[k].hex, p); return nm(k) + ' (tier ' + tierAt(k) + showColour(k) + (r.length ? ', ' + r[0] : '') + (!allSoft && tempSoft(k) ? '; temperature only, a note on its own' : '') + ')'; }).join(' and ') + '. Swap it, or move that colour below the belt.' + tempOnlyNote }
       : { id: 'face', level: 'A/B', score: 1, slots: face, text: 'Against your skin: everything near the face is tier 1 or 2 for you.' });
   });
 })();

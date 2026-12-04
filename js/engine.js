@@ -267,6 +267,9 @@
       hex: hex, lab: lab, grey: grey, hairBase: hairBase, noGrey: noGrey, season: profile.season || 'winter', tanFrom: profile.tanFrom || null,
       contrast: contrast, contrastPair: contrastPair, contrastLevel: contrastLevel, edges: edges, contrastEdge: contrastEdge,
       band: [Math.max(PARAMS.bandLoMin, contrast * PARAMS.bandLoFactor), contrast * PARAMS.bandHiFactor + PARAMS.bandHiAdd],
+      // what a garment near the face needs against the skin (section 4, since 1.26): at least columnL apart,
+      // and no further than the outfit's own ceiling, which only a muted face has (outfitRange)
+      frame: [PARAMS.columnL, ceilingFor(contrast)],
       depth: depth, depthLevel: depthLevel,
       skinHue: h, lean: lean, tempLevel: tempLevel, confidence: confidence, eyeClass: eyeClass, eyeName: eyeName, eyeGuess: eyesFromPhoto && lab.eyes ? nearestEye(hex.eyes) : null,
       // what the eyes give, before any daylight comparison; and how much temperature counts (rules.js)
@@ -316,14 +319,19 @@
     const neutral = ok[1] < 0.04;
     const rules = [];
 
-    // 1. Contrast matching (A/B)
+    // 1. Separation from the skin (A/B)
     //    Definition (lower bound) can come from lightness or hue, so it uses the overall
     //    colour difference; heaviness (upper bound) is a matter of lightness alone.
+    //    Since 1.26 the lower bound is the same for every face: columnL, the 15 L* within which two surfaces
+    //    read as one tone (section 13). Until then it was half the face's contrast, which asked a single piece
+    //    to match the face, the outfit's job (Flusser p. 20, the outfit rule of section 9), and so marked white
+    //    down on the faces that carry it best. The upper bound is the outfit's own ceiling (outfitRange): only a
+    //    muted face has one, so the colour rule and the outfit rule can no longer disagree about a dark piece.
     const dL = Math.abs(lab[0] - p.lab.skin[0]);
     const dE = VC.deltaE2000(lab, p.lab.skin);
     const sep = Math.max(dL, dE * 1.2);
-    const lo = Math.max(8, p.contrast * 0.5);
-    const hi = p.contrast * PARAMS.bandHiFactor + PARAMS.bandHiAdd;
+    const lo = PARAMS.columnL;
+    const hi = p.frame ? p.frame[1] : ceilingFor(p.contrast);
     // A white or near-white lighter than the skin is the exception (B), here and in merging below: a white
     // collar is the classic frame of the face [Flusser p. 123], so too little separation from fair skin is
     // a note for it, never a failing. Both rules measure the same closeness, so the exception holds for
@@ -337,8 +345,8 @@
     // until the test is done, hue counts as before, and the colours it would move are marked.
     const hueOnly = !whiteish && dE < PARAMS.mergeTo && dL < lo;
     const sepPale = hueOnly ? dL : sep;
-    const contrastOf = function (sp) {
-      let v = sp < lo ? falloff(sp, lo, 999, 20) : falloff(dL, 0, hi, 20);
+    const contrastOf = function (sp, h) {
+      let v = sp < lo ? falloff(sp, lo, 999, 20) : falloff(dL, 0, h == null ? hi : h, 20);
       if (whiteish && sp < lo) v = Math.max(v, PARAMS.whiteMergeFloor);
       return v;
     };
@@ -349,7 +357,7 @@
     rules.push({
       id: 'contrast', level: 'A/B', score: sContrast, side: (paleBlends ? sepPale : sep) < lo ? 'under' : dL > hi ? 'over' : null,
       text: sContrast >= 0.99
-        ? 'Stands apart from your skin about as much as your own features do: it frames the face.'
+        ? 'Stands clear of your skin, and no heavier than your face carries: it frames the face.'
         : paleBlends && sepPale < lo
           ? 'At your skin\'s lightness and told from it by hue alone, and your daylight test showed such a colour blending into your face: little definition at the face.'
         : sep < lo && whiteish
@@ -362,8 +370,10 @@
     // 2. Merging (A)
     let sMerge = dE < PARAMS.mergeFrom ? 0 : dE < PARAMS.mergeTo ? (dE - PARAMS.mergeFrom) / (PARAMS.mergeTo - PARAMS.mergeFrom) : 1;
     // The white exception (above): CIEDE2000 weighs lightness differences less near white, so white
-    // comes out "close" to fair skin, yet a white collar is the classic frame of the face.
-    if (whiteish) sMerge = Math.max(sMerge, PARAMS.whiteMergeFloor);
+    // comes out "close" to fair skin, yet a white collar is the classic frame of the face. A white at least
+    // columnL lighter than the skin does not read as one tone with it (section 13), so it is not close at
+    // all; within that, it is at worst tier 2, the light half of a step under a darker layer (1.26).
+    if (whiteish) sMerge = Math.max(sMerge, lab[0] - p.lab.skin[0] >= PARAMS.columnL ? 1 : PARAMS.whiteMergeFloor);
     if (sMerge < 1) {
       rules.push({
         id: 'merge', level: 'A/B', score: sMerge,   // the distance is measured (A); 10 and 20 are where Valet draws the line (B)
@@ -454,14 +464,19 @@
     // complement of red, pushes the skin toward red by simultaneous contrast (Chevreul; the same
     // rule colour analysts give as "avoid the complement of what you want to play down"). Both
     // grow with the garment's saturation; a dark colour reflects less light onto the face.
+    // Both also grow with area. In a small piece at the neck (a tie, a scarf, a square) Flusser uses the
+    // echo on purpose: a burgundy or pink tie picks up a slightly ruddy skin [p. 31], and where he and a
+    // rule of Valet's disagree he decides. So a red there is not held against the redness (tierAccent,
+    // below); a shirt, knit or jacket in red is (1.26). Green keeps its push in any size.
+    let redPen = 0;
     if (p.redness && p.redness !== 'none') {
       const ok = VC.rgbToOklch(VC.hexToRgb(hex)), oh = ok[2], oC = ok[1], oL = ok[0];
       const amt = p.redness === 'marked' ? 1 : 0.5;
       const redHue = hueDist(oh, 15) <= 35, greenHue = hueDist(oh, 160) <= 40;
       if (redHue && oC > 0.03) {
         const pen = amt * Math.min(1, (oC - 0.03) / 0.08) * (oL > 0.45 ? 0.2 : 0.1);
-        simPenalty += pen;
-        rules.push({ id: 'red', level: 'A/B', score: clamp(1 - pen * 4, 0.4, 1),
+        simPenalty += pen; redPen = pen;
+        rules.push({ id: 'red', level: 'A/B', echo: true, score: clamp(1 - pen * 4, 0.4, 1),
           text: 'Redness: a red or pink beside the face is echoed by the red in your skin and picks it out' + (oL > 0.45 ? '.' : '; dark as this is, the effect is mild.') });
       } else if (greenHue && oC > 0.03) {
         const pen = amt * Math.min(1, (oC - 0.03) / 0.08) * (oL > 0.45 ? 0.12 : 0.07);
@@ -481,24 +496,31 @@
     // marked redness cannot be a face colour however well it does otherwise. (The general
     // simultaneous-contrast notes stay in the score only: they are small pushes, not failings.)
     const sRed = rules.filter(function (r) { return r.id === 'red'; }).reduce(function (m, r) { return Math.min(m, r.score); }, 1);
+    const sRedSmall = rules.filter(function (r) { return r.id === 'red' && !r.echo; }).reduce(function (m, r) { return Math.min(m, r.score); }, 1);
     // Temperature joins the weakest rule only once the undertone is confirmed (above).
     const othersMin = Math.min(sContrast, sMerge, sChroma, sRed);
     const weakest = tGate ? Math.min(othersMin, sTemp) : othersMin;
 
+    const free = freeColour(hex);
     const tierOf = function (sc, wk, o) {
-      const ch = o && o.sChroma != null ? o.sChroma : sChroma, co = o && o.sContrast != null ? o.sContrast : sContrast, sp = o && o.sep != null ? o.sep : (paleBlends ? sepPale : sep);
-      if (sc >= PARAMS.tier1Score && wk >= PARAMS.tier1Floor) return 1;
+      const ch = o && o.sChroma != null ? o.sChroma : sChroma;
+      // Tier 1 is the base of the wardrobe: only a colour the colour rule counts as free (freeColour: a
+      // menswear neutral or a greyed colour), so "two neutrals and one colour" reads straight off the tiers.
+      // Any other colour that passes is tier 2, the one deliberate colour (1.26; until then a vivid colour
+      // that passed was tier 1 too, so emerald and purple stood among the base).
+      if (sc >= PARAMS.tier1Score && wk >= PARAMS.tier1Floor && free) return 1;
       if (sc >= PARAMS.tier2Score && wk >= PARAMS.tier2Floor) return 2;
-      // Tier 4 is "too vivid or too much against your colouring": the chroma rule or the heavy side of
-      // the contrast rule says so. Any other colour that fails at the face is useful below the belt.
-      if (ch < 0.99 || (co < 0.7 && sp >= lo)) return 4;
+      // Tier 4 is "too vivid for your colouring": the chroma rule says so, and such a colour is loud below
+      // the belt too. Any other colour that fails at the face is fine below the belt, a colour too heavy for
+      // a muted face included: navy trousers are right whatever the face (until 1.26 those were tier 4).
+      if (ch < 0.99) return 4;
       return 3;
     };
     // The tier with one rule's score replaced, for the marks of the daylight tests not yet done.
     const tierWith = function (rule, v, extra) {
       const r2 = raw + (rule === 'contrast' ? CW.contrast * (v - sContrast) : CW.chroma * (v - sChroma));
       const others = Math.min(rule === 'contrast' ? v : sContrast, sMerge, rule === 'chroma' ? v : sChroma, sRed);
-      const o = rule === 'contrast' ? { sContrast: v, sep: extra } : { sChroma: v };
+      const o = rule === 'contrast' ? { sContrast: v } : { sChroma: v };
       return tierOf(clamp(r2, 0, 1), tGate ? Math.min(others, sTemp) : others, o);
     };
     const tier = tierOf(score, weakest);
@@ -513,6 +535,17 @@
     const tierPale = p.paleTest || !hueOnly ? tier : tierWith('contrast', sContrastPale, sepPale);
     const tierSoft = sChromaSoft === sChroma ? tier : tierWith('chroma', sChromaSoft);
     const tierConfirmed = tGate ? tier : tierOf(clamp(raw + CW.temp * (sTempConf - sTemp), 0, 1), Math.min(othersMin, sTempConf));
+    // In a tie, scarf or square, a red is not held against the redness (above): the tier there.
+    const tierAccent = redPen ? tierOf(clamp(raw + redPen, 0, 1), (function (m) { return tGate ? Math.min(m, sTemp) : m; })(Math.min(sContrast, sMerge, sChroma, sRedSmall))) : tier;
+    // Safe or depends (1.26): your contrast is read from a photo or a word, and neither is exact. The tier
+    // if it were one named step lower (PARAMS.contrastDoubt): only the ceiling moves with contrast, and only
+    // downwards can it make a colour worse, so this is the colour's worst case.
+    // The hair or brows are read with the same doubt, and lighter hair also starts the colouring's chroma one
+    // step lower (analyseProfile), so unless the vivid-against-greyed test has fixed it (soft or clear) that step counts too.
+    const hiDoubt = ceilingFor(Math.max(0, p.contrast - PARAMS.contrastDoubt));
+    const sChromaDoubt = p.clarity === 'soft' || p.clarity === 'clear' || p.chromaRead == null ? sChroma : chromaScore(p.chroma - PARAMS.chromaHair);
+    const tierDoubt = Math.max(hiDoubt >= hi ? tier : tierWith('contrast', contrastOf(paleBlends ? sepPale : sep, hiDoubt)),
+      sChromaDoubt === sChroma ? tier : tierWith('chroma', sChromaDoubt));
 
     return {
       hex: hex, lab: lab, lch: lch, oklch: ok, neutral: neutral,
@@ -520,15 +553,17 @@
       tierConfirmed: tierConfirmed, checkDaylight: tier <= 2 && tierConfirmed > tier,
       // the other two daylight tests, not yet done: the tier the colour would drop to at the face
       tierPale: tierPale, checkPale: tier <= 2 && tierPale > tier,
-      tierSoft: tierSoft, checkClarity: tier <= 2 && tierSoft > tier, rules: rules
+      tierSoft: tierSoft, checkClarity: tier <= 2 && tierSoft > tier,
+      // your contrast read a step lower, and the tier in a small piece at the neck
+      tierDoubt: tierDoubt, checkContrast: tier <= 2 && tierDoubt > tier, tierAccent: tierAccent, free: free, rules: rules
     };
   }
 
   const TIER_TEXT = {
-    1: { title: 'Tier 1 — anywhere', note: 'Safe at the face; the base of the wardrobe.' },
-    2: { title: 'Tier 2 — deliberate colour', note: 'Works at the face as the one chosen colour of an outfit.' },
-    3: { title: 'Tier 3 — below the belt', note: 'Weak at the face but useful away from it: trousers, shoes, belts.' },
-    4: { title: 'Tier 4 — never at the face', note: 'Too vivid or too much against your colouring near the face; small accents at most.' }
+    1: { title: 'Tier 1 — the base', note: 'Neutrals and greyed colours that suit you at the face: wear them freely, two or three at a time.' },
+    2: { title: 'Tier 2 — deliberate colour', note: 'Colours that suit you at the face as the one chosen colour of an outfit; a tie or square may add a second.' },
+    3: { title: 'Tier 3 — below the belt', note: 'Not at the face (too close to your skin, against your warm or cool lean, or too heavy for a muted face), but right for trousers, shoes and belts.' },
+    4: { title: 'Tier 4 — away from the face', note: 'Too vivid for your colouring near the face, and loud below the belt too; small accents at most.' }
   };
 
   /* ---------- The outfit as a whole: verification, suggestions, completion ----------
@@ -544,6 +579,8 @@
   const G = window.VGARM;
   const SLOTS = G.SLOTS;
   const FACE = G.FACE;
+  // the small pieces at the neck, where a red echoes a ruddy skin (scoreColour, tierAccent) and a second colour is an accent
+  const SMALL_AT_NECK = ['tie', 'scarf', 'square', 'boutonniere'];
   const SCALE_TEXT = { small: 'small scale (a repeat under 3 cm)', medium: 'up to medium scale (9 cm)', large: 'up to coat scale (15 cm)' };
   const P = function () { return window.VPAT; };
 
@@ -556,6 +593,16 @@
   /* A wardrobe neutral in the menswear sense: the library's Neutral family (navy, greys, black,
      white, the creams and browns) or anything nearly grey. Forest or bottle green can be as muted
      as navy and still count as a colour: the Style Guide lists them as Tier 2 colour. */
+  /* A free colour (1.26): one the colour rule does not count as a colour (section 9): a menswear neutral, or a
+     colour greyed below OKLCH chroma 0.06, which reads as a neutral (slate, forest, light blue). The one
+     definition, used by the tiers (tier 1 is free), the colour rule and the statements rule; until 1.26 the
+     tiers, the colour rule and the study each had their own. */
+  /* Whether a colour at the face could leave it on a check not yet done (1.26): a daylight test, or the
+     contrast read a step lower (scoreColour). A move within the face (tier 1 to 2) keeps its mark but is safe. */
+  function dependsAtFace(s) {
+    return s.tier <= 2 && ((s.checkDaylight && s.tierConfirmed > 2) || (s.checkClarity && s.tierSoft > 2) || (s.checkPale && s.tierPale > 2) || (s.checkContrast && s.tierDoubt > 2));
+  }
+  function freeColour(hex) { return wardrobeNeutral(hex) || okc(hex)[1] < PARAMS.freeC; }
   function wardrobeNeutral(hex) {
     const h = hex.toLowerCase(), lib = window.VDATA.colours;
     let hit = lib.find(function (c) { return c.hex.toLowerCase() === h; });
@@ -721,7 +768,7 @@
     if (!p) return out;
     G.NEAR.forEach(function (k) {
       if (!o[k] || (k === 'boutonniere' && o[k].kind === 'pin')) return;     // a lapel pin is judged as metal
-      const L = look(o[k]), t = scoreCached(L.mean, p).tier;
+      const L = look(o[k]), sc = scoreCached(L.mean, p), t = SMALL_AT_NECK.indexOf(k) >= 0 ? sc.tierAccent : sc.tier;
       if (t <= 2) return;
       out.push({ slot: k, name: L.name, piece: G.kind(k, o[k]).name.toLowerCase(), tier: t, hex: L.mean,
         reasons: skinReasons(L.mean, p), patterned: L.pat.type !== 'solid', soft: G.FACE.indexOf(k) < 0 });
@@ -753,6 +800,9 @@
     const up = Math.max(0, Math.min(1, (p.contrast - mid) / (top - mid))), down = Math.max(0, Math.min(1, (mid - p.contrast) / (mid - lo)));
     return [Math.max(top * up, p.band ? p.band[0] : 0), 100 - (100 - hi) * down];
   }
+  /* The ceiling alone, from a contrast: the one heavy bound, used by the outfit, the step at the collar, a
+     colour against the skin, a pattern near the face and an acetate frame alike (1.26). */
+  function ceilingFor(contrast) { return outfitRange({ contrast: contrast }, contrast * PARAMS.bandHiFactor + PARAMS.bandHiAdd)[1]; }
 
   /* Any other judgement against the undertone (the metal worn, frames beside a colour) weighs it as
      the colour rule does (section 7): base is the score it has against a confirmed undertone; the
@@ -790,10 +840,10 @@
   function frameWeight(p, g) {
     if (!p || !g || g.frame !== 'acetate' || !g.hex || !p.lab || !p.lab.skin) return null;
     const fL = VC.hexToLab(g.hex)[0];
-    const step = Math.abs(p.lab.skin[0] - fL), hi = p.contrast * PARAMS.bandHiFactor + PARAMS.bandHiAdd;
+    const step = Math.abs(p.lab.skin[0] - fL), hi = ceilingFor(p.contrast);   // the one heavy bound (1.26): only a muted face has one
     const name = 'acetate';
     if (step <= hi) return { score: 1, step: step, hi: hi,
-      text: 'Glasses: your acetate frame against your skin (lightness step ' + round(step) + ') is within the contrast your face carries (up to ' + round(hi) + '), so it reads as part of the face.' };
+      text: 'Glasses: your acetate frame against your skin (lightness step ' + round(step) + ') is within the contrast your face carries' + (hi < 100 ? ' (up to ' + round(hi) + ')' : '') + ', so it reads as part of the face.' };
     const lighter = fL < p.lab.skin[0] ? 'A lighter frame (honey tortoiseshell, grey or clear) or a thin metal one' : 'A darker frame or a thin metal one';
     return { score: 0.75, step: step, hi: hi,
       text: 'Glasses: your ' + name + ' frame against your skin (lightness step ' + round(step) + ') is stronger than the contrast your face carries (up to ' + round(hi) + '), so it is seen before the face. ' + lighter + ' would sit with the face rather than over it.' };
@@ -836,7 +886,7 @@
      among those told from the skin by hue alone (close in colour and lightness, not white), so the test
      asks exactly the question it settles. null when no such colour exists for this skin. */
   function paleProbe(p) {
-    const skin = p.lab.skin, lo = Math.max(8, p.contrast * 0.5);
+    const skin = p.lab.skin, lo = PARAMS.columnL;   // the same bound as scoreColour's
     let best = null;
     window.VDATA.colours.forEach(function (c) {
       const lab = VC.hexToLab(c.hex), dL = Math.abs(lab[0] - skin[0]), ok = VC.rgbToOklch(VC.hexToRgb(c.hex));
@@ -856,11 +906,15 @@
     // The core palette is what to buy first, so it leads with colours that hold whichever way the daylight
     // test goes: one marked "check in daylight" (scoreColour, checkDaylight) only fills a place no
     // unmarked colour can. The tiers themselves are unchanged; this is the order of choice.
-    const byScore = function (a, b) { return Number(!!a.checkDaylight) - Number(!!b.checkDaylight) || b.score - a.score; };
+    const byScore = function (a, b) { return Number(dependsAtFace(a)) - Number(dependsAtFace(b)) || b.score - a.score; };
     const neutrals = spread(all.filter(function (c) { return c.tier === 1 && wardrobeNeutral(c.hex); }).sort(byScore), 6);
     const colours = spread(all.filter(function (c) { return c.tier === 1 && !wardrobeNeutral(c.hex); }).sort(byScore), 8);
-    const deliberate = spread(all.filter(function (c) { return c.tier === 2; }).sort(byScore), 6);
-    const below = spread(all.filter(function (c) { return c.tier === 3; }).sort(byScore), 5);
+    const deliberate = spread(all.filter(function (c) { return c.tier === 2 && !wardrobeNeutral(c.hex); }).sort(byScore), 6);
+    // Below the belt, the trouser colours of the conventions (1.26): grey first, then tan, cords and chinos
+    // [Flusser p. 114], with navy, charcoal, brown, olive, stone and écru, the other classic odd-trouser
+    // colours. Until 1.26 this listed the colours that fail at the face, which is permission, not advice.
+    // Trousers are not judged against the skin; the outfit rules judge them with the top.
+    const below = PARAMS.trousers.map(function (n) { return all.find(function (c) { return c.name === n; }); }).filter(Boolean);
     const tests = [];
     // the three daylight tests recorded on the You tab: listed until done, each with what it settles
     const moved = function (k) { return all.filter(function (c) { return c[k]; }).length; };
@@ -910,9 +964,9 @@
   window.VENGINE = {
     ORDER: ORDER, part: part,
     // the helpers the files in js/checks/ share with this one
-    kit: { VC: VC, G: G, PARAMS: PARAMS, FACE: FACE, SLOTS: SLOTS, P: P, SCALE_TEXT: SCALE_TEXT, round: round, look: look, seenColours: seenColours, bestAtFace: bestAtFace, skinReasons: skinReasons, stepOver: stepOver, scoreCached: scoreCached, okc: okc, wardrobeNeutral: wardrobeNeutral, hueDist: hueDist, samePattern: samePattern, suitWorn: suitWorn, colourName: colourName, framesOf: framesOf, frameWeight: frameWeight, frameTemp: frameTemp, watchRange: watchRange, isNeutral: isNeutral, tempWeigh: tempWeigh, tempSays: tempSays, outfitRange: outfitRange },
+    kit: { SMALL_AT_NECK: SMALL_AT_NECK, freeColour: freeColour, ceilingFor: ceilingFor, VC: VC, G: G, PARAMS: PARAMS, FACE: FACE, SLOTS: SLOTS, P: P, SCALE_TEXT: SCALE_TEXT, round: round, look: look, seenColours: seenColours, bestAtFace: bestAtFace, skinReasons: skinReasons, stepOver: stepOver, scoreCached: scoreCached, okc: okc, wardrobeNeutral: wardrobeNeutral, hueDist: hueDist, samePattern: samePattern, suitWorn: suitWorn, colourName: colourName, framesOf: framesOf, frameWeight: frameWeight, frameTemp: frameTemp, watchRange: watchRange, isNeutral: isNeutral, tempWeigh: tempWeigh, tempSays: tempSays, outfitRange: outfitRange },
     analyseProfile: analyseProfile, bodyRatios: bodyRatios, scoreColour: scoreColour,
-    RULES: RULES, PARAMS: PARAMS, stepOver: stepOver, seenColours: seenColours, bestAtFace: bestAtFace, ruleOf: ruleOf, kindOf: kindOf, wardrobeNeutral: wardrobeNeutral, checkOutfit: checkOutfit, verdict: verdict, penalty: penalty, SECTIONS: SECTIONS, sectionOf: sectionOf, watchRange: watchRange, summary: summary, look: look, SLOTS: SLOTS, FACE: FACE, TIER_TEXT: TIER_TEXT, corrected: corrected, HAIR: HAIR, UNDERTONES: UNDERTONES, CLARITIES: CLARITIES, PALE_TESTS: PALE_TESTS, paleProbe: paleProbe,
+    freeColour: freeColour, ceilingFor: ceilingFor, dependsAtFace: dependsAtFace, RULES: RULES, PARAMS: PARAMS, stepOver: stepOver, seenColours: seenColours, bestAtFace: bestAtFace, ruleOf: ruleOf, kindOf: kindOf, wardrobeNeutral: wardrobeNeutral, checkOutfit: checkOutfit, verdict: verdict, penalty: penalty, SECTIONS: SECTIONS, sectionOf: sectionOf, watchRange: watchRange, summary: summary, look: look, SLOTS: SLOTS, FACE: FACE, TIER_TEXT: TIER_TEXT, corrected: corrected, HAIR: HAIR, UNDERTONES: UNDERTONES, CLARITIES: CLARITIES, PALE_TESTS: PALE_TESTS, paleProbe: paleProbe,
     okc: okc, hueDist: hueDist, scoreCached: scoreCached, round: round, G: G,
     echoes: echoes, outfitRange: outfitRange, tempWeigh: tempWeigh, tempSays: tempSays, hairShown: hairShown, frameWeight: frameWeight, frameTemp: frameTemp, framesOf: framesOf, skinClashes: skinClashes, skinReasons: skinReasons, seasonProfile: seasonProfile, TAN: TAN, SEASONS4: SEASONS4, SKIN_OF: SKIN_OF
   };

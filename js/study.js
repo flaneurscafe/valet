@@ -78,7 +78,8 @@
     if (!(k in cache.v)) cache.v[k] = comboVerdict(c, a, nameOf);
     return cache.v[k];
   }
-  const isNeutralHex = function (hex) { return VC.labToLch(VC.hexToLab(hex))[1] < 12; };
+  // a free colour (a neutral or a greyed colour), as the tiers and the colour rule count it (engine.js, freeColour; 1.26)
+  const isNeutralHex = function (hex) { return E.freeColour(hex); };
   // the core palette's colours for each place, without repeats
   function coreSets(a) {
     const sm = E.summary(a), uniq = function (l) { const seen = {}; return l.filter(function (c) { const k = c.hex.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }); };
@@ -128,18 +129,35 @@
     return cache.trios;
   }
 
-  /* The palette by tier: tier 1 split into the strongest and the rest; tier 2 into the wardrobe
-     neutrals (fine at the face beside a darker or stronger layer, never the outfit's one colour)
-     and colours. items arrive sorted best first. */
-  const T1_STRONG = 0.9, T1_MAX = 21;
+  /* The palette by tier. A tier is a pass mark, not a ranking, so tiers 1 and 2 are split by what is safe:
+     a colour that a check not yet done could take away from the face (a daylight test, or your contrast read
+     a step lower) is set apart as "depends", and the rest stays at the face whichever way those go (a move
+     from tier 1 to 2 keeps its mark in the tooltip) (1.26; until then tier 1 was split by
+     score into "strongest" and "also safe", which on most faces was the library's order). Tier 2's safe
+     colours are split again: the wardrobe neutrals, which sit here for being a little close to the skin and
+     are never the outfit's one colour, and the colours. items arrive sorted best first. */
+  const marked = function (s) { return E.dependsAtFace(s); };
   function tierGroups(t, items) {
-    if (t === 1) {
-      const strong = items.filter(function (s, i) { return s.score >= T1_STRONG && i < T1_MAX; });
-      return [['Strongest for you', strong], ['Also safe', items.slice(strong.length)]];
-    }
-    if (t === 2) return [['Neutrals: fine at the face beside a darker or stronger layer; never counted as the outfit\'s one colour', items.filter(function (s) { return E.wardrobeNeutral(s.hex); })],
-      ['Colours: one per outfit, as its deliberate colour', items.filter(function (s) { return !E.wardrobeNeutral(s.hex); })]];
-    return [[null, items]];
+    if (t > 2) return [[null, items]];
+    const safe = items.filter(function (s) { return !marked(s); }), dep = items.filter(marked);
+    const DEP = 'Depends on a check not yet done: point at one to see which';
+    if (t === 1) return [['Safe', safe], [DEP, dep]];
+    return [['Neutrals: fine at the face beside a darker or stronger layer; never counted as the outfit\'s one colour', safe.filter(function (s) { return E.wardrobeNeutral(s.hex); })],
+      ['Colours: one per outfit, as its deliberate colour', safe.filter(function (s) { return !E.wardrobeNeutral(s.hex); })], [DEP, dep]];
+  }
+  /* Colours that look alike on cloth shown as one (1.26): within ΔE2000 7 of a colour already shown in the
+     same group, a colour joins it as "also". Dye lots and light differ by more than that, so the library's
+     ink, midnight and navy are one choice when buying. items arrive sorted best first; each entry is
+     { s: the colour shown, also: [the ones folded into it] }. */
+  const SAME_ON_CLOTH = 7;
+  function mergeNear(items) {
+    const out = [];
+    items.forEach(function (s) {
+      const lab = VC.hexToLab(s.hex);
+      const host = out.find(function (o) { return VC.deltaE2000(VC.hexToLab(o.s.hex), lab) < SAME_ON_CLOTH; });
+      if (host) host.also.push(s); else out.push({ s: s, also: [] });
+    });
+    return out;
   }
 
   /* Why a colour moved between two readings (two seasons): the rule whose score changed most, in a
@@ -184,6 +202,8 @@
       const id = sa.tier >= 3 && sb.tier <= 2 ? 'gain' : sa.tier <= 2 && sb.tier >= 3 ? 'leave' : sa.tier <= 2 && sb.tier <= 2 ? 'step' : null;
       if (id) g[id].push({ name: c.name, hex: c.hex, a: sa.tier, b: sb.tier, d: sb.score - sa.score, why: moveWhy(sa, sb, names) });
     });
+    // by how far the score moved, to three places: two moves equal but for the last bit of a float must not swap
+    const r3 = function (d) { return Math.round(Math.abs(d) * 1000); };
     const TITLE = {
       gain: 'Join the face in ' + names.b, leave: 'Leave the face in ' + names.b, step: 'At the face in both, one tier apart'
     };
@@ -193,7 +213,7 @@
       step: 'still wearable near the face; only the tier changes'
     };
     return ['gain', 'leave', 'step'].filter(function (id) { return g[id].length; }).map(function (id) {
-      return { id: id, title: TITLE[id], note: NOTE[id], items: g[id].sort(function (x, y) { return Math.abs(y.d) - Math.abs(x.d) || (x.name < y.name ? -1 : 1); }) };
+      return { id: id, title: TITLE[id], note: NOTE[id], items: g[id].sort(function (x, y) { return r3(y.d) - r3(x.d) || (x.name < y.name ? -1 : 1); }) };
     });
   }
 
@@ -201,7 +221,8 @@
   function dayNote(s, a) {
     return (s.checkDaylight ? '. Against your ' + a.tempLevel + ' lean from the eyes: tier ' + s.tierConfirmed + ' if a daylight comparison confirms it, so check it in daylight' : '') +
       (s.checkClarity ? '. Tier ' + s.tierSoft + ' if the vivid-against-greyed comparison shows you suit soft colour' : '') +
-      (s.checkPale ? '. Tier ' + s.tierPale + ' if the pale-colours test shows such colours blend into your face' : '');
+      (s.checkPale ? '. Tier ' + s.tierPale + ' if the pale-colours test shows such colours blend into your face' : '') +
+      (s.checkContrast ? '. Tier ' + s.tierDoubt + ' if your contrast is a step lower than read: a photo with white paper, or the brows checked in a mirror, settles it' : '');
   }
   /* One line for the tests not yet done that would move colours at the face, or ''. */
   function openTests(scored) {
@@ -209,9 +230,12 @@
     const parts = [];
     if (n('checkClarity')) parts.push('a vivid piece against a greyed one (' + n('checkClarity') + ')');
     if (n('checkPale')) parts.push('a colour as light as your skin against white (' + n('checkPale') + ')');
-    return parts.length ? (parts.length > 1 ? 'Daylight tests not yet done could move colours near the face: ' : 'A daylight test not yet done could move colours near the face: ') + parts.join('; ') + '. Point at a colour to see what it hangs on; record the ' + (parts.length > 1 ? 'tests' : 'test') + ' on the You tab.' : '';
+    const nc = scored.filter(function (s) { return s.checkContrast && s.tierDoubt > 2; }).length;   // only those that would leave the face
+    const tests = parts.length ? (parts.length > 1 ? 'Daylight tests not yet done could move colours near the face: ' : 'A daylight test not yet done could move colours near the face: ') + parts.join('; ') + '. Point at a colour to see what it hangs on; record the ' + (parts.length > 1 ? 'tests' : 'test') + ' on the You tab.' : '';
+    const doubt = nc ? (nc === 1 ? 'One colour' : nc + ' colours') + ' near the face depend' + (nc === 1 ? 's' : '') + ' on how strong your contrast is: they suit it as read, but not if it is a step lower. A photo with white paper reads it best.' : '';
+    return [tests, doubt].filter(Boolean).join(' ');
   }
 
   window.VSTUDY = { dayNote: dayNote, openTests: openTests, moveWhy: moveWhy, tierMoves: tierMoves, PLACES: PLACES, placeBy: placeBy, studyOutfit: studyOutfit, fitMarks: fitMarks, placeProblems: placeProblems, comboVerdict: comboVerdict,
-    newCache: newCache, judgePair: judgePair, isNeutralHex: isNeutralHex, coreSets: coreSets, pairList: pairList, tested: tested, tierGroups: tierGroups };
+    newCache: newCache, judgePair: judgePair, isNeutralHex: isNeutralHex, mergeNear: mergeNear, marked: marked, coreSets: coreSets, pairList: pairList, tested: tested, tierGroups: tierGroups };
 })();

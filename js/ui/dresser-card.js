@@ -58,7 +58,7 @@
       (accs.length ? '<h2>Accessories</h2><p>' + accs.join('; ') + '.</p>' : '') +
       '</div>' + (chart ? '<div class="oc-chart chart-host">' + chart.outerHTML + '</div>' : '') + '</div>' +
       '<h2>The checks</h2><ul class="oc-checks">' + secs + '</ul>' +
-      '<p class="pc-foot">T1 to T4: how each colour suits your face on its own (T1 anywhere, T2 the one deliberate colour, T3 below the belt, T4 away from the face). ✓ passes, ! worth knowing, ✕ fails. Printed colours are approximate: go by the names, and check cloth in daylight.</p>';
+      '<p class="pc-foot">T1 to T4: how each colour suits your face on its own (T1 the base, T2 the one deliberate colour, T3 below the belt, T4 away from the face). ✓ passes, ! worth knowing, ✕ fails. Printed colours are approximate: go by the names, and check cloth in daylight.</p>';
   }
   /* The whole wardrobe as one document, to print or save as PDF from the print dialog: grouped like
      the wardrobe view, one block per outfit (kept on one page), each with its verdict worked out now,

@@ -12,7 +12,9 @@
   const VC = X.VC, PARAMS = X.PARAMS, suitWorn = X.suitWorn, G = X.G, wardrobeNeutral = X.wardrobeNeutral, colourName = X.colourName, P = X.P, SCALE_TEXT = X.SCALE_TEXT, FACE = X.FACE, round = X.round;
 
   E.part('pattern', /** @param {ValetCtx} ctx */ function (ctx) {
-    const o = ctx.o, L = ctx.L, K = ctx.K, face = ctx.face, near = ctx.near, add = ctx.add, nm = ctx.nm, hi = ctx.hi, worn = ctx.worn;
+    const o = ctx.o, L = ctx.L, K = ctx.K, face = ctx.face, near = ctx.near, add = ctx.add, nm = ctx.nm, worn = ctx.worn;
+    // the one heavy bound (1.26): the outfit's ceiling, which only a muted face has; Flusser's bold stripes 'jump out under a muted face' [p. 22]
+    const hi = ctx.p.frame ? ctx.p.frame[1] : X.ceilingFor(ctx.p.contrast);
     /* --- pattern --- */
     const pats = near.filter(function (k) { return L[k].visible; });   // the face layers and the pocket square, a hand from the face
     const allPats = worn.filter(function (k) { return L[k].visible; });
@@ -95,7 +97,7 @@
       else if (over === 1 && o.propOn && o.frame === 'big') add({ id: 'psize', group: 'pattern', score: 0.8, slots: [k], text: nm(k) + ': a ' + L[k].cls.label + ' repeat (' + L[k].label + ') is a step above what a ' + kn + ' usually takes, but a broad frame carries it.' });
       else if (over === 1) add({ id: 'psize', group: 'pattern', score: 0.6, slots: [k], text: nm(k) + ': a ' + L[k].cls.label + ' repeat (' + L[k].label + ') is loud on a ' + kn + ', which usually takes ' + SCALE_TEXT[K[k].maxScale] + '. A bold move.' + (o.propOn && o.frame === 'small' ? ' On a slight frame even more so.' : '') });
       else if (over === 0 && o.propOn && o.frame === 'small' && c === 'medium') add({ id: 'psize', group: 'pattern', score: 0.85, slots: [k], text: nm(k) + ': a medium repeat (' + L[k].label + ') is at the top of what a slight frame carries; the smaller end of medium suits it better.' });
-      if (FACE.indexOf(k) >= 0 && L[k].dL > hi) add({ id: 'pcontrast', group: 'pattern', level: 'A/B', score: 0.6, slots: [k],
+      if (FACE.indexOf(k) >= 0 && hi < 100 && L[k].dL > hi) add({ id: 'pcontrast', group: 'pattern', level: 'A/B', score: 0.6, slots: [k],
         text: nm(k) + ': the pattern\'s own light-dark contrast (' + round(L[k].dL) + ') is stronger than your face carries (up to ' + round(hi) + '). It will take the attention.' });
     });
     if (onePats.length > 3) add({ id: 'pbusy', group: 'pattern', score: 0.5, slots: onePats.slice(3), text: onePats.length + ' patterned pieces in one outfit: busy' + (suitPat ? ', counting the suit once.' : '.') });

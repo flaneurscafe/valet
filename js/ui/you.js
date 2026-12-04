@@ -509,7 +509,7 @@
      contrast, and the lightness a garment needs to frame the face (section 4 of How it works). */
   function ladder(a) {
     const W = 320, x = function (L) { return 12 + Math.max(0, Math.min(100, L)) / 100 * (W - 24); };
-    const Ls = a.lab.skin[0], e = a.contrastEdge, lo = a.band[0], hi = a.band[1];
+    const Ls = a.lab.skin[0], e = a.contrastEdge, lo = a.frame[0], hi = Math.min(100, a.frame[1]);   // what a garment at the face needs (engine.js, frame)
     let s = '<svg class="ladder" viewBox="0 0 ' + W + ' 92" role="img" aria-label="Lightness of your features from dark to light, with the contrast step of ' + Math.round(a.contrast) + ' and the garment lightness that frames you">' +
       '<defs><linearGradient id="lg"><stop offset="0" stop-color="#111"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>';
     [[Ls - hi, Ls - lo], [Ls + lo, Ls + hi]].forEach(function (b) {
@@ -543,9 +543,9 @@
     const chip = function (c, extra, title) {
       // the Palette's "check in daylight" mark: the core leads with colours that hold either way, so one
       // carrying it only fills a place no other could (engine.js, summary)
-      const day = c.checkDaylight ? window.VSTUDY.dayNote(c, a) : '';
+      const day = c.checkDaylight || E.dependsAtFace(c) ? window.VSTUDY.dayNote(c, a) : '';
       if (day) title = (title || c.name) + day;
-      const inner = '<i style="background:' + c.hex + '"></i>' + esc(c.name) + (extra || '') + (day ? ' <span class="day-key" aria-hidden="true"></span><span class="sr-only">' + esc(day) + '</span>' : '');
+      const inner = '<i style="background:' + c.hex + '"></i>' + esc(c.name) + (extra || '') + (day ? (c.checkDaylight ? ' <span class="day-key" aria-hidden="true"></span>' : ' <span class="dep-key" aria-hidden="true">?</span>') + '<span class="sr-only">' + esc(day) + '</span>' : '');
       return clickable ? '<button type="button" class="gl-c" data-hex="' + c.hex + '" title="' + esc(title || c.name) + '">' + inner + '</button>'
         : '<span class="gl-c" title="' + esc(title || c.name) + '">' + inner + '</span>';
     };
@@ -554,10 +554,11 @@
       return '<div class="gl-row"><div class="gl-h"><strong>' + title + '</strong><span>' + note + '</span></div><div class="gl-chips">' +
         list.map(function (c) { return chip(c, extra && extra(c), titleOf && titleOf(c)); }).join('') + '</div></div>';
     };
-    return row('Base', 'neutrals and quiet colours, anywhere', sm.neutrals) +
-      row('Colour ' + V.tt(1), 'at the face', sm.colours) +
+    return row('Base ' + V.tt(1), 'neutrals, wear freely', sm.neutrals) +
+      row('Quiet colours ' + V.tt(1), 'greyed enough to wear as a base', sm.colours) +
       row('Deliberate ' + V.tt(2), 'one per outfit', sm.deliberate) +
-      row('Below the belt ' + V.tt(3), 'trousers, shoes, belts', sm.below) +
+      // since 1.26 the trouser colours of the conventions, not the tier 3 colours (engine.js, summary)
+      row('Trousers', 'the classic trouser colours; grey first', sm.below) +
       row('Echo', 'repeats your own colouring ' + infoBtn('echo'), ec,
         function (c) { return ' ' + V.tt(c.tier) + '<span class="of">' + c.of + '</span>'; }, function (c) { return 'Echoes your ' + c.of; });
   }

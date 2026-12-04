@@ -37,6 +37,8 @@ interface ValetAnalysis {
   grey: number; hairBase: string | null; noGrey: { [k: string]: number | string } | null; season: string; tanFrom: string | null;
   contrast: number; contrastPair: string; contrastLevel: string; edges: object[]; contrastEdge: object | null;
   band: number[]; depth: number; depthLevel: string;
+  /** what a garment at the face needs against the skin (1.26): [at least, at most] L* apart; at most is the outfit's ceiling, 100 when there is none */
+  frame: number[];
   skinHue: number; lean: number; tempLevel: string; confidence: string; skinMeasured: boolean;
   /** the eyes: light, dark, between, unknown, or unconfirmed (from a photo, no name confirmed: 1.25); the name confirmed; a photo's nearest name; the lean they give, before any daylight comparison */
   eyeClass: string; eyeName: string | null; eyeGuess: string | null; leanRead: number; tempRead: string; undertone: string | null; tempWeight: number;

@@ -154,7 +154,7 @@
       else if (!neutralTheme && c.C >= 0.08 && ok[1] >= 0.08 && hueDist(c.h, ok[2]) >= 60 && hueDist(c.h, ok[2]) <= 150) avoid.push(Object.assign({ why: 'competes: neither neighbour nor opposite' }, c));
     });
     avoid.sort(function (a, b) { return a.dE - b.dE; });
-    const where = sc.tier === 1 ? { place: 'face', title: 'Suits you anywhere, at the face too', text: 'Build the outfit around it: a shirt, knit, tie or jacket in this colour, with the neutrals below.' }
+    const where = sc.tier === 1 ? { place: 'face', title: 'A base colour for you, at the face too', text: 'Build the outfit around it: a shirt, knit, tie or jacket in this colour, with the neutrals below.' }
       : sc.tier === 2 ? { place: 'face', title: 'Works at the face as the one deliberate colour', text: 'Wear it near the face as the outfit\'s single colour, and keep everything else neutral.' }
         : sc.tier === 3 ? { place: 'below', title: 'Not at your face: wear it below the belt', text: 'Trousers, shoes, a belt or a bag, with your neutrals and colours near the face.' + (versions.length ? ' Near the face, choose one of its versions that suit you.' : '') }
           : { place: 'below', title: 'Does not work for you near the face, and is loud anywhere', text: 'At most a small accent far from the face (socks, a bag), and only if you love it.' + (versions.length ? ' Better: one of its versions that does suit you.' : ' Choose another theme colour.') };

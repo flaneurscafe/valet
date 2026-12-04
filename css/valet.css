@@ -1484,3 +1484,7 @@ ul.sources { list-style: none; padding-left: 0; }
 @media print { .src-tag { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 /* the daylight checks before a first reading (you.js, renderDayTests) */
 .day-locked { font: 0.9rem/1.5 var(--sans); border-left: 3px solid var(--gold); padding: 0.3rem 0 0.3rem 0.7rem; margin: 0.4rem 0 0.8rem; }
+/* 1.26: colours alike on cloth shown as one swatch; the count of the others beside the name */
+.swatch .also { color: var(--muted); font-size: 0.66rem; }
+/* 1.26: a core colour that depends on a check other than warm or cool (contrast, vividness, pale colours) */
+.dep-key { color: var(--muted); font: 700 0.7rem/1 var(--sans); margin-left: 0.15rem; }
