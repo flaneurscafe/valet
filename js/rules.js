@@ -8,57 +8,58 @@
   'use strict';
   /* ---------- Thresholds, named ----------
      The numbers How it works states, in one place: each is a starting value, written down so it can be
-     argued with (section 1). A = from measurement or a definition, B = a working value or a convention;
-     the section is where How it works explains it. Change a threshold here, and the text with it. */
+     argued with (section 1). A = from measurement or a definition, B = a published convention (or the
+     owner's Style Guide), W = a working value of Valet's own, a number no source gives (1.32); A/W = a
+     measured quantity with a working value as its threshold. The section is where How it works explains it. Change a threshold here, and the text with it. */
   const PARAMS = {
-    neutralHue: 57, leanSpan: 12,                  // B §3  the skin-hue scale the named skin tones are built on (pink 57 − 7, golden 57 + 7); since 1.24 it no longer sets warm or cool
-    clearLean: 0.8,                                // B §3, §7  the lean that light or dark eyes give, and the least a cool or warm daylight comparison sets
-    eyeDarkL: 40,                                  // B §3  brown eyes darker than this are dark (Perrett 2023 compared dark brown with blue-grey); light brown, amber, hazel and green are between
-    eyeLeanMinL: 50,                               // A/B §3  the eyes set a lean only on skin at least this light: the faces tested had skin of about 51–57 (Perrett 2023, p. 9), and below about 50 melanin and yellowness part ways (Perrett and Sprengelmeyer 2021, p. 17)
-    tempWeight: { low: 0, medium: 0.5, confirmed: 1 },   // B §3, §8  how much the temperature rule counts: nothing without a reading, half from the eyes (no study tested men's faces), in full once the daylight comparison confirms it; it caps a tier only once confirmed
-    chromaStart: { light: 16.5, between: 19, dark: 21.5 },   // B §3  where a colouring's chroma starts, by the eyes: dark eyes drew more vivid colours, light eyes softer (Perrett 2023, pp. 20–23); inside the moderate band, as the effect is moderate
-    chromaHair: 1, hairDarkL: 25, hairLightL: 55,  // B §3  dark hair or brows (L* under 25) add 1, light or grey (over 55) take 1 (Perrett 2023, p. 23: a small effect)
-    contrastMedium: 25, contrastHigh: 45,          // B §3  low under 25, medium to 45, high above
-    bandLoMin: 8, bandLoFactor: 0.5,               // B §4  lower bound = max(8, 0.5 × contrast)
-    bandHiFactor: 1.5, bandHiAdd: 15,              // B §4  upper bound = 1.5 × contrast + 15
-    mergeFrom: 10, mergeTo: 20,                    // B §5  ΔE2000 from no separation to full
-    whiteC: 0.02, whiteAboveL: 5, whiteMergeFloor: 0.6,  // B §5  a white (OKLCH chroma under 0.02, 5 L* or more above the skin) is at worst tier 2 for separation, never failed
-    chromaMuted: 14, chromaClear: 24,              // B §3  a colouring's chroma: muted under 14, clear from 24 (and what the vivid-against-greyed comparison sets)
-    chromaExcess: 25,                              // B §7  C* above your own colouring that arrives before you (35 until 1.28: tier 4 was almost always empty; 25 is the lowest value that keeps every colour the owner's Style Guide keeps at the face)
-    colourWeights: { contrast: 0.3, merge: 0.2, temp: 0.25, chroma: 0.25 },   // B §8  how the four rules of a colour at the face add up to its score
-    tier1Score: 0.8, tier1Floor: 0.7,              // B §8  tier 1: score, and weakest rule
-    tier2Score: 0.62, tier2Floor: 0.45,            // B §8  tier 2
-    nearFrom: 1.5, nearTo: 7,                      // A/B §10  ΔE2000: a match below 1.5, a near miss up to 7 (leather shoes are not compared with the trousers)
-    stepOne: 7,                                    // B §10  ΔE2000: a shirt and the layer at its neck closer than this read as one on cloth and fail the light-dark step (1.29; until then a lightness step under 80% of the face's lower bound failed, and a white shirt under a light grey knit failed on most faces); short of the face's bound above it is a note
-    clashNotes: 3,                                 // B §9  colour rules noting the same outfit (face, temperature, colour families, statements) that add up to a clash (1.29)
-    halvesL: 12,                                   // B §13  top and trousers closer than this in L* are one long line (judged by build: Flusser pp. 52–54)
-    halvesStrong: 30,                              // B §13  a strong light-dark step between top and trousers, which cuts a short figure (Flusser p. 53) and marks where the legs start
-    patternMajor: 0.35,                            // B §11  a pattern that reads at 3 m is judged at the face by each colour covering at least this share of the cloth
-    echoC: 0.03, echoL: 30,                        // B §4  a colour of the hair or eyes is echoed by one of its hue (familyHue), with OKLCH chroma 0.03 or more and within 30 L* (Flusser pp. 23–24)
-    tieL: 12,                                      // B §10  L* between tie and shirt
-    sockDeepL: 40, sockDeepC: 0.12,                // B §10  a deep sock colour: L* under 40, OKLCH chroma 0.12 at most
-    sockFamilyHue: 35, sockLoudC: 0.2,             // B §10  socks in the trousers' colour family: hue within 35°; electric or neon from OKLCH chroma 0.2 (royal blue, 0.16, is strong but not electric); neutral below 0.025
-    columnL: 15,                                   // A/B §13  a tonal column: main pieces within 15 L*; and since 1.26 the least step a garment near the face needs from the skin (§4)
-    freeC: 0.06,                                   // B §9  a colour greyed below this OKLCH chroma reads as a neutral: free in the colour rule, and tier 1 can hold it
-    skinDoubtL: { light: 5, deep: 8, lightL: 60, deepL: 40 },   // B §2  how far a skin word or a colour set by hand can be off in lightness: about one step of the skin ladder where it is finest (Reeder 2010: adjacent words overlap), widening on deep skin, where the steps are twice as wide and words matched less well (1.27)
-    skinToneDoubt: 8,                              // B §2  and in undertone: one step of the skin ladder (pink, neutral, golden are 7° apart), plus about 1° for the rounding of a colour value on deep skin, so the neighbouring word is inside the range
+    neutralHue: 57, leanSpan: 12,                  // W §3  the skin-hue scale the named skin tones are built on (pink 57 − 7, golden 57 + 7); since 1.24 it no longer sets warm or cool
+    clearLean: 0.8,                                // W §3, §7  the lean that light or dark eyes give, and the least a cool or warm daylight comparison sets
+    eyeDarkL: 40,                                  // W §3  brown eyes darker than this are dark (Perrett 2023 compared dark brown with blue-grey); light brown, amber, hazel and green are between
+    eyeLeanMinL: 50,                               // A/W §3  the eyes set a lean only on skin at least this light: the faces tested had skin of about 51–57 (Perrett 2023, p. 9), and below about 50 melanin and yellowness part ways (Perrett and Sprengelmeyer 2021, p. 17)
+    tempWeight: { low: 0, medium: 0.5, confirmed: 1 },   // W §3, §8  how much the temperature rule counts: nothing without a reading, half from the eyes (no study tested men's faces), in full once the daylight comparison confirms it; it caps a tier only once confirmed
+    chromaStart: { light: 16.5, between: 19, dark: 21.5 },   // W §3  where a colouring's chroma starts, by the eyes: dark eyes drew more vivid colours, light eyes softer (Perrett 2023, pp. 20–23); inside the moderate band, as the effect is moderate
+    chromaHair: 1, hairDarkL: 25, hairLightL: 55,  // W §3  dark hair or brows (L* under 25) add 1, light or grey (over 55) take 1 (Perrett 2023, p. 23: a small effect)
+    contrastMedium: 25, contrastHigh: 45,          // W §3  low under 25, medium to 45, high above
+    bandLoMin: 8, bandLoFactor: 0.5,               // W §4  lower bound = max(8, 0.5 × contrast)
+    bandHiFactor: 1.5, bandHiAdd: 15,              // W §4  upper bound = 1.5 × contrast + 15
+    mergeFrom: 10, mergeTo: 20,                    // W §5  ΔE2000 from no separation to full
+    whiteC: 0.02, whiteAboveL: 5, whiteMergeFloor: 0.6,  // W §5  a white (OKLCH chroma under 0.02, 5 L* or more above the skin) is at worst tier 2 for separation, never failed
+    chromaMuted: 14, chromaClear: 24,              // W §3  a colouring's chroma: muted under 14, clear from 24 (and what the vivid-against-greyed comparison sets)
+    chromaExcess: 25,                              // W §7  C* above your own colouring that arrives before you (35 until 1.28: tier 4 was almost always empty; 25 is the lowest value that keeps every colour the owner's Style Guide keeps at the face)
+    colourWeights: { contrast: 0.3, merge: 0.2, temp: 0.25, chroma: 0.25 },   // W §8  how the four rules of a colour at the face add up to its score
+    tier1Score: 0.8, tier1Floor: 0.7,              // W §8  tier 1: score, and weakest rule
+    tier2Score: 0.62, tier2Floor: 0.45,            // W §8  tier 2
+    nearFrom: 1.5, nearTo: 7,                      // A/W §10  ΔE2000: a match below 1.5, a near miss up to 7 (leather shoes are not compared with the trousers)
+    stepOne: 7,                                    // W §10  ΔE2000: a shirt and the layer at its neck closer than this read as one on cloth and fail the light-dark step (1.29; until then a lightness step under 80% of the face's lower bound failed, and a white shirt under a light grey knit failed on most faces); short of the face's bound above it is a note
+    clashNotes: 3,                                 // W §9  colour rules noting the same outfit (face, temperature, colour families, statements) that add up to a clash (1.29)
+    halvesL: 12,                                   // W §13  top and trousers closer than this in L* are one long line (judged by build: Flusser pp. 52–54)
+    halvesStrong: 30,                              // W §13  a strong light-dark step between top and trousers, which cuts a short figure (Flusser p. 53) and marks where the legs start
+    patternMajor: 0.35,                            // W §11  a pattern that reads at 3 m is judged at the face by each colour covering at least this share of the cloth
+    echoC: 0.03, echoL: 30,                        // W §4  a colour of the hair or eyes is echoed by one of its hue (familyHue), with OKLCH chroma 0.03 or more and within 30 L* (Flusser pp. 23–24)
+    tieL: 12,                                      // W §10  L* between tie and shirt
+    sockDeepL: 40, sockDeepC: 0.12,                // W §10  a deep sock colour: L* under 40, OKLCH chroma 0.12 at most
+    sockFamilyHue: 35, sockLoudC: 0.2,             // W §10  socks in the trousers' colour family: hue within 35°; electric or neon from OKLCH chroma 0.2 (royal blue, 0.16, is strong but not electric); neutral below 0.025
+    columnL: 15,                                   // A/W §13  a tonal column: main pieces within 15 L*; and since 1.26 the least step a garment near the face needs from the skin (§4)
+    freeC: 0.06,                                   // W §9  a colour greyed below this OKLCH chroma reads as a neutral: free in the colour rule, and tier 1 can hold it
+    skinDoubtL: { light: 5, deep: 8, lightL: 60, deepL: 40 },   // W §2  how far a skin word or a colour set by hand can be off in lightness: about one step of the skin ladder where it is finest (Reeder 2010: adjacent words overlap), widening on deep skin, where the steps are twice as wide and words matched less well (1.27)
+    skinToneDoubt: 8,                              // W §2  and in undertone: one step of the skin ladder (pink, neutral, golden are 7° apart), plus about 1° for the rounding of a colour value on deep skin, so the neighbouring word is inside the range
     photoSkinErr: 7.6,                             // A §2  a phone photo's absolute skin error, ΔE2000 (Niakan et al. 2025, p. 602), in a laboratory set-up
-        contrastDoubt: 8,                              // B §4  how far a contrast reading can be off: about one named hair level (10 L*) at the brows' weight (0.8); a colour that would change tier a step lower is marked "depends on your contrast"
+        contrastDoubt: 8,                              // W §4  how far a contrast reading can be off: about one named hair level (10 L*) at the brows' weight (0.8); a colour that would change tier a step lower is marked "depends on your contrast"
     trousers: ['Mid grey', 'Charcoal', 'Navy', 'Stone', 'Khaki', 'Tan', 'Mid brown', 'Olive', 'Écru'],   // B §10  the trouser colours the Palette suggests (Flusser p. 114 and the classic odd-trouser colours)
-    formalWide: 3, formalMistake: 4,               // B §10  formality steps apart: a wide mix, and a mistake
-    coatSteps: 5,                                  // B §10  a coat this far below what it covers
-    neutralSnapDE: 6,                              // B §10  a colour this close to a library colour is that colour (a picker step, a photo's drift)
-    familyHue: 35,                                 // B §9–10  colours within 35° of hue are one family
-    squareSetDE: 5,                                // B §10  a pocket square this close to the tie, same pattern: bought as a set
-    patternShareDE: 10,                            // B §11  two patterns share a colour when two of their colours are this close
-    shortLegsPct: 30,                              // B §13  legs shorter than most: under the 30th percentile for the height
-    ankleBridgeL: 15,                              // B §13  socks within 15 L* of the trousers bridge them to the shoes
-    frameTall: 185, frameShort: 170,               // B §13  height (cm) that makes a frame large or small
-    frameBroad: 48, frameNarrow: 43,               // B §13  shoulder width (cm) that makes a frame large or small
+    formalWide: 3, formalMistake: 4,               // W §10  formality steps apart: a wide mix, and a mistake
+    coatSteps: 5,                                  // W §10  a coat this far below what it covers
+    neutralSnapDE: 6,                              // W §10  a colour this close to a library colour is that colour (a picker step, a photo's drift)
+    familyHue: 35,                                 // W §9–10  colours within 35° of hue are one family
+    squareSetDE: 5,                                // W §10  a pocket square this close to the tie, same pattern: bought as a set
+    patternShareDE: 10,                            // W §11  two patterns share a colour when two of their colours are this close
+    shortLegsPct: 30,                              // W §13  legs shorter than most: under the 30th percentile for the height
+    ankleBridgeL: 15,                              // W §13  socks within 15 L* of the trousers bridge them to the shoes
+    frameTall: 185, frameShort: 170,               // W §13  height (cm) that makes a frame large or small
+    frameBroad: 48, frameNarrow: 43,               // W §13  shoulder width (cm) that makes a frame large or small
     watchByWrist: [[15.5, 34, 38], [17, 36, 40], [18.5, 38, 42], [Infinity, 40, 44]],   // B §10  wrist under (cm): case range (mm)
-    watchOver: 4,                                  // B §10  mm over the range: large; more than this, far over
+    watchOver: 4,                                  // W §10  mm over the range: large; more than this, far over
     cufflinksMax: 18, cufflinksFar: 24,            // B §10  classic up to 18 mm; past 24 nothing makes up for it
-    ringMax: 15, ringFar: 20                       // B §10  a classic face up to 15 mm
+    ringMax: 15, ringFar: 20                       // W §10  a classic face up to 15 mm
   };
 
   /* ---------- The rules, one entry each ----------

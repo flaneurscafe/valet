@@ -64,7 +64,7 @@
      palette is rebuilt from it with the current rules, and any colour whose tier differs from the
      saved palette is listed. A file with a palette but no colouring gets its colouring from the
      palette, as set by hand. */
-  const VERSION = '1.32';
+  const VERSION = '1.33';
   function paletteFor(season) {
     const a = E.analyseProfile(E.seasonProfile(V.state, season)); if (!a) return null;
     const r1 = function (x) { return Math.round(x * 10) / 10; };
@@ -166,7 +166,13 @@
   function buildToc() {
     $('#howToc').innerHTML = $$('#howArticle section:not([hidden])').map(function (s) {
       return '<a href="#' + s.id + '">' + esc($('h2', s).textContent) + '</a>';
-    }).join('');
+    }).join('') + '<button type="button" class="btn ghost small toc-all" id="howOpenAll">Open every section</button>';
+    // each section's detail is folded under its "In brief" (1.33): one button opens or folds them all
+    $('#howOpenAll').addEventListener('click', function () {
+      const all = $$('#howArticle details.sec-more'), open = all.some(function (d) { return !d.open; });
+      all.forEach(function (d) { d.open = open; });
+      this.textContent = open ? 'Fold every section' : 'Open every section';
+    });
     $$('#howToc a').forEach(function (a) {
       a.addEventListener('click', function (e) {
         e.preventDefault();
@@ -223,6 +229,13 @@
     if (top === 'roadmap') { showTab('how'); setTimeout(function () { const r = document.getElementById('h-roadmap'); if (r) r.scrollIntoView({ block: 'start' }); }, 0); return true; }
     return false;
   }
+  // a link inside How it works to a passage in a folded section opens the fold first (1.33)
+  $('#howArticle').addEventListener('click', function (e) {
+    const a = e.target && /** @type {HTMLElement} */ (e.target).closest ? /** @type {HTMLElement} */ (e.target).closest('a[href^="#"]') : null;
+    const t = a && document.getElementById(a.getAttribute('href').slice(1));
+    if (t && t.closest('details:not([open])')) { e.preventDefault(); window.VWHY.reveal(t); t.scrollIntoView({ block: 'start' }); }
+  });
+  window.addEventListener('beforeprint', function () { $$('#howArticle details.sec-more').forEach(function (d) { d.open = true; }); });
   route(hash);
   window.addEventListener('hashchange', function () { route((location.hash || '').slice(1)); });
   /* ---------- Welcome: what Valet is and how to use it ----------

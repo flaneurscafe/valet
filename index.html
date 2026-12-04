@@ -13,13 +13,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Valet — dressing from theory</title>
 <meta name="description" content="Valet: a browser tool that works out which colours suit you from colour science and tailoring theory, and charts an outfit's lightness against your own colouring. Nothing leaves your browser.">
-<link rel="stylesheet" href="css/valet.css?v=1.32">
+<link rel="stylesheet" href="css/valet.css?v=1.33">
 </head>
 <body>
 <header class="masthead">
   <div class="brand">
     <h1>Valet</h1>
-    <p class="tagline">Dressing from theory, not from cases <button type="button" class="ver" id="verTag" title="What Valet is and how to use it">v1.32</button></p>
+    <p class="tagline">Dressing from theory, not from cases <button type="button" class="ver" id="verTag" title="What Valet is and how to use it">v1.33</button></p>
   </div>
   <div class="season-bar"><span class="flabel" id="seasonLabel">Season</span>
     <div class="seg" id="season" role="radiogroup" aria-labelledby="seasonLabel">
@@ -346,15 +346,15 @@
           <h2>In short</h2>
           <p class="lede">The whole of Valet on one page. The numbered sections below give every rule in full, with its numbers and sources.</p>
           <p><strong>The idea.</strong> Style advice usually teaches by example, which helps only as far as you resemble the man in the picture. Valet reads your colouring instead, from the names you choose, a photo and your own daylight checks, and applies rules that hold for any face. Every verdict says why it holds, so you can judge it yourself, and break a rule on purpose when you want to.</p>
-          <p><strong>Every rule says what it rests on.</strong> <span class="badge A">A</span> measured: perception science, or a defined standard. <span class="badge B">B</span> published convention, the agreed practice of tailoring. <span class="badge W">W</span> a working value of Valet's own, where no source gives a number. <span class="badge A">A</span><span class="badge B">B</span> both: the measurement is science, the threshold that turns it into a verdict is a convention or a working value. <span class="badge C">C</span> popular systems never validated, which Valet explains but never uses to judge you. Where convention and measurement disagree, the measurement wins.</p>
+          <p><strong>Every rule says what it rests on.</strong> <span class="badge A">A</span> measured: perception science, or a defined standard. <span class="badge B">B</span> convention, the agreed practice of tailoring, published or from the owner's Style Guide. <span class="badge W">W</span> a working value of Valet's own, where no source gives a number. <span class="badge A">A</span><span class="badge B">B</span> both: the measurement is science, the threshold that turns it into a verdict is a convention or a working value. <span class="badge C">C</span> popular systems never validated, which Valet explains but never uses to judge you. Where convention and measurement disagree, the measurement wins.</p>
           <p><strong>What an outfit is checked for</strong>, in the order of the Outfit Check card:</p>
           <ul>
-            <li><a href="#r-face">Colour against your skin</a> <span class="badge A">A</span><span class="badge B">B</span>: every colour near the face should be tier 1 or 2 for you. The tiers come from how a colour separates from your skin and matches your contrast, depth, warmth and vividness (sections 3 to 8).</li>
+            <li><a href="#r-face">Colour against your skin</a> <span class="badge A">A</span><span class="badge W">W</span>: every colour near the face should be tier 1 or 2 for you. The tiers come from how a colour separates from your skin and matches your contrast, depth, warmth and vividness (sections 3 to 8).</li>
             <li><a href="#r-temp">One temperature</a> <span class="badge B">B</span> above the waist: no warm piece among cool ones, or the reverse.</li>
-            <li><a href="#r-step">A light-dark step</a> <span class="badge A">A</span><span class="badge B">B</span> near the face, sized to your own contrast, so the face has an edge.</li>
+            <li><a href="#r-step">A light-dark step</a> <span class="badge A">A</span><span class="badge W">W</span> near the face, sized to your own contrast, so the face has an edge.</li>
             <li><a href="#r-frame">A frame</a> <span class="badge B">B</span>: a collar, lapels, a roll neck or a scarf around the face.</li>
             <li><a href="#r-sheen">No shine</a> <span class="badge B">B</span> near the face.</li>
-            <li><a href="#r-pnear">Patterns</a> <span class="badge A">A</span><span class="badge B">B</span>: at most two near the face, at <a href="#r-pscale">different scales</a>, with one plain layer, judged as they look across a room.</li>
+            <li><a href="#r-pnear">Patterns</a> <span class="badge A">A</span><span class="badge W">W</span>: at most two near the face, at <a href="#r-pscale">different scales</a>, with one plain layer, judged as they look across a room.</li>
             <li><a href="#r-metal">One metal</a> <span class="badge B">B</span> through the outfit.</li>
             <li><a href="#r-below">The feet</a> <span class="badge B">B</span>: shoes the trousers' depth or darker, <a href="#r-socks">socks</a> taken from the trousers, not the shoes.</li>
             <li><a href="#r-formality">Formality and season</a> <span class="badge B">B</span>: pieces of one register, right for the occasion, in cloth for the time of year.</li>
@@ -367,7 +367,7 @@
 
         <section id="h-roadmap">
           <h2>Roadmap: how far to trust each part</h2>
-          <p class="lede">What is checked, what is still being verified, and what comes next. Read a verdict with this in mind: a rule marked <span class="badge A">A</span> rests on measurement or a defined standard, one marked <span class="badge B">B</span> on published convention, one marked <span class="badge W">W</span> on a working value of Valet's own.</p>
+          <p class="lede">What is checked, what is still being verified, and what comes next. Read a verdict with this in mind: a rule marked <span class="badge A">A</span> rests on measurement or a defined standard, one marked <span class="badge B">B</span> on convention (published, or the owner's Style Guide), one marked <span class="badge W">W</span> on a working value of Valet's own.</p>
           <p><strong>Checked on every change.</strong> The tests that run before each version: the colour rules never contradict each other (600 colourings); the Palette and the Dresser agree at the face; the Dresser's verdicts keep their promises (classics never fail, colours that fight never pass, a "depends" colour always says so); Fit and Proportion keep theirs (the same body entered two ways gives the same answer, the cut holds within the tape's error, every tab gives the same sleeve); 23 combinations from Flusser and Gentleman's Gazette are judged as their sources judge them. Three reviews in December 2026 tested the Palette, the Dresser, and Fit and Proportion, and a fourth How it works; the fixes they asked for are in 1.27 to 1.32. They were written by an AI assistant (Claude) asked to act as an outside reviewer, not by independent experts, so they check the rules against each other and against the sources, not against people.</p>
           <p><strong>Still being verified: trust these less.</strong></p>
           <ul>
@@ -393,7 +393,7 @@
             <dt>ΔE2000</dt><dd>One number for how different two colours look (CIEDE2000, the standard formula). Under 2 is hard to see; 10 is plainly different. Valet counts a garment under 10 from your skin as blending with it, and one over 20 as fully apart (section 5).</dd>
             <dt>OKLCH</dt><dd>A newer colour space whose hues are spaced more evenly to the eye, used for which colours go together. Its chroma runs from 0 to about 0.37.</dd>
             <dt>Score and tier</dt><dd>Each colour gets a score from 0 to 1 at your face; the tier (1 to 4) says where it can go. A check on an outfit scores the same way: under 0.5 it fails, under 0.85 it is noted.</dd>
-            <dt>The badges</dt><dd><span class="badge A">A</span> measured science; <span class="badge B">B</span> convention; <span class="badge A">A</span><span class="badge B">B</span> a measurement with a working threshold; <span class="badge C">C</span> popular but untested, explained and not used.</dd>
+            <dt>The badges</dt><dd><span class="badge A">A</span> measured, or a defined standard; <span class="badge B">B</span> convention, published or from the owner's Style Guide; <span class="badge W">W</span> a working value of Valet's own; <span class="badge A">A</span><span class="badge B">B</span> or <span class="badge A">A</span><span class="badge W">W</span> a measurement with a convention or a working value as its threshold; <span class="badge C">C</span> popular but untested, explained and not used.</dd>
             <dt>1 m, 3 m, 10 m</dt><dd>Talking distance, across a room, across a street: what a cloth looks like at each (section 11).</dd>
             <dt>Ease</dt><dd>How much bigger a garment is than the body under it: the room it leaves (section 14).</dd>
           </dl>
@@ -402,11 +402,12 @@
         <section id="h-idea">
           <h2>1. The idea</h2>
           <p class="lede">In brief: Valet reads your colouring, applies rules that hold for any face, and says why each verdict holds, so you can judge it yourself and break a rule on purpose.</p>
+          <details class="sec-more"><summary>The whole section</summary>
           <p>Books on menswear mostly teach by example: this man in this jacket with this tie. That helps only as far as you resemble the man in the picture. Underneath the examples sit a few rules that are well understood and can be measured. Valet measures you, applies the rules and tells you <em>why</em> each verdict holds, so you can apply the reasoning yourself.</p>
           <p>Every rule carries an evidence badge:</p>
           <ul class="badges-legend">
             <li><span class="badge A">A</span> <strong>Measured.</strong> Perception science, measured and replicated (colour difference, simultaneous contrast, the visibility of fine detail), or a defined standard (a European jacket size is half the chest).</li>
-            <li><span class="badge B">B</span> <strong>Published convention.</strong> Long-standing practice in tailoring and colour, stated by the menswear writers, Flusser first. Stable across sources, but not tested by experiment.</li>
+            <li><span class="badge B">B</span> <strong>Convention.</strong> Long-standing practice in tailoring and colour, stated by the menswear writers, Flusser first, or, where no published source has been found yet, by the owner's Style Guide (unpublished; the rule says so). Stable across sources, but not tested by experiment.</li>
             <li><span class="badge W">W</span> <strong>Working value.</strong> A number Valet chose where no source gives one, so that the rules agree with each other and with the Style Guide. Written down in one place in the code, open to argument, and the first to change if a test says otherwise.</li>
             <li><span class="badge C">C</span> <strong>Popular system.</strong> Widely used but not validated, such as "seasonal" colour analysis. Valet does not use these to score you.</li>
           </ul>
@@ -427,11 +428,13 @@
             <li><strong>It asks for some effort.</strong> Naming your skin, hair and eyes is enough to start. The measurements are optional; seven can be taken alone, six are easier with help, and three (shoulder width, arm and back-neck to floor) need a second person.</li>
           </ul>
           <p>Rules can be broken on purpose. A break reads as intentional when it is repeated and set against a calm base. The Dresser allows one such break, a loud repeat or a strong colour below the belt, and calls it the outfit's bold move rather than a mistake. Whether a break is repeated elsewhere is not checked.</p>
+          </details>
         </section>
 
         <section id="h-measure">
           <h2>2. Measuring colour from a photo</h2>
-          <p class="lede">In brief: a phone photo shifts colours with the light. A sheet of white paper beside your face shows how far, and Valet corrects your skin, hair and eyes by the same amount.</p>
+          <p class="lede">In brief: a phone photo shifts colours with the light. A sheet of white paper beside your face shows how far, and Valet corrects your skin, hair and eyes by the same amount. Even then a photo is trusted for your contrast, the step between skin and hair; your exact skin colour stays a range.</p>
+          <details class="sec-more"><summary>The whole section</summary>
           <p>A camera records colour under whatever light falls on you. Warm indoor light makes everyone look golden; a cloudy window makes everyone look grey. So Valet asks you to sample a sheet of <strong>white paper</strong> in the same photo.</p>
           <p><span class="badge A">A</span> The correction works the way the eye adapts to light, a <em>von Kries</em> adaptation <span class="cite">[<a href="#ref-2">2</a>]</span>. Each sample is turned into three signals like those of the eye's cones (with the Bradford transform <span class="cite">[<a href="#ref-14">14</a>]</span> used in colour management). Each signal is scaled until the paper reads as a neutral white (L* ≈ 95), and the result is turned back into a colour. The same scaling is applied to your skin, hair and eye samples, which also normalises exposure. Each sample is averaged over a small patch, in linear light, to suppress noise.</p>
           <p>Colours are then converted from sRGB to <strong>CIELAB</strong> (CIE 1976 <span class="cite">[<a href="#ref-4">4</a>]</span>, D65 white): L* is lightness (0 black to 100 white), a* runs green to red, b* blue to yellow. Chroma C* is the distance from grey, and the hue angle h is the direction: the measured form of Munsell's hue, value and chroma <span class="cite">[<a href="#ref-3">3</a>]</span>.</p>
@@ -454,13 +457,15 @@
             <li><strong>From a photo:</strong> ΔE2000 7.6 in each direction of lightness, red-green and yellow-blue, and in the directions between them. The error moves the whole picture, so your hair and eyes sampled in it move with the skin, and the contrast the photo measured stands (it is a difference within one picture, which a photo measures well <span class="cite">[<a href="#ref-16">16</a>]</span>), except where a shift runs into white or black. If you also picked a skin word and it disagrees with the photo by more than that, the range takes in the word's range too: it widens rather than trusting the photo.</li>
           </ul>
           <p>A colour that suits you at the face for the skin as read but not for some skin in the range is marked <em>depends on your exact skin</em> (section 8). No test at home settles that, so the mark stays; the advice is to try the colour on before buying. A clash with your skin fails an outfit only if it holds across the whole range; if it holds only somewhere in it, it is a note (section 10). The numbers are Valet's working values, set from the studies above, not measured on Valet's own users.</p>
+          </details>
         </section>
 
         <section id="h-dimensions">
           <h2>3. The four dimensions of your colouring</h2>
           <p class="lede">In brief: four numbers describe your colouring. Contrast is how much light and dark your face carries; depth, how light or dark it is overall; temperature, whether cool or warm colours suit you, read from your eyes; chroma, how vivid your colouring is. Contrast matters most.</p>
+          <details class="sec-more"><summary>The whole section</summary>
           <dl class="defs">
-            <dt>Contrast <span class="badge A">A</span> <span class="badge B">B</span></dt>
+            <dt>Contrast <span class="badge A">A</span> <span class="badge W">W</span></dt>
             <dd>The strongest lightness step (ΔL*) between your skin and a feature: hair, eyes, and the whites of the eyes. Below 25 is low, 25–45 medium, above 45 high. Lightness contrast between features and skin is a studied property of faces <span class="cite">[<a href="#ref-16">16</a>]</span>; using it to choose clothes is the tailoring convention <span class="cite">[<a href="#ref-50">50</a>, pp. 20–22, 26–31]</span>. Three refinements, all working values:
               <ul>
                 <li><strong>Hair.</strong> Hair frames the whole face, so its step counts in full. With no hair, the same colour survives only in the brows, a thin line; that step counts at 80%.</li>
@@ -470,8 +475,8 @@
             </dd>
             <dt>Depth <span class="badge A">A</span> <span class="badge W">W</span></dt>
             <dd>The average lightness of what is seen, weighted by area: skin 1, eyes 0.08, and hair 0.08 (brows only), 0.45 (short) or 0.85 (long). Lightness is measured (A); the area weights are working values (W). A fair, bald head is light; the same face under long dark hair is medium.</dd>
-            <dt>Temperature lean <span class="badge A">A</span> <span class="badge B">B</span></dt>
-            <dd>Whether cool or warm colours suit you, taken from your eyes. Light eyes (blue or grey) give a cool lean, dark brown eyes a warm one, and eyes between the two (green, hazel, amber, light brown) give none. The lean counts half, and never keeps a colour from the face on its own, until you confirm it with the daylight comparison on the You tab. It counts only on skin at least as light as the faces tested so far (L* 50, below). The evidence is perception (<span class="badge A">A</span>); the thresholds and the half weight are Valet's (<span class="badge B">B</span>).
+            <dt>Temperature lean <span class="badge A">A</span> <span class="badge W">W</span></dt>
+            <dd>Whether cool or warm colours suit you, taken from your eyes. Light eyes (blue or grey) give a cool lean, dark brown eyes a warm one, and eyes between the two (green, hazel, amber, light brown) give none. The lean counts half, and never keeps a colour from the face on its own, until you confirm it with the daylight comparison on the You tab. It counts only on skin at least as light as the faces tested so far (L* 50, below). The evidence is perception (<span class="badge A">A</span>); the thresholds and the half weight are Valet's (<span class="badge W">W</span>).
               <p id="c-temp-history"><strong>Why not the skin's hue.</strong> Colour analysts read warm or cool from the hue angle of the skin: pinker skin cool, more golden skin warm. Valet does not, for three reasons. First, a phone cannot measure it. Three photos of one face, taken minutes apart in the same daylight with white paper, read its hue anywhere from clearly cool to nearly neutral; and even in a laboratory, with a chin rest, a ring light and fixed camera settings, phone apps missed forehead colour by about 7.6 units of colour difference (ΔE00) against a spectrophotometer, twice their error on the difference between two people <span class="cite">[<a href="#ref-93">93</a>, pp. 602–603]</span>, and more than the whole gap between a "pink" and a "golden" skin. Second, it is hard to judge by eye: on real skin texture the smallest colour difference people can see is two to three times that on a flat colour patch <span class="cite">[<a href="#ref-94">94</a>, p. 10]</span>, so a test that asks you to see your own undertone sits at the edge of what eyes can do. Third, the test often used to settle it, navy against camel, compared a dark colour with a light one, and a darker surround makes the skin beside it look lighter <span class="cite">[<a href="#ref-96">96</a>, p. 1142]</span>; darker clothing made faces look fairer in a study with real sweatshirts <span class="cite">[<a href="#ref-95">95</a>]</span>. So navy could win for its depth, not for being cool.</p>
               <p id="c-temp-eyes"><strong>What the experiments show.</strong> Two experiments asked observers to choose the garment colour that best suited each face, and they turned the question round. In the first, the faces that looked fair and those that looked tanned differed in melanin: lighter and less yellow against darker and yellower (b* 17 against 23). Their hue barely differed, 26° against 28° (in the HSV scale the study used; about 62 to 67° in CIELAB), and their redness not at all <span class="cite">[<a href="#ref-21">21</a>, p. 8]</span>. Observers chose cool hues 58% of the time for the fair faces and 37% for the tanned <span class="cite">[<a href="#ref-21">21</a>, p. 10]</span>. The second took the face apart. Changing only the skin's melanin, with the eyes and hair left as they were, made no difference at all: warm colours were chosen 57% of the time either way <span class="cite">[<a href="#ref-91">91</a>, p. 13]</span>. Changing only the eyes did: with dark brown irises, warm colours 59% of the time; with blue-grey ones, 45% <span class="cite">[<a href="#ref-91">91</a>, p. 20]</span>. Observers followed the eyes even when they were told to match the skin <span class="cite">[<a href="#ref-91">91</a>, p. 25]</span>. Dark eyes also drew more vivid and darker colours, light eyes cooler, softer and lighter ones; dark hair and brows made vivid colours a little more likely and made no difference to warmth <span class="cite">[<a href="#ref-91">91</a>, pp. 20–23]</span>. So Valet now takes the lean from the eyes.</p>
               <p id="c-temp-limits"><strong>Why it counts half, and where it does not count.</strong> No study has tested men's faces. Every face in both experiments was a young White woman's (the observers in the second included men <span class="cite">[<a href="#ref-91">91</a>, p. 8]</span>; the faces did not), and the light eyes were blue-grey. Applying the finding to men is a reasonable step, not a measured one, and it is the first thing to revisit when a study of men's faces appears. Older faces, green, hazel, amber and light brown eyes, and skin darker than the faces tested were not tested either: the faces tested had skin of about L* 51 to 57 <span class="cite">[<a href="#ref-91">91</a>, p. 9]</span>, and in skin darker than about L* 50 more melanin stops making skin yellower <span class="cite">[<a href="#ref-21">21</a>, p. 17]</span>, so the link may not hold there. The author notes that in populations where eye colour varies little, skin may matter more <span class="cite">[<a href="#ref-91">91</a>, p. 26]</span>. The effect itself is moderate, 45% against 59%. So Valet uses the eyes as a lean, not a rule: it counts half; it gives no lean for eyes between light and dark, nor on skin darker than L* 50; and eyes sampled from a photo count only once you confirm their name. A photo samples one point of the iris, which often catches the ring round the pupil or the shadow of the brow: a green-grey iris with an amber ring can read as dark brown and turn a cool palette warm. The sample still sets the light-dark step between iris and skin, which a photo measures well. The skin's hue is still measured and shown: it decides how close a garment comes to your skin (section 5), not warm or cool.</p>
@@ -527,14 +532,15 @@
             <li><strong>Colouring becomes a little more muted.</strong> Grey has almost no chroma; light or grey hair (L* over 55) starts your colouring's chroma one step lower (section 3), so very vivid colours overpower you a little sooner.</li>
           </ul>
           <p class="note"><strong>Limits.</strong> Grey rarely arrives evenly; temples and beard usually go first, and Valet uses one figure for the whole head. Up close, salt-and-pepper hair is itself a fine pattern, which the score ignores. Separately from hair, the contrast between features and skin falls with age and is one of the cues by which age is judged (<span class="cite">[<a href="#ref-19">19</a>]</span>, measured on women's faces), so a reading taken ten years ago is worth repeating. Flusser notes the same of age, which lightens hair and skin, and dresses the older Fred Astaire in tonal clothes to match <span class="cite">[<a href="#ref-50">50</a>, p. 24]</span>.</p>
-
+          </details>
         </section>
 
         <section id="h-contrast">
           <h2>4. Contrast matching</h2>
           <p class="lede">In brief: clothes near the face should carry about as much light-dark contrast as the face itself. Much more and they take the attention; much less and the face loses its edge.</p>
+          <details class="sec-more"><summary>The whole section</summary>
           <p><span class="badge B">B</span> The tailoring convention, from Flusser <span class="cite">[<a href="#ref-50">50</a>, pp. 20–22]</span>: a face reads as balanced when the contrast of what surrounds it is in the same range as the face's own contrast. If the clothes near the face are much more contrasty than the face, they take the attention; if they are much less, the face loses definition. Valet applies this in two places.</p>
-          <p>Your face's contrast sets a band. The lower bound is the least step your own features show; the upper bound is how much a muted face carries before the clothes take over:</p>
+          <p><span class="badge W">W</span> Your face's contrast sets a band. The lower bound is the least step your own features show; the upper bound is how much a muted face carries before the clothes take over:</p>
           <p class="formula">lower = max(8, 0.5 × contrast) &nbsp;&nbsp; upper = 1.5 × contrast + 15</p>
           <p><strong>Shirt against the layer over it.</strong> The lightness chart and the Dresser check that the shirt and the layer that meets it at the neck differ by at least the lower bound, so the face has a frame: this is where the clothes match the face, as Flusser has it <span class="cite">[<a href="#ref-50">50</a>, p. 20]</span>, together with the outfit's contrast (section 9).</p>
           <p id="r-ceiling"><strong>One ceiling.</strong> Only a muted face has a limit on how strong light against dark may be: black and white "bully" it, while a medium face has the most latitude <span class="cite">[<a href="#ref-50">50</a>, pp. 26, 28]</span>. So the upper bound phases in from a contrast of 35 (no limit) to 25 (the full bound), and that one ceiling judges everything heavy: the step at the collar, the outfit's range (section 9), a colour against your skin (below), a pattern near the face (section 11) and an acetate frame.</p>
@@ -542,41 +548,49 @@
           <p class="note"><strong>Why not half your contrast.</strong> Asking a single colour to stand as far from the skin as half your face's contrast gives one piece the outfit's job, matching the face, and runs the wrong way on the commonest case: on fair skin with dark hair, the stronger the contrast, the further a colour would have to stand from the skin, and white, which cannot stand far from fair skin, would be marked down on exactly the faces that carry it best. Flusser's rule is about the clothes together, the shirt against the suit and the tie's stripes <span class="cite">[<a href="#ref-50">50</a>, pp. 20–22]</span>, and Valet already checks it there. The 15 is Valet's working value, taken from its tonal-column rule rather than invented for this.</p>
           <p id="r-glasses"><span class="badge A">A</span> <span class="badge B">B</span> <strong>Glasses.</strong> A frame is the one line that is always at the face, so the same ceiling judges it. The lightness step between an acetate frame, in the colour you choose, and your skin is compared with the ceiling: above it, the frame is the strongest edge at the face and is seen before the face. On a low-contrast face a black frame usually crosses it, and honey tortoiseshell, grey, clear or thin metal frames sit with the face instead; on a high-contrast face the black frame belongs. Flusser shows the opposite use, black frames chosen to give a low-intensity face more attention <span class="cite">[<a href="#ref-50">50</a>, p. 21]</span>: the measurement is the same, and the judgement differs on whether that strength helps the face or competes with it. Metal frames are thin lines and clear frames show the skin through them, so only acetate is judged, and its step is measured from the colour you set. Glasses are worn with an outfit, so they are set among the accessories in the Dresser and saved with each outfit, and the verdict appears there.</p>
           <p class="note"><strong>Limit.</strong> The convention was written from mostly light-skinned examples; Flusser gives deep skin one page <span class="cite">[<a href="#ref-50">50</a>, p. 33]</span>. He reads it as medium to high contrast, because a dark face beside a white shirt makes a strong step. He takes that step as the yardstick for how much contrast the clothes should carry, so on his reading the darkest skin carries the most. The whites-of-the-eyes term is Valet's own way of correcting that: on deep skin the step between the skin and the whites of the eyes is the strongest in the face. The whites of the eyes are a small feature, like the iris, so their step counts at the same reduced weight (see the iris above). A very deep face with black hair and dark eyes then reads as medium contrast rather than high; lighter hair or grey raises it. Here Valet and the book part: Valet measures the steps within the face, the book measures the face against a white shirt. Neither has been tested on observers.</p>
+          </details>
         </section>
 
         <section id="h-merge">
           <h2>5. Separation from the skin</h2>
           <p class="lede">In brief: a colour too close to your skin, in lightness and hue together, lets the face blur into the garment. A garment near the face needs a clear step from the skin.</p>
-          <p><span class="badge A">A</span> <span class="badge B">B</span> When a colour is close to your skin in lightness <em>and</em> hue, face and garment separate weakly. Valet measures the distance with <strong>CIEDE2000</strong>, the standard formula for perceived colour difference <span class="cite">[<a href="#ref-15">15</a>]</span>, and scores it from 0 at ΔE 10 to full at ΔE 20.</p>
-          <p>Those two numbers are convention, not science. A ΔE of 10 between two flat patches is plainly visible; the claim is only that, across a soft boundary with shadow and texture and at talking distance, differences in this range give the face a weak edge. CIEDE2000 was also built for small differences and is less exact for large ones. Beige, camel and oatmeal usually fail here for fair skin.</p>
+          <details class="sec-more"><summary>The whole section</summary>
+          <p><span class="badge A">A</span> <span class="badge W">W</span> When a colour is close to your skin in lightness <em>and</em> hue, face and garment separate weakly. Valet measures the distance with <strong>CIEDE2000</strong>, the standard formula for perceived colour difference <span class="cite">[<a href="#ref-15">15</a>]</span>, and scores it from 0 at ΔE 10 to full at ΔE 20.</p>
+          <p>Those two numbers are working values, not science. A ΔE of 10 between two flat patches is plainly visible; the claim is only that, across a soft boundary with shadow and texture and at talking distance, differences in this range give the face a weak edge. CIEDE2000 was also built for small differences and is less exact for large ones. Beige, camel and oatmeal usually fail here for fair skin.</p>
           <p>Whether a colour close to your skin in both colour and lightness still frames your face is the one thing here your own eyes settle better than a formula: the pale-colours daylight test (section 7) decides it. White is the exception. CIEDE2000 weighs lightness differences less near white, so on very fair skin white comes out about as close as écru does. Yet a white collar is the classic frame of the face <span class="cite">[<a href="#ref-50">50</a>, p. 123]</span>, and the eye separates it from skin by its lack of colour as well as its lightness. So a white or near-white (OKLCH chroma under 0.02) that is lighter than your skin is never a failure at the face: 15 or more lighter, it does not read as one tone with the skin and is tier 1, the classic shirt; within 15 (on very fair skin) it is tier 2, best as the light half of a step under a darker layer, which section 4 scores separately. The same 15 is the separation every colour needs (section 4), so the two rules agree.</p>
+          </details>
         </section>
 
         <section id="h-sim">
           <h2>6. Simultaneous contrast (Chevreul)</h2>
           <p class="lede">In brief: colours side by side push each other towards their opposites. A green collar makes the skin look redder, a yellow one bluer; Valet counts this as a small push, not a rule.</p>
+          <details class="sec-more"><summary>The whole section</summary>
           <p><span class="badge A">A</span> <span class="badge B">B</span> In 1839 the chemist Michel Eugène Chevreul <span class="cite">[<a href="#ref-1">1</a>]</span>, working on dyes at the Gobelins tapestry works, showed that two colours placed side by side each push the other toward its opposite. A green collar makes the skin above it look redder; a yellow one makes fair skin look bluer, which reads as grey or tired; blue and violet push skin slightly warmer.</p>
           <p>The direction of the push is science. Its size on a real face is not well measured, and whether a given push flatters is a judgement. Valet estimates it by moving your skin's a* and b* one tenth of the garment's own a* and b* in the opposite direction, then checks whether the result emphasises something unwanted: ruddiness, a grey cast or sallowness.</p>
           <p>A second, physical effect works the other way: light reflected off the garment tints the jaw and neck with the garment's own colour. Valet does not model it.</p>
           <p><span class="badge A">A</span> <span class="badge B">B</span> <strong>Redness</strong> (set on the You tab). A red or pink beside a ruddy skin is echoed by the red in it and picks it out; green, the complement of red, makes the skin look redder by simultaneous contrast. Colour analysts give the same rule: to de-emphasise a colour in your colouring, avoid its complement, so sallow skin looks more yellow beside purple <span class="cite">[<a href="#ref-20">20</a>]</span>. Both effects grow with saturation and shrink for dark, muted colours; blues and greys are the calm choice. Flusser takes the other view for a slightly ruddy skin: he pairs it with reddish or burgundy neckwear, to repeat its colour <span class="cite">[<a href="#ref-50">50</a>, pp. 23, 31]</span>, and plays up rosy cheeks or a tan by keying them to a scarf or tie close to the face <span class="cite">[<a href="#ref-50">50</a>, p. 24]</span>, as he repeats a man's own colouring generally (section 18). The two views meet on size. Simultaneous contrast grows with the area of the inducing colour, and Flusser's examples are all small pieces at the neck. So Valet holds a red or pink against a ruddy skin in a shirt, knit, jacket or coat, and not in a tie, scarf, pocket square or flower, where it is the echo Flusser recommends; where he and a rule of Valet's disagree, he decides. Green keeps its push at any size, as nothing in Flusser argues for it.</p>
+          </details>
         </section>
 
         <section id="h-temp">
           <h2>7. Temperature and chroma</h2>
           <p class="lede">In brief: near the face, a colour's warmth should agree with the lean of your colouring, and it should be no more vivid than your colouring carries. Warmth counts only as far as your lean is known.</p>
+          <details class="sec-more"><summary>The whole section</summary>
           <p><span class="badge B">B</span> Colours are warm (reds, oranges, yellows, olive, camel) or cool (blues, blue-greens, violets), with blue-reds such as burgundy and rose near neutral. Valet derives this from the hue angle and weakens it for greyish colours. Near the face, a colour's temperature should agree with your lean; if your lean is neutral, only strong extremes are penalised. The two meet without a step: the penalty on strong extremes fades as the lean nears the edge of neutral, where the pull against the lean takes over, so a reading a hair either side of that edge gives nearly the same scores. A colour that lowers the score is called slightly warm or slightly cool, never neutral.</p>
-          <p><span class="badge A">A</span> <span class="badge B">B</span> Your lean comes from your eyes (section 3, where the two experiments behind it are described, with their limits <span class="cite">[<a href="#ref-21">21</a>, <a href="#ref-91">91</a>]</span>). Observers matched cool clothes to light eyes and warm clothes to dark brown eyes; that it should carry over from the women's faces they judged to men's is Valet's assumption, so the rule stays partly at B.</p>
+          <p><span class="badge A">A</span> <span class="badge W">W</span> Your lean comes from your eyes (section 3, where the two experiments behind it are described, with their limits <span class="cite">[<a href="#ref-21">21</a>, <a href="#ref-91">91</a>]</span>). Observers matched cool clothes to light eyes and warm clothes to dark brown eyes; that it should carry over from the women's faces they judged to men's is Valet's assumption, so the rule stays partly at B.</p>
           <p id="r-temp-weight"><span class="badge B">B</span> <strong>How much it counts.</strong> The rule above says how far a colour pulls against your lean; how much of that pull counts at the face depends on how far the lean itself can be trusted (its confidence, section 3). With light or dark brown eyes it counts half. With eyes between the two, none set, eyes from a photo without white paper, or skin darker than the faces tested, there is no lean and it counts for nothing. In neither case can it keep a colour from the face on its own: it lowers the score, as one rule of four, and the colour stays at the face if the other three carry it. <strong>The daylight comparison</strong> (Daylight tests, on the You tab: cool against warm, the same depth): hold a cool piece and a warm piece of the same depth at the jaw in turn, by a window, such as navy and dark brown or a white shirt and a cream one; if the cool one makes the face look clearer, you are cool; the warm one, warm; if neither wins, neutral. The two must be equally dark, because a darker piece makes the skin beside it look lighter <span class="cite">[<a href="#ref-96">96</a>, p. 1142; <a href="#ref-95">95</a>]</span>, and a dark piece against a light one then shows lightness, not warmth. Gentleman's Gazette reads undertone by eye in the same spirit <span class="cite">[<a class="web" href="#ref-74">74</a>]</span>; the pairs are Valet's own (B). Once recorded, temperature counts in full and takes part in the floor; a cool or warm result is a difference you saw, so it sets a clear lean that way (0.8 of the scale, the same strength the eyes give), and neutral is neutral. What the eyes give stays on the profile card beside it.</p>
           <p id="r-daylight-tests"><span class="badge B">B</span> <strong>Two more daylight tests.</strong> Both are optional and on the You tab under Daylight tests; a recorded answer replaces Valet's starting point. <em>Vivid against greyed, the same colour</em> settles how vivid a colour can be at your face. Without it Valet starts from your eyes and hair, inside the moderate band (section 3: the photo's own reading is far too vivid). Hold a vivid piece and a greyed one of about the same colour and depth, such as a bright blue and a slate blue, or an emerald and a sage: if the greyed one looks better you are soft, and your colouring's chroma is capped at the top of the muted band (14); if the vivid one, clear, at least the start of the clear band (24); no clear difference keeps it within the moderate band. <em>A colour as light as your skin, against white</em> settles the colours told from your face by hue alone: close to your skin in colour (inside the merging zone of section 5) and in lightness (within the 15 of section 4). An edge of hue alone is softer than one of light against dark <span class="cite">[<a href="#ref-100">100</a>, <a href="#ref-101">101</a>]</span>, though a hue border still marks where one surface ends; how much it matters differs from face to face, so the test asks your face. Valet names the colour to hold: the library neutral closest to your skin's lightness. If it blends, only lightness counts as definition for such colours; if it holds, hue counts as before. Until a test is done, the Palette counts the colours near the face it would move, and each swatch's tooltip says which test it hangs on.</p>
           <p><span class="badge A">A</span> <span class="badge B">B</span> <strong>One angle, two pigments.</strong> The skin's hue angle is a single number: the direction between its redness (a*) and its yellowness (b*). Skin research keeps the two apart. Yellowness comes mainly from melanin and from carotenoids in the diet, and observers judge yellower, lighter faces as healthier <span class="cite">[<a href="#ref-22">22</a>]</span>; redness comes mostly from blood in the skin. One angle hides which of them moved, so a ruddy face and a sallow one can share a hue. Your profile shows a* and b* beside the angle, and redness has a rule of its own (the Redness setting, section 6). This is one more reason the angle does not set the lean: faces that look warm and cool differ in yellowness and lightness, not in hue (section 3).</p>
           <p><span class="badge C">C</span> <strong>Not used: a "healthy glow" bonus.</strong> By simultaneous contrast a blue or violet collar pushes the skin beside it a little towards yellow, and yellower skin looks healthier in the study above. Putting the two together would reward blues near the face. Neither study tested the combination, and looking healthy is not the same as being well dressed, so Valet gives no such bonus.</p>
-          <p><span class="badge B">B</span> A colour much more saturated than your own colouring (more than about 25 C* above it) arrives before you do. The penalty grows with the excess.</p>
+          <p><span class="badge B">B</span> A colour much more saturated than your own colouring (more than about 25 C* above it) arrives before you do. The penalty grows with the excess. <span id="c-vivid-allowance">The 25 is a working value <span class="badge W">W</span>: the lowest that keeps every colour the owner's Style Guide keeps at the face (cobalt among them, as a colour to test), where 20 would take cobalt and royal blue away. Perrett found light eyes drew softer colours and dark eyes more vivid ones <span class="cite">[<a href="#ref-91">91</a>, pp. 22–23]</span>, which the starting point of your colouring's chroma already follows; the allowance on top of it is Valet's own.</span></p>
           <p id="r-frames-temp"><span class="badge B">B</span> Metal frames are a second temperature at the face. The Dresser judges them with the outfit they are worn with. Gold frames beside a warm colour are noted, unless your own colouring is warm and the two agree. Silver frames beside a cool colour are noted only if your colouring is warm. Both rest on your lean, so they count by its confidence, as the temperature rule does: not at all at low, too little at medium to be noted, in full once confirmed. An acetate frame counts the same way by its own colour, warm or cool by its hue and scaled down for low chroma as any colour is: tortoiseshell is warm, navy cool, black and grey neutral. Flusser makes the same point with hair: a blond man tends to gold-toned spectacles, salt-and-pepper hair to silver-toned rims <span class="cite">[<a href="#ref-50">50</a>, p. 23]</span>. The palette is your colours on their own, without frames.</p>
+          </details>
         </section>
 
         <section id="h-tiers">
           <h2>8. From scores to tiers</h2>
           <p class="lede">In brief: the rules add up to one score per colour, which sorts it into four tiers: the base of the wardrobe (T1), the one deliberate colour (T2), below the belt (T3), and away from the face (T4). Colours a test you have not done could move are marked.</p>
+          <details class="sec-more"><summary>The whole section</summary>
           <p>The rules combine into one score at the face. The weights are a judgement about relative importance, not a measurement:</p>
           <p class="formula">0.30 contrast + 0.20 separation + 0.25 temperature + 0.25 chroma − Chevreul and frame penalties</p>
           <p>The temperature term counts by the confidence of the lean (section 7): nothing at low, half at medium, in full once confirmed. A colour is also only as good as its worst failing, so each tier has a floor for the weakest rule. Temperature takes part in that floor only once a daylight comparison has confirmed your lean: before then it is one rule of four in the score and cannot keep a colour from the face on its own.</p>
@@ -589,11 +603,13 @@
           <p id="r-tier-roles"><strong>Why tier 1 holds only free colours</strong>. The rules of the face judge whether a colour suits you; whether it is a base or a statement is a matter of role, and Valet's colour rule already draws that line: wardrobe neutrals and greyed colours are free, any other colour counts (section 9). Now it can: the base from tier 1, the one colour from tier 2. Nothing moved away from the face by this; colours that were tier 1 and are not free became tier 2. A heavy colour on a muted face is tier 3, not 4, since navy trousers are right whatever the face.</p>
           <p id="r-safe">A tier is a pass mark, not a ranking. So the Palette and the palette card split tiers 1 and 2 by what is <strong>safe</strong>: a colour that a check you have not done could take away from the face is set apart as <em>depends</em>, and the rest stays at the face whichever way those checks go (one that would only move from tier 1 to 2 says so when you point at it). The checks are of two kinds, set apart by what settles them. <em>A test settles it</em>: the three daylight tests (section 7), or a photo with white paper for your contrast. <em>Your exact skin</em>: a colour that a skin in the range of section 2 would take from the face; no test at home settles that, so it stays marked, as advice to try the colour on. A colour that depends on both is listed with the test, which is the thing to do first. <span id="c-gain">The other way round: a colour kept from the face that a test not yet done could bring back is shown in tier 3 or 4 under <em>could come to the face after a test</em>, with an arrow on its swatch, and pointing at it says which test and what result. Two tests can do that: the vivid-against-greyed comparison coming out clear (a colour too vivid as read is not too vivid for a clear colouring), and the warm-against-cool comparison coming out against the lean read from the eyes, or either way with no lean. The other tests can only take a colour away. The opening line of the Palette and each test say what they could bring back as well as what they could take.</span> The Palette and the card open with a line saying how many colours at the face are safe, how many a test can settle and which test settles most, and how many depend on your exact skin. A contrast read from a photo or from a word can be off by about one named hair level, so Valet works out each colour's tier with the contrast one step lower (8 points: a hair level is about 10 L*, at the brows' weight of 0.8; the step also lowers the chroma your colouring starts from, as lighter hair does). A colour that would leave its tier is "depends on your contrast". Tier 2's safe colours are split again, wardrobe neutrals apart from colours: a neutral lands there for being a little close to the skin, not for being loud, and the Dresser never counts it as the outfit's one colour. Colours that look alike on cloth, within ΔE2000 7 (ink, midnight and navy), are shown as one swatch with the others named; dye lots and light vary by more than that. All of this is a reading aid; no verdict uses it. Until you have recorded the cool-against-warm check, a colour at the face that pulls against your lean carries a small mark, half cool and half warm at the same depth, like the check itself, on the Palette, the palette card and the Dresser's colour picker: it suits you now, but would drop a tier if the check confirms the lean, so it is the one to hold at the jaw by a window before you buy it. The count at the top of the Palette says how many carry it, and the core palette, being what to buy first, leads with colours that hold whichever way the test goes: a marked colour fills a place there only when no unmarked one can, and keeps its mark.</p>
           <p>The <strong>colour map</strong> on the Palette tab runs the same score over every hue and lightness at one strength. Hue and lightness there are OKLCH, so neighbouring squares are even steps to the eye, and squares your screen cannot show are left empty. The size of a square is its verdict, so the shape can be read without judging colour: large for tier 1, large with a white dot for tier 2, small for tiers 3 and 4. The Strength slider sets the saturation of the whole map; moving it shows how far toward vivid your palette reaches.</p>
+          </details>
         </section>
 
         <section id="h-harmony">
           <h2>9. Pairing</h2>
           <p class="lede">In brief: neutrals go with anything; colours go together when they are neighbours on the colour wheel or opposites, and two colours that are neither compete.</p>
+          <details class="sec-more"><summary>The whole section</summary>
           <p><span class="badge B">B</span> Pairings use <strong>OKLCH</strong> <span class="cite">[<a href="#ref-17">17</a>]</span>, a colour space in which equal steps look roughly equal, so hue relationships are more trustworthy than on the old artist's wheel.</p>
           <ul>
             <li><strong>Neutrals</strong> (OKLCH chroma below 0.04) pair with anything, provided the lightness differs clearly. When the base itself is a neutral, any hue is free.</li>
@@ -605,11 +621,13 @@
           <p>A useful outfit template: two neutrals and one colour (tonal dressing in neutrals with just one colour added <span class="cite">[<a class="web" href="#ref-45">45</a>]</span>).</p>
           <h3 id="h-theme">Build around one colour</h3>
           <p><span class="badge B">B</span> Tailors and shops once chose a colour for the season and built everything around it. On the Palette tab you can do the same for yourself: choose one colour, and Valet says where it can go on you (its tier), and why when it is weak. For a colour that does not suit you near the face, it offers its nearest versions that do (mustard leads to sage and moss). A tier 4 colour it keeps away from the face altogether, allowing at most a small accent far from it. Around the colour it lists neutrals that suit you and separate clearly from it, colours that relate to it as neighbours or opposites and suit you, and colours to keep apart from it: near matches and colours that compete. "Put it in the study" puts the colour where it belongs, with a neutral and, where it helps, an accent chosen to go with it.</p>
+          </details>
         </section>
 
         <section id="h-outfit">
           <h2>10. The outfit as a whole</h2>
           <p class="lede">In brief: with a whole outfit, Valet asks the Outfit Check card's questions: does every colour suit your face, is there one temperature, a light-dark step, a frame, no shine, patterns at different scales, one metal, and pieces of one register for the occasion. A check either fails, with a fix, or is a note.</p>
+          <details class="sec-more"><summary>The whole section</summary>
           <p><span class="badge B">B</span> Once there is a whole outfit, rules apply between pieces. These are the Outfit Check card's questions, made measurable. The card is the one-page checklist that goes with the Style Guide (both unpublished; section 19): six questions (temperature, contrast, frame, sheen, pattern, metal), then the feet; the question numbers below are its numbers. All are convention unless badged otherwise.</p>
           <ul>
             <li><strong>Positions, not fixed garments.</strong> An outfit is a set of positions: a hat, next to the neck, neckwear, a mid layer, an outer layer, a scarf, a pocket square, trousers, socks, shoes and belt. Only next to the neck, trousers and shoes are needed, so a summer shirt and trousers is a whole outfit. Each position holds a garment type: a shirt, roll neck, polo or T-shirt; a tie, bow tie or cravat (ascot); a crew neck, V-neck, cardigan or waistcoat; a jacket, overshirt or coat. A waistcoat, like a V-neck, wants a shirt collar under it; with the lab link, Proportion checks that its points meet the trousers' waistband. Neckwear sits at the collar and needs one; the scarf is its own position, worn over everything, so a tie and a scarf can go together under a coat. The type carries what the rules need: whether it frames the face, which patterns are used on it, and the largest pattern scale that suits it (section 11).</li>
@@ -623,7 +641,7 @@
             <li id="r-near"><strong>Near match</strong> <span class="badge A">A</span> <span class="badge B">B</span>. Two pieces between ΔE2000 1.5 and 7 apart, such as navy with midnight, are close enough to look intended to match and far enough to fail. Below 1.5 they match: a jacket and trousers that match read as a suit. A buttonhole flower is the exception: close to the tie's colour is the echo Flusser recommends, a similar shade to the tie or one of its colours, and only an exact match looks studied <span class="cite">[<a href="#ref-50">50</a>, p. 217]</span>. So a flower near the tie's colour is not a near match, and one in exactly its colour gets a note. Leather shoes are not compared with the trousers: leather and cloth never look like one material meant to match, so black calf boots with black jeans read as black with black, not as a near miss.</li>
             <li id="r-halves"><span class="badge B">B</span> <strong>Top and trousers.</strong> That rule had no source, and the source Valet relies on says the opposite: the less contrast between the halves of the body, the longer the figure, with one colour from top to bottom as the benchmark for a heavy man <span class="cite">[<a href="#ref-50">50</a>, pp. 52–53]</span>; a short man, slim or stout, should avoid a pronounced contrast between his upper and lower halves <span class="cite">[<a href="#ref-50">50</a>, p. 53]</span>; and in casual dress, less contrast above and below the waist reads dressier and longer <span class="cite">[<a href="#ref-50">50</a>, p. 271]</span>. Only a tall man is better served by a break: he needs horizontal lines, and Gary Cooper uses a patterned sport coat and a contrasting trouser to cut his long line <span class="cite">[<a href="#ref-50">50</a>, pp. 53–54]</span>. So it is now a question of build, judged in the Proportion section (section 13) when Proportion &amp; fit is on and your height is known: close halves are a tick for a short or average frame and a note for a tall one (185 cm or more); a strong step (30 L* or more) is a note for a short frame (under 170 cm, or legs shorter than most), alongside the waistline notes. A tall frame with legs shorter than most gets both pieces of advice at once, so they are said together: the height takes the contrast, but a break at the jacket's hem or a low waistband starts the legs at the hips, so the contrast is not ticked there and the waistline note says why. Without your height, close halves get a note about you, not the outfit, which never counts in the verdict: whether they help depends on your build. A matched top and trousers (a suit) is one block and is not judged here. The Style Guide's own pairings that avoid two close dark tones (charcoal with navy) remain advice about those colours.</li>
             <li id="r-statement"><strong>One statement.</strong> A tier 2 colour is "the one chosen colour of an outfit" (section 8). A second, different tier 2 colour at the face competes with it, and so does a tier 4 colour below the belt, which is the bold move of a bold day. Two statements are flagged as a caution, three as a failure. Free colours do not count, and two pieces in one colour family (hues within 35°, such as salmon and burgundy) count once: a tonal pairing is one statement. A small piece at the neck (tie, scarf, pocket square, flower) does not count either: the rule above allows one second colour there, as in Flusser's burgundy tie with a blue shirt, and the two rules agree.</li>
-            <li id="r-clash"><strong>Colours that fight</strong> <span class="badge B">B</span>. Four rules judge how an outfit's colours sit together: a colour at the face (section 10), mixed temperature, colours that compete and one statement. Each is often only a note, a matter of degree. When three of them note the same outfit, the colours fight, and the outfit fails on that. It is Valet's own line <span class="badge B">B</span>: three is where the notes stop being degrees of one choice and become several choices competing, which is what the two-neutrals-and-one-colour template avoids. Settling any one of the three, usually by making one colour a neutral, brings the outfit back to notes. A failure in one of them already fails the outfit and does not count here, nor does a "depends" note at the face.</li>
+            <li id="r-clash"><strong>Colours that fight</strong> <span class="badge W">W</span>. Four rules judge how an outfit's colours sit together: a colour at the face (section 10), mixed temperature, colours that compete and one statement. Each is often only a note, a matter of degree. When three of them note the same outfit, the colours fight, and the outfit fails on that. It is Valet's own line <span class="badge W">W</span>: three is where the notes stop being degrees of one choice and become several choices competing, which is what the two-neutrals-and-one-colour template avoids. Settling any one of the three, usually by making one colour a neutral, brings the outfit back to notes. A failure in one of them already fails the outfit and does not count here, nor does a "depends" note at the face.</li>
             <li id="r-tie"><strong>Tie against shirt.</strong> The tie should separate from the shirt (12 L*, or a clear colour difference); darker than the shirt is the reliable order. A tie whose pattern reads at 3 m separates by its colours: a cream-and-rust grid stands clear of a cream shirt by its rust, however light its average (section 11).</li>
             <li id="r-dose"><strong>One colour, one piece.</strong> A colour works as one piece among neutrals (rule 4). The same colour, or one colour family, over the top and the trousers reads as a uniform. Wardrobe neutrals here are the menswear ones: navy, greys, black, white, creams and browns. (A colour very close to a library colour, within ΔE2000 6, counts as that colour, so one sampled from a photo that has drifted a little keeps its name.) So tonal charcoal, or all-black evening dress, passes; a forest shirt over forest trousers does not, even though forest is as muted as navy. A coloured suit, jacket and trousers cut as one, is the exception.</li>
             <li><strong>The card's order.</strong> The checks are grouped as the Outfit Check card asks them: 1 temperature, 2 contrast, 3 frame, 4 sheen, 5 pattern, 6 metal and accessories, then the feet; after them come the colours together, formality and season. <span data-touch="A row of the groups at the top shows each as passed, to note or failed; tap one to go to it.">A row of the groups at the top shows each as passed, to note or failed; click one to go to it.</span></li>
@@ -672,11 +690,13 @@
             <li><strong>Unmarked:</strong> it keeps every rule as well as any colour could.</li>
           </ul>
           <p>A colour is blamed only for what it causes. If two other pieces already clash, no choice for this garment can mend that, so nothing is struck out on that account and the problem is named separately. The marks change when you select another piece or place, because the rules differ by place. A shirt has to make a light-dark step with the jacket; a tie has to stand clear of the shirt; trousers have to separate from the top; shoes should be no lighter than the trousers. Nothing is hidden: seeing what is ruled out, and reading why, is how the rules become your own.</p>
-</section>
+          </details>
+        </section>
 
         <section id="h-pattern">
           <h2>11. Patterns</h2>
           <p class="lede">In brief: fine patterns blur into a plain colour with distance. Valet works out how much of each cloth is still visible at talking distance, across a room and across a street, and judges patterns by what is actually seen there, not by what the cloth is called.</p>
+          <details class="sec-more"><summary>The whole section</summary>
           <p>A pattern is not one thing at every distance. Up close a birdseye is a field of dots; across a room it is plain navy. Valet works out what is left of a cloth at three distances: 1 m (talking), 3 m (across a room) and 10 m (across a street, so in overcast daylight rather than room light). The Outfit editor shows it under "From a distance".</p>
 
           <h3>How big a pattern looks</h3>
@@ -689,7 +709,7 @@
           <p><span class="badge A">A</span> <span class="badge B">B</span> <strong>Colour detail goes first.</strong> Red-green and blue-yellow differences without a light-dark difference reach their limit at about 11 to 12 c/deg <span class="cite">[<a href="#ref-9">9</a>]</span>, roughly a quarter of the limit for light and dark. A burgundy dot on navy keeps its colour only when it is large enough. Valet models this with a smooth factor that halves colour differences at 5 c/deg and removes nearly all of them by 12; the shape of that curve is an approximation.</p>
 
           <h3>Plain, texture or pattern</h3>
-          <p><span class="badge B">B</span> The science says what is visible. Calling it texture or pattern is a convention, and these are Valet's working values:</p>
+          <p><span class="badge W">W</span> The science says what is visible. Calling it texture or pattern is a convention, and these are Valet's working values:</p>
           <ul>
             <li><strong>Plain:</strong> nothing is visible.</li>
             <li><strong>Texture:</strong> something is visible, but only finer than 10 c/deg, so each light or dark element is under about 3 minutes of arc, three times the finest detail a sharp eye resolves (grain, not shapes). Or it is visible only faintly: under 5% contrast and under about 5 ΔE of colour.</li>
@@ -741,11 +761,13 @@
 
           <h3>In the chart</h3>
           <p>A patterned piece sits at the colour it adds up to, with its two colours marked as ticks, so you can see both how light it reads and how much light-dark contrast it carries inside.</p>
+          </details>
         </section>
 
         <section id="h-chart">
           <h2>12. The lightness chart</h2>
           <p class="lede">In brief: one scale of light to dark, with your face and your outfit on it, so you can see at a glance where the steps between layers fall.</p>
+          <details class="sec-more"><summary>The whole section</summary>
           <p>Beside your profile, the palette and the outfit sits a chart of lightness: the one quantity the eye reads first, and the one most outfit rules are about.</p>
           <p> <strong>What it shows.</strong> One row for you and one for each piece, head to toe. Everything sits on a scale of lightness (CIELAB L*), dark on the left and light on the right. Your skin, hair or brows and eyes are the circles on the top row; a dashed line runs down from your skin through every row. A patterned piece sits at the colour it adds up to from a distance (section 11), with its two colours as thin ticks.</p>
           <p><span class="badge A">A</span> <span class="badge B">B</span> <strong>The green zone</strong>, on the rows at the face, is the lightness that frames your face: the band of section 4, measured from your skin. A piece in it gives the face a clear edge; a piece near the dashed line separates from your face only by colour.</p>
@@ -760,11 +782,13 @@
           <p><strong>Colour.</strong> The chart sits on white, in both light and dark themes, so its text and rules read clearly. A surround changes how every colour in front of it looks (section 6): against white, colours look a little darker and richer than they will against a grey day or a dark room. The chart is for lightness and steps, so judge the colour itself on cloth.</p>
           <p><strong>Measurements.</strong> The guide on the You tab draws where the tape goes, on the body and, where possible, on a garment that fits. Each value is checked against a broad range for your height (for example, chest 42–78% of height) to catch a slipped tape or inches typed as centimetres. These ranges are deliberately wide and say nothing about how you should be built.</p>
           <p><strong>What it is not.</strong> A screen is not cloth. If a garment passes a daylight test at the jaw and fails here, trust the daylight.</p>
+          </details>
         </section>
 
         <section id="h-proportion">
           <h2>13. Proportion</h2>
           <p class="lede">In brief: from your measurements, where each garment should end and how wide its parts should be, for today's cut or a period from the 1930s to the 1970s. Ranges to take to a fitting, never a score of your body.</p>
+          <details class="sec-more"><summary>The whole section</summary>
           <p>Proportion works out, from your measurements, where each garment should end and how wide its parts should be. Clothes change how proportions read, not the body: the page describes your proportions in neutral words and never scores them. Each target has a <strong>Sources</strong> button. It lists the references the target rests on, from section 19, or says plainly what it is instead: a definition, Valet's working value, or a tailoring convention with no published source cited yet. A link below them leads to the explanation here.</p>
           <p><strong>Your proportions.</strong> Each measurement and ratio is placed among the 4,082 men of ANSUR II, the 2012 US Army anthropometric survey <span class="cite">[<a href="#ref-63">63</a>]</span>, whose data are public: "near the middle", "above the middle" and so on. Its waist and waist height are taken at the navel, as Valet's are. Its shoulder breadth is taken straight between the shoulder bones, while Valet's follows the curve of the back, so shoulders are not placed. It is one population, and the comparison says only where you sit among those men. They are soldiers, younger and fitter on average than men in general, so an older civilian may sit higher on waist, and lower on chest-to-waist drop, than he would among his peers. Civilian 3D-scan surveys such as SizeUSA and SizeGermany are larger and broader but not public, which is why Valet uses ANSUR II.</p>
           <p><strong>Missing measurements</strong> are estimated from your height with the survey's typical proportions (back-neck to floor about 86 % of height, inside leg about 48 %, navel waist about 60 %), and every target that uses an estimate says so. Ranges widen with how hard a measurement is to take at home.</p>
@@ -801,12 +825,14 @@
             <li><strong>Left out on purpose:</strong> head height and neck length (no measurement in the survey matches how they would be taken at home, and the collar rule works without them), comparing shoulders with the survey (measured differently), estimating lengths from photos, and a separate "dark below, light at the face" rule (the colour rules already favour it; Flusser states it for dressing without a jacket <span class="cite">[<a href="#ref-50">50</a>, p. 271]</span>).</li>
             <li><span class="badge A">A</span> <strong>The golden ratio</strong> is not used: experiments have tested it and found against it. From Fechner in the 1860s on, experiments on rectangles and proportions have found no reliable preference for it once the way of asking is controlled (reviewed by Green <span class="cite">[<a href="#ref-68">68</a>]</span>). For faces, the most attractive spacing of the features turned out to be close to the average face, not the golden ratio <span class="cite">[<a href="#ref-69">69</a>]</span>. Valet places your body among a survey of real men instead, and calls no position better.</li>
           </ul>
+          </details>
         </section>
         <section id="h-fit">
           <h2>14. Fit before you buy</h2>
           <p class="lede">In brief: enter a shop's garment measurements, or a size label, and Valet says whether it will fit, best against a garment of yours that fits, then against the Proportion targets, then against your body plus the room a cut leaves.</p>
+          <details class="sec-more"><summary>The whole section</summary>
           <p>Fit, under Proportion &amp; fit, checks whether a garment will fit you before you buy it. It covers every garment the Dresser offers that comes in sizes, and under each choice names the Dresser's garments it is for: a jacket or blazer; an overcoat, Chesterfield, covert or trench coat; a short coat (peacoat, duffle coat, parka); a casual jacket (overshirt, waxed, field or Harrington jacket); a dress shirt; a polo shirt or T-shirt; a knit (crew neck, V-neck, cardigans, roll neck, knitted polo); a waistcoat; a tie; a bow tie; trousers; shoes; a hat; and gloves. A belt, a watch and socks (by the band of shoe sizes they come in) are sized under <em>Your sizes</em>. Left out: scarves, pocket squares and the buttonhole, which come in one size; and the cravat, worn loosely in an open collar. Gloves are checked against your hand (below, under <em>Gloves</em>). Each result and each of your sizes has a <strong>Sources</strong> button, which lists the references it rests on, or says that it is a definition, a working value or a convention without a published source yet. Fit is judged garment by garment, so it has its own place beside Proportion rather than in the Dresser, which judges how pieces go together.</p>
-          <p id="f-bowtie"><span class="badge B">B</span> <strong>The bow tie</strong> is checked for its width, no wider than the face <span class="cite">[<a href="#ref-50">50</a>, p. 162]</span> and no narrower than the outer corners of the eyes, which Valet puts at about 0.7 of the face's width (a working value: it does not measure the eyes), and for whether it adjusts to your collar: it must close round the buttoned collar, your neck plus about 1.25 cm, and tighten to it.</p>
+          <p id="f-bowtie"><span class="badge B">B</span> <strong>The bow tie</strong> is checked for its width, no wider than the face <span class="cite">[<a href="#ref-50">50</a>, p. 162]</span> and no narrower than the outer corners of the eyes, which Valet puts at about 0.7 of the face's width (a working value <span class="badge W">W</span>: it does not measure the eyes), and for whether it adjusts to your collar: it must close round the buttoned collar, your neck plus about 1.25 cm, and tighten to it.</p>
           <p id="f-garment"><span class="badge B">B</span> <strong>Measurements taken from a garment</strong>. On the You tab, most measurements can be taken from a garment that fits instead of the body. The garment's number is entered as the garment's, and Valet works the body out from it with the inverse of the rule it uses the other way, so the garment comes back as the target it was: a collar that fits is your neck plus half an inch; a jacket's shoulders 1.5 cm over yours; a jacket sleeve that fits your arm less the cuff that shows (1.6 cm); trousers of the right length your inseam less the 3 cm of the break; high-rise trousers 1.5 cm over your waist, and 3 cm over your seat. A jacket's chest is about 12 cm over the body, the middle of a modern cut, but jackets carry 8 to 16 cm, so that chest is marked as an estimate, no percentile is read from it, and the jacket itself becomes your reference when you check a jacket before buying.</p>
           <p><strong>What it compares.</strong> The measurements a shop gives for a size, from its size chart: the garment's own measurements, not the body sizes it is said to fit. Up to four sizes from one chart can be entered side by side; the page names the best of them, with the mildest verdict and the smallest misses. Each measurement is judged in the most reliable way available:</p>
           <ul>
@@ -821,11 +847,13 @@
           <p id="f-audit"><span class="badge A">A</span> <span class="badge B">B</span> <strong>The chart itself</strong>. With two or more sizes entered, the chart is checked before you: European sizes are half the chest they are made for and British and American ones the chest in inches (A), so each step between sizes should add the size step in chest, within 1.5 cm, and each size should give the body it is made for the ease of some cut (B). A chart whose chest grows half a size step at a time gives it flat; one whose steps are uneven has a misprint or uneven grading. The Nines' Birmingham overcoat chart, as first published in November 2026, gave the half chest where it said chest; corrected, it grades evenly. Sizes named by letter say no chest of their own, so only their order is checked.</p>
           <p id="f-margin"><span class="badge B">B</span> <strong>The tape's error</strong>. A chest measured at home can be out by about 1.5 cm, and the cuts are 4 to 5 cm bands, so a garment within 1.5 cm of the edge between two cuts is said to be between them, and one within 1.5 cm past a slim or classic cut is at its edge, to try on, not a misfit. The jacket sleeve is judged as wearable within the 1.5 cm a tape on the arm can be out.</p>
           <p id="f-knitlong"><span class="badge B">B</span> <strong>A long knit.</strong> Sizes step the chest, not the length, so another size would hardly change a knit's or a T-shirt's length. One longer than any period calls for is said to be long in its cut, right over lower trousers without a jacket, and never "Try another size". Whether Proportion's knit length matches how shops measure is still being checked (Roadmap, at the top).</p>
+          </details>
         </section>
 
         <section id="h-fitsize">
           <h2>15. Your sizes and the try-on</h2>
           <p class="lede">In brief: your sizes worked out from your measurements, as a starting point, and what to check at a try-on that no tape catches.</p>
+          <details class="sec-more"><summary>The whole section</summary>
           <p>Fit turns the measurements from the You tab into sizes, checks a garment before you buy it (section 14), and lists what to look for at a try-on. Some faults no tape catches: a collar standing away from the neck, a ripple across the back, a twisted sleeve, a crease that misses the middle of the shoe. So the garment being checked shows its try-on list right below its check, headed <em>What the numbers cannot see</em>. The faults to watch for with the shoulders and posture set on the You tab come first (B, the tailoring convention behind Proportion's balance note in section 13). Everything is a starting point: brands cut differently, and a garment's own measurements beat any label. Numbers also miss what a fitting sees. Most bodies are a little asymmetric (one shoulder lower, one arm longer), posture varies beyond the three shape settings on the Proportion tab, and two cloths cut to the same measurements hang differently. Treat the sizes and checks as a compass for the fitting room, not a replacement for it.</p>
           <ul>
             <li id="f-eu"><span class="badge A">A</span> <strong>German and Italian jacket sizes</strong> are half the chest in centimetres (100 cm is size 50) <span class="cite">[<a href="#ref-52">52</a>]</span>. German long sizes, for tall slim men, are numbered 2 × size − 2 (52 becomes 102); short sizes half the size (26). <span class="badge B">B</span> Trousers in German and Italian sizes step 4 cm of waist a size, half the waist plus 6, read off the shops' own charts <span class="cite">[<a href="#ref-72">72</a>]</span>.</li>
@@ -839,11 +867,13 @@
             <li id="f-belt"><span class="badge B">B</span> <strong>Belt:</strong> most makers label a belt with the trouser waist it fits, in inches, measured to the middle hole; some label its whole length, about two sizes more. Buckled, its end should finish between the first and second belt loop <span class="cite">[<a href="#ref-50">50</a>, p. 226]</span>.</li>
             <li id="f-gloves"><span class="badge B">B</span> <strong>Gloves</strong> are sized by the hand's circumference around the knuckles, thumb left out, in inches and half sizes (8½ is about 21.5 cm); S, M, L and XL are bands of them, about 7 to 7½, 8 to 8½, 9 to 9½ and 10 to 10½. The hand is the one measurement taken for gloves alone. Leather gives a little with wear, so between sizes the smaller suits leather. <strong>Socks</strong> are sold in bands of shoe sizes, read off the shoe size above. Both are makers' conventions with no published source cited.</li>
           </ul>
+          </details>
         </section>
 
         <section id="h-seasons">
           <h2>16. Popular rules and what the evidence says</h2>
           <p class="lede">In brief: rules everyone repeats, checked against the studies: some are false, some have a small effect, some were never tested. Valet keeps only what holds.</p>
+          <details class="sec-more"><summary>The whole section</summary>
           <p>Some rules are repeated so often that they feel proven. Where studies contradict one, or nobody has tested it, Valet says so here rather than dropping it silently. Each says in words whether experiments have tested it and what they found, or that nobody has, so only indirect evidence bears on it. Each entry gives the rule, what was found, and what Valet does.</p>
           <dl class="myths">
             <dt>"You are a Winter" (seasonal colour analysis) <span class="verdict-tag">Untested</span></dt>
@@ -852,7 +882,7 @@
             <dd><strong>Found:</strong> veins carry dark red blood, yet look bluish through skin. Measurements and light-scattering simulations show that the colour they appear depends on how the skin scatters and absorbs light at each wavelength, on how much oxygen the blood carries, on the vessel's width and depth, and on how the eye judges colour in context <span class="cite">[<a href="#ref-23">23</a>]</span>. Depth and lighting vary from person to person independently of the skin's pigments. That the test fails as a guide to undertone is our inference from this physics; no study has tested the vein test against measured skin colour that we found. <strong>Valet:</strong> mentions it only as a rough home test and measures the skin beside white paper instead (section 2).</dd>
             <dt>"Vertical stripes slim, horizontal stripes widen" <span class="verdict-tag">Tested: false</span></dt>
             <dd><strong>Found:</strong> close to the reverse. Horizontal stripes make a figure look slightly taller and narrower; vertical stripes do not reliably slim; the effects are a few per cent (section 11). <strong>Valet:</strong> does not score stripe direction.</dd>
-            <dt>"Black is slimming" <span class="verdict-tag">Tested: true, a small effect</span></dt>
+            <dt>"Black is slimming" <span class="verdict-tag">Tested: a small effect</span></dt>
             <dd><strong>Found:</strong> true, but small. In real photographs dark clothes lowered estimated weight slightly <span class="cite">[<a href="#ref-67">67</a>]</span>; a darker dress made a model look a little thinner, more so against a dark background <span class="cite">[<a href="#ref-66">66</a>]</span>. <strong>Valet:</strong> does not score it. A few per cent of apparent weight is small next to how a colour sits at your face, which the tiers judge.</dd>
             <dt>"A dark (or a light) suit makes you look taller" <span class="verdict-tag">Tested: false (a single colour does add height)</span></dt>
             <dd><strong>Found:</strong> in the one study of suits, light against dark made no difference to estimated height; a single-colour outfit did raise it <span class="cite">[<a href="#ref-64">64</a>]</span>. <strong>Valet:</strong> marks a tonal column as the one change found to add height (Proportion, section 13).</dd>
@@ -865,6 +895,7 @@
             <dt>"The golden ratio is the ideal proportion" <span class="verdict-tag">Tested: false</span></dt>
             <dd><strong>Found:</strong> no reliable preference for it in more than a century of experiments <span class="cite">[<a href="#ref-68">68</a>]</span>; the most attractive face is close to the average one <span class="cite">[<a href="#ref-69">69</a>]</span>. <strong>Valet:</strong> does not use it (section 13).</dd>
           </dl>
+          </details>
         </section>
 
         <section id="h-privacy">
@@ -877,6 +908,7 @@
         <section id="h-lit">
           <h2>18. Where the colouring rules come from</h2>
           <p class="lede">In brief: the idea of dressing to your own colouring comes from the menswear writers, above all Flusser. Valet keeps a rule from them only where perception science supports it, and says which rules are convention.</p>
+          <details class="sec-more"><summary>The whole section</summary>
           <p>The idea of matching your clothes to your own colouring comes from the literature on classic men's dress, above all Flusser <span class="cite">[<a href="#ref-50">50</a>, chapter 2, pp. 16–33]</span>, which states it in words and shows it on examples. Valet keeps a rule from that tradition only where it can be derived from how the eye works or from a measurement, and gives it a number, so it can be applied to a face that is not in the book. Claims that rest only on a writer's say-so, such as lists of colours that flatter everyone, are left out. All of it is convention <span class="badge B">B</span> unless a row says otherwise; where Valet turns it into a number of its own, the number is a working value <span class="badge W">W</span>.</p>
           <table class="lit">
             <thead><tr><th>The rule</th><th>Basis</th><th>In Valet</th></tr></thead>
@@ -895,11 +927,13 @@
           <p><strong>How much weight to give all this.</strong> Most men sit in the middle of the contrast range, few wear large areas of strong colour, and a shirt, tie and jacket together can balance almost anything. Read the tiers as tendencies with reasons attached. A tier 2 colour you love, worn knowingly, beats a tier 1 colour you do not.</p>
           <p><strong>Where Valet departs from the tradition.</strong> The tradition judges contrast by eye and by type. Valet measures it, which forces choices the books never had to make: where the bands fall, how much the eyes count, what a half-grey head adds up to. Those choices are listed in section 3 as working values. If the daylight tests on the You tab disagree with a verdict, the daylight is right.</p>
           <p id="flusser-unchecked"><strong>Rules he gives that Valet does not check yet.</strong> Black socks only with formal or all-black dress <span class="cite">[<a href="#ref-50">50</a>, p. 173]</span>, and the belt's colour following the shoes <span class="cite">[<a href="#ref-50">50</a>, p. 226]</span>; and, for patterned casual socks, partnering the trousers and the shoes, or a colour above the waist <span class="cite">[<a href="#ref-50">50</a>, p. 275]</span>, which Valet's sock rule does not yet allow. His pocket-square rules <span class="cite">[<a href="#ref-50">50</a>, p. 216]</span> are in Valet (section 10). Where he and a measurement disagree, the measurement stands: he keeps two different kinds of pattern close in scale <span class="cite">[<a href="#ref-50">50</a>, p. 70]</span>, and Valet still notes them, for the reason given under Different scales. They are convention <span class="badge B">B</span> from one writer, so they are listed in the project's plan as candidates rather than added; a rule that contradicts a measured effect would not be added at all.</p>
+          </details>
         </section>
 
                 <section id="h-changes">
           <h2>Appendix: changes and tests</h2>
           <p class="lede">In brief: what Valet did before, why it changed, and the tests behind it, kept here so the sections above say only what Valet does now. The revision notes have the full record, version by version.</p>
+          <details class="sec-more"><summary>The whole section</summary>
           <h3>The idea</h3>
           <ul class="changes">
             <li>A review of 1.26 (by an AI assistant asked to act as an outside reviewer) then found that "safe" covered the readings Valet can make well and not the one it cannot, the skin.</li>
@@ -922,7 +956,7 @@
             <li>Until 1.22 it could: it took part in the weakest-rule floor (section 8), so on the demo profile with its skin set by hand nineteen earth colours, from camel to mustard, were kept from the face by temperature alone.</li>
             <li>Until 1.24 the test was navy against camel, about 45 L* apart, which did exactly that; an answer recorded with it still counts.</li>
             <li>Until 1.24 this named cobalt and slate blue, which few people own.</li>
-            <li><span id="c-vivid-allowance">Until 1.28 the allowance was 35, and tier 4 was almost always empty: a fair man with blue eyes was given orange, tomato and saffron for the face. Perrett found light eyes drew softer colours and dark eyes more vivid ones <span class="cite">[<a href="#ref-91">91</a>, pp. 22–23]</span>, which the starting point of your colouring's chroma already follows; the allowance on top of it is Valet's own working value. It was set at 25 by comparison with the owner's own palette, written from photographs before Valet: 25 is the lowest value that keeps every colour that palette keeps at the face (cobalt among them, as a colour to test), while 20 would have taken cobalt and royal blue away. At 25 light eyes lose cobalt, orange, tomato and saffron at the face, dark eyes tomato, orange, saffron and coral. The Gentleman's Gazette test was the same at 35, 30 and 25.</span></li>
+            <li><span>Until 1.28 the allowance was 35, and tier 4 was almost always empty: a fair man with blue eyes was given orange, tomato and saffron for the face. Perrett found light eyes drew softer colours and dark eyes more vivid ones <span class="cite">[<a href="#ref-91">91</a>, pp. 22–23]</span>, which the starting point of your colouring's chroma already follows; the allowance on top of it is Valet's own working value. It was set at 25 by comparison with the owner's own palette, written from photographs before Valet: 25 is the lowest value that keeps every colour that palette keeps at the face (cobalt among them, as a colour to test), while 20 would have taken cobalt and royal blue away. At 25 light eyes lose cobalt, orange, tomato and saffron at the face, dark eyes tomato, orange, saffron and coral. The Gentleman's Gazette test was the same at 35, 30 and 25.</span></li>
           </ul>
           <h3>From scores to tiers</h3>
           <ul class="changes">
@@ -993,6 +1027,7 @@
           <ul class="changes">
             <li>Flusser's pocket-square rules [50, p. 216] were added in 1.15.</li>
           </ul>
+          </details>
         </section>
 
 <section id="h-sources">
@@ -1208,7 +1243,7 @@
         <summary>What it cannot do</summary>
         <p>A colour reading from a photo is only as good as the light it was taken in. Numbers cannot see one shoulder lower than the other, feel how a cloth hangs, or know how a house cuts its sizes, so the sizes are ranges to take into a fitting room, not a replacement for one. And it covers everyday dress, from casual to evening; the codes of black tie, white tie and morning dress are not checked. How it works, section 1, says more.</p>
       </details>
-      <p class="small muted">Version 1.32. Proportion and Fit are still being refined: their numbers are tailoring rules and survey averages, so treat them as a starting point and trust a garment that fits you.</p>
+      <p class="small muted">Version 1.33. Proportion and Fit are still being refined: their numbers are tailoring rules and survey averages, so treat them as a starting point and trust a garment that fits you.</p>
       <div class="wl-foot" id="welcomeFoot"></div>
       <div class="ov-actions">
         <button type="button" class="btn" id="welcomeStart">Set my colouring</button>
@@ -1220,51 +1255,51 @@
 </div>
 
 <div id="printCard" class="print-card" aria-hidden="true"></div>
-<script src="js/colour.js?v=1.32"></script>
-<script src="js/vision.js?v=1.32"></script>
-<script src="js/patterns.js?v=1.32"></script>
-<script src="js/measure-art.js?v=1.32"></script>
-<script src="js/data.js?v=1.32"></script>
-<script src="js/garments.js?v=1.32"></script>
-<script src="js/rules.js?v=1.32"></script>
-<script src="js/engine.js?v=1.32"></script>
-<script src="js/checks/skin.js?v=1.32"></script>
-<script src="js/checks/contrast.js?v=1.32"></script>
-<script src="js/checks/frame.js?v=1.32"></script>
-<script src="js/checks/colours.js?v=1.32"></script>
-<script src="js/checks/feet.js?v=1.32"></script>
-<script src="js/checks/square.js?v=1.32"></script>
-<script src="js/checks/accents.js?v=1.32"></script>
-<script src="js/checks/pattern.js?v=1.32"></script>
-<script src="js/checks/hat.js?v=1.32"></script>
-<script src="js/checks/whole.js?v=1.32"></script>
-<script src="js/checks/collar.js?v=1.32"></script>
-<script src="js/checks/lines.js?v=1.32"></script>
-<script src="js/checks/accessories.js?v=1.32"></script>
-<script src="js/suggest.js?v=1.32"></script>
-<script src="js/outfit.js?v=1.32"></script>
-<script src="js/dress.js?v=1.32"></script>
-<script src="js/study.js?v=1.32"></script>
-<script src="js/closet.js?v=1.32"></script>
-<script src="js/chart.js?v=1.32"></script>
-<script src="js/body.js?v=1.32"></script>
-<script src="js/proportion.js?v=1.32"></script>
-<script src="js/fit.js?v=1.32"></script>
-<script src="js/ui/why.js?v=1.32"></script>
-<script src="js/ui/photos.js?v=1.32"></script>
-<script src="js/ui/closet.js?v=1.32"></script>
-<script src="js/ui/dresser.js?v=1.32"></script>
-<script src="js/ui/dresser-saved.js?v=1.32"></script>
-<script src="js/ui/dresser-editor.js?v=1.32"></script>
-<script src="js/ui/dresser-acc.js?v=1.32"></script>
-<script src="js/ui/dresser-card.js?v=1.32"></script>
-<script src="js/ui/core.js?v=1.32"></script>
-<script src="js/ui/you.js?v=1.32"></script>
-<script src="js/ui/palette.js?v=1.32"></script>
-<script src="js/ui/chart-host.js?v=1.32"></script>
-<script src="js/ui/fit.js?v=1.32"></script>
-<script src="js/ui/shape.js?v=1.32"></script>
-<script src="js/ui/main.js?v=1.32"></script>
-<script src="js/ui/mobile.js?v=1.32"></script>
+<script src="js/colour.js?v=1.33"></script>
+<script src="js/vision.js?v=1.33"></script>
+<script src="js/patterns.js?v=1.33"></script>
+<script src="js/measure-art.js?v=1.33"></script>
+<script src="js/data.js?v=1.33"></script>
+<script src="js/garments.js?v=1.33"></script>
+<script src="js/rules.js?v=1.33"></script>
+<script src="js/engine.js?v=1.33"></script>
+<script src="js/checks/skin.js?v=1.33"></script>
+<script src="js/checks/contrast.js?v=1.33"></script>
+<script src="js/checks/frame.js?v=1.33"></script>
+<script src="js/checks/colours.js?v=1.33"></script>
+<script src="js/checks/feet.js?v=1.33"></script>
+<script src="js/checks/square.js?v=1.33"></script>
+<script src="js/checks/accents.js?v=1.33"></script>
+<script src="js/checks/pattern.js?v=1.33"></script>
+<script src="js/checks/hat.js?v=1.33"></script>
+<script src="js/checks/whole.js?v=1.33"></script>
+<script src="js/checks/collar.js?v=1.33"></script>
+<script src="js/checks/lines.js?v=1.33"></script>
+<script src="js/checks/accessories.js?v=1.33"></script>
+<script src="js/suggest.js?v=1.33"></script>
+<script src="js/outfit.js?v=1.33"></script>
+<script src="js/dress.js?v=1.33"></script>
+<script src="js/study.js?v=1.33"></script>
+<script src="js/closet.js?v=1.33"></script>
+<script src="js/chart.js?v=1.33"></script>
+<script src="js/body.js?v=1.33"></script>
+<script src="js/proportion.js?v=1.33"></script>
+<script src="js/fit.js?v=1.33"></script>
+<script src="js/ui/why.js?v=1.33"></script>
+<script src="js/ui/photos.js?v=1.33"></script>
+<script src="js/ui/closet.js?v=1.33"></script>
+<script src="js/ui/dresser.js?v=1.33"></script>
+<script src="js/ui/dresser-saved.js?v=1.33"></script>
+<script src="js/ui/dresser-editor.js?v=1.33"></script>
+<script src="js/ui/dresser-acc.js?v=1.33"></script>
+<script src="js/ui/dresser-card.js?v=1.33"></script>
+<script src="js/ui/core.js?v=1.33"></script>
+<script src="js/ui/you.js?v=1.33"></script>
+<script src="js/ui/palette.js?v=1.33"></script>
+<script src="js/ui/chart-host.js?v=1.33"></script>
+<script src="js/ui/fit.js?v=1.33"></script>
+<script src="js/ui/shape.js?v=1.33"></script>
+<script src="js/ui/main.js?v=1.33"></script>
+<script src="js/ui/mobile.js?v=1.33"></script>
 </body>
 </html>
