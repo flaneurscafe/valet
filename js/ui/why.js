@@ -95,8 +95,9 @@
   };
   const BADGE = {
     'A': 'Badge A: measured science, or a definition (a size standard).',
-    'A/B': 'Badge A/B: the measurement is science (A); the threshold that decides the verdict is Valet\u2019s working value (B).',
-    'B': 'Badge B: a convention of tailoring, colour or fit, from published writers or the Style Guide.'
+    'A/B': 'Badge A/B: the measurement is science (A); the threshold that decides the verdict is a published convention or Valet\u2019s working value, as the passage says.',
+    'B': 'Badge B: a published convention of tailoring, colour or fit, from the menswear writers or the Style Guide.',
+    'W': 'Badge W: a working value of Valet\u2019s own, where no source gives a number; open to argument.'
   };
   const esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   // the "Sources ›" pill for Proportion and Fit; empty when the item has no passage
