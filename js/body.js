@@ -33,12 +33,29 @@
   }
   const median = function (key) { return REF[key] ? REF[key][4] : null; };
 
+  /* A measurement taken from a garment that fits, turned back into the body (1.31). Until 1.31 the guide's
+     "From a garment" only changed the words, and the garment's number went in as the body's: a jacket's
+     chest made a 42R a 46R, and a trouser inseam took the 3 cm for the break off twice. Each step is the
+     inverse of the rule Valet uses the other way, so the garment comes back as the target it was:
+       chest     a jacket that fits, around: body + about 12 cm of ease (the middle of a modern cut, 10 to 14),
+                 an estimate (ease runs 8 to 16), so the chest is marked estimated and no percentile is read;
+       waist     high-rise trousers at the navel: body + 1.5; seat: body + 3 (a few cm of ease);
+       neck      a collar that fits: body, measured snug, + 1.25 (fit.js, collar);
+       shoulder  a jacket's seams: body + 1.5 (a jacket is 1 to 2 cm wider);
+       arm       a jacket sleeve that fits: body − 1.6 (the middle of the cuff rule, proportion.js);
+       inseam    trousers that are the right length: body − 3 (the break; fit.js). */
+  const GARMENT = { chest: -12, waist: -1.5, seat: -3, neck: -1.25, shoulder: -1.5, arm: 1.6, inseam: 3 };
+  const GARMENT_EST = { chest: true };
+  function fromGarment(key, g) { return GARMENT[key] == null || !(g > 0) ? null : Math.round((g + GARMENT[key]) * 2) / 2; }
+
   /* Everything the proportion rules read, with estimates where a measurement is missing (each
      estimate marked, so the page can say so). m: measurements; shape: the body choices. */
-  function derive(m, shape) {
-    m = m || {}; shape = shape || {};
+  function derive(m, shape, from) {
+    m = m || {}; shape = shape || {}; from = from || {};
     const has = function (k) { return m[k] > 0; };
     const est = {}, v = {};
+    // a body measurement worked out from a garment with a wide ease is an estimate (fromGarment)
+    Object.keys(GARMENT_EST).forEach(function (k) { if (has(k) && from[k] > 0) est[k] = true; });
     const H = has('height') ? m.height : null;
     v.height = H;
     // back-neck (C7) to floor: about 86 % of height in the survey
@@ -57,7 +74,7 @@
     Object.keys(v).forEach(function (k) { if (v[k] != null && !est[k] && REF[k]) pct[k] = percentile(k, v[k]); });
     Object.keys(r).forEach(function (k) {
       // a ratio built on an estimate says nothing about the person
-      const uses = { legRatio: ['inseam'], torsoRatio: ['inseam', 'backNeckFloor'], waistHeightRatio: ['waistHeight'], frame: [], drop: [], faceShape: [] }[k] || [];
+      const uses = { legRatio: ['inseam'], torsoRatio: ['inseam', 'backNeckFloor'], waistHeightRatio: ['waistHeight'], frame: [], drop: ['chest', 'waist'], faceShape: [] }[k] || [];
       if (!uses.some(function (u) { return est[u]; })) pct[k] = percentile(k, r[k]);
     });
     /* Broad or long for its size, only beyond what the tape's error could cause: a 4 mm error on
@@ -83,5 +100,5 @@
     return 'among the highest tenth';
   }
 
-  window.VBODY = { REF: REF, PCT: PCT, UNC: UNC, percentile: percentile, median: median, derive: derive, words: words };
+  window.VBODY = { REF: REF, PCT: PCT, UNC: UNC, GARMENT: GARMENT, GARMENT_EST: GARMENT_EST, fromGarment: fromGarment, percentile: percentile, median: median, derive: derive, words: words };
 })();

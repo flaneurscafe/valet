@@ -221,6 +221,8 @@ button.conf { font: inherit; cursor: pointer; }
 .tier h3 .count { font: 500 0.72rem var(--sans); color: var(--muted); border: 1px solid var(--rule); border-radius: 99px; padding: 0 0.4rem; vertical-align: 0.15em; }
 .pal-bar { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.7rem; font: 0.85rem var(--sans); color: var(--muted); }
 .pal-sum { font: 0.88rem var(--sans); margin: 0 0 1rem; }
+/* how far to trust a tab, with a link to the Roadmap (1.31) */
+.trust-note { margin: 0.2rem 0 0.7rem; }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 0.5rem 0.45rem; }
 .swatch { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; font: 0.72rem/1.2 var(--sans); color: var(--ink); min-width: 0; }
 .swatch .chip { position: relative; display: block; height: var(--sw-grid); border-radius: var(--sw-r); border: var(--sw-edge); margin-bottom: 0.25rem; }
@@ -326,6 +328,10 @@ button.conf { font: inherit; cursor: pointer; }
 .m-field.active .flabel label { color: var(--accent); font-weight: 600; }
 .m-input { position: relative; display: block; }
 .m-input input { width: 100%; padding-right: 2.2rem; }
+/* a measurement worked out from a garment says so (1.31) */
+.m-from { display: block; font: 0.72rem var(--sans); color: var(--muted); margin-top: 0.15rem; }
+.g-from { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.g-from input { width: 6rem; }
 .m-input .unit { position: absolute; right: 0.55rem; top: 50%; transform: translateY(-50%); font: 0.75rem var(--sans); color: var(--muted); pointer-events: none; }
 .m-field.active input { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
 .measure-guide { margin-top: 0.9rem; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); padding: 0.9rem 1rem; }
@@ -1002,6 +1008,9 @@ button.gl-c.pk-no { text-decoration: line-through; text-decoration-color: var(--
 
 /* Fit: which periods a garment suits */
 .fc-periods { margin: 0.4rem 0 0.8rem; padding: 0.6rem 0.8rem; border-left: 3px solid var(--rule); font: 0.85rem var(--sans); }
+/* the chart itself: grading and ease (1.31) */
+.fc-audit { margin: 0.4rem 0 0.8rem; padding: 0.6rem 0.8rem; border-left: 3px solid var(--gold); font: 0.85rem var(--sans); }
+.fc-audit ul { margin: 0.3rem 0 0; padding-left: 1.1rem; }
 .fc-periods p { margin: 0.25rem 0; }
 .fc-periods ul { margin: 0.2rem 0 0.3rem 1.1rem; padding: 0; }
 

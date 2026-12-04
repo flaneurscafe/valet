@@ -27,13 +27,13 @@
     const labelOf = api.labelOf;
     const prop = {};
     if (window.VPROP && m.height > 0) {
-      try { window.VPROP.targets(m, st.shape || {}, st.period || 'classic', { hairStyle: st.hairStyle }).list.forEach(function (t) { prop[t.id] = t; }); } catch (e) { /* the check works without it */ }
+      try { window.VPROP.targets(m, st.shape || {}, st.period || 'classic', { hairStyle: st.hairStyle, from: st.measureFrom }).list.forEach(function (t) { prop[t.id] = t; }); } catch (e) { /* the check works without it */ }
     }
     const perName = window.VPROP && window.VPROP.PERIODS[st.period] ? window.VPROP.PERIODS[st.period].name : null;
     // the targets of every period, for the line that says which periods a garment suits
     const allProps = {};
     if (window.VPROP && m.height > 0) Object.keys(window.VPROP.PERIODS).forEach(function (id) {
-      try { const pp = {}; window.VPROP.targets(m, st.shape || {}, id, { hairStyle: st.hairStyle }).list.forEach(function (t) { pp[t.id] = t; }); allProps[id] = pp; } catch (e) { /* skipped */ }
+      try { const pp = {}; window.VPROP.targets(m, st.shape || {}, id, { hairStyle: st.hairStyle, from: st.measureFrom }).list.forEach(function (t) { pp[t.id] = t; }); allProps[id] = pp; } catch (e) { /* skipped */ }
     });
     const PN = function (id) { return window.VPROP.PERIODS[id].name + (id === (st.period || 'classic') ? ' (chosen)' : ''); };
     const periodsHtml = function (res) {
@@ -47,7 +47,8 @@
     };
     const sz = sizes(m), groups = [];
     sz.forEach(function (x) { if (groups.indexOf(x.group) < 0) groups.push(x.group); });
-    let h = '<h2>Fit &amp; size</h2><p class="lede">Whether a garment will fit you, before you buy it: from the measurements the shop gives, from its size label, or against one of yours that fits. Then your sizes, and what to look for when you try it on.</p>';
+    let h = '<h2>Fit &amp; size</h2><p class="lede">Whether a garment will fit you, before you buy it: from the measurements the shop gives, from its size label, or against one of yours that fits. Then your sizes, and what to look for when you try it on.</p>' +
+      '<p class="small muted trust-note">Ease and cut bands are tailoring convention (B); a measurement taken from a garment, a knit\'s length and a shop\'s own chart are the parts to trust least. <a href="#roadmap">What is checked and what is still being verified</a>.</p>';
 
     // the check comes first: it is what the page is for
     const def = CHECKS[fc.kind], hasLabel = !!LABELS[fc.kind];
@@ -85,7 +86,10 @@
       if (fc.kind === 'trousers' && seatShape === 'prominent') h += '<p class="small fc-note"><span class="badge B">B</span> <strong>Your seat:</strong> with a prominent seat or a hollow lower back, choose seat ease at the upper end of the cut and a rise that is not low. If the chart gives a back rise, it should be clearly longer than the front. Side adjusters or braces follow the back better than a belt. A low, slim cut gaps at the back of the waistband.</p>';
       if (fc.kind === 'trousers' && seatShape === 'flat') h += '<p class="small fc-note"><span class="badge B">B</span> <strong>Your seat:</strong> with a flat seat, trousers cut for an average one sag under it. Seat ease at the lower end of the cut suits you, and a tailor can take in the seat seam.</p>';
       if (def.fields.some(function (f) { return f.key === 'length'; })) h += '<p class="small muted fc-note">Lengths here run from the base of the collar at the back. Charts that measure from the shoulder\'s highest point, beside the collar, give about 2 cm more: take that off.</p>';
-      const ctx = { prop: prop, ref: ref, periods: allProps };
+      // a jacket chest entered on the You tab from a jacket that fits is that jacket's chest: the reference
+      // for a jacket's chest unless one is typed here (1.31; the guide promised it)
+      const mf = st.measureFrom || {};
+      const ctx = { prop: prop, ref: ref, periods: allProps, refAround: fc.kind === 'jacket' && mf.chest > 0 ? { chest: mf.chest } : null };
       const results = list.map(function (z) { return checkGarment(fc.kind, z.v, fc.flat, m, fc.want, ctx); });
       const judged = results.filter(function (r) { return verdictOf(r); }).length;
       const best = judged > 1 ? bestSize(results) : -1;
@@ -94,6 +98,9 @@
         const v = verdictOf(results[best]);
         h += '<div class="ov-verdict mini ' + v.level + '"><div><strong>' + (v.level === 'bad' ? 'None of these fits; the nearest is ' : 'Best of these: ') + esc(nameOf(best)) + '</strong><span>' + esc(v.title) + '. ' + esc(v.text) + '</span></div></div>';
       }
+      // the chart itself: its grading and the ease each size gives the body it is made for (1.31)
+      const audit = list.length > 1 ? F.auditChart(fc.kind, list, fc.flat) : [];
+      if (audit.length) h += '<div class="fc-audit"><strong>The chart itself</strong> <span class="badge A">A</span> <span class="badge B">B</span><ul>' + audit.map(function (x) { return '<li class="fc-line ' + (x.ok ? 'right' : 'close') + '">' + esc(x.text) + '</li>'; }).join('') + '</ul></div>';
       const any = results.some(function (r) { return r.length; });
       h += any ? results.map(function (res, i) {
         if (!res.length) return '';

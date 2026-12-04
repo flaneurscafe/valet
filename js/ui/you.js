@@ -353,6 +353,7 @@
 
   /* ---------- Measurements and the illustrated guide ---------- */
   let guideKey = null; let guideMethod = 'body';
+  const from = function () { return V.state.measureFrom || (V.state.measureFrom = {}); };
   /* Shape: four choices a tape does not catch (shoulders, stomach, posture, seat). */
   $$('[data-shape]').forEach(function (sel) {
     sel.addEventListener('change', function () { V.state.shape = V.state.shape || {}; V.state.shape[sel.dataset.shape] = sel.value; save(); });
@@ -370,12 +371,16 @@
       const v = V.state.measurements[m.key];
       return '<div class="field m-field' + (guideKey === m.key ? ' active' : '') + '" data-mk="' + m.key + '"><span class="flabel"><label for="m-' + m.key + '">' + m.label + '</label>' +
         '<button type="button" class="info" data-info="m-' + m.key + '" aria-label="How to measure ' + m.label.toLowerCase() + '">?</button></span>' +
-        '<span class="m-input"><input id="m-' + m.key + '" type="number" inputmode="decimal" min="0" step="0.5" data-m="' + m.key + '" value="' + (v == null ? '' : v) + '"><span class="unit">cm</span></span></div>';
+        '<span class="m-input"><input id="m-' + m.key + '" type="number" inputmode="decimal" min="0" step="0.5" data-m="' + m.key + '" value="' + (v == null ? '' : v) + '"><span class="unit">cm</span></span>' +
+        (from()[m.key] > 0 && v > 0 ? '<span class="m-from">from a garment of ' + from()[m.key] + ' cm' + (window.VBODY.GARMENT_EST[m.key] ? ', estimated' : '') + '</span>' : '') + '</div>';
     }).join('');
     $$('#measureGrid input').forEach(function (inp) {
       inp.addEventListener('input', function () {
         const v = parseFloat(inp.value);
         if (isNaN(v)) delete V.state.measurements[inp.dataset.m]; else V.state.measurements[inp.dataset.m] = v;
+        // typed in as the body: no longer worked out from a garment
+        if (V.state.measureFrom) delete V.state.measureFrom[inp.dataset.m];
+        const tag = inp.closest('.m-field').querySelector('.m-from'); if (tag) tag.remove();
         save(); renderProfileCard(); V.syncChartSoon(); renderGuideStatus(); measureCount();
       });
       inp.addEventListener('focus', function () { if (!$('#measureGuide').hidden) showGuide(inp.dataset.m); });
@@ -421,7 +426,10 @@
       '<div class="g-text">' +
       (guideMethod === 'body'
         ? '<p><strong>What:</strong> ' + esc(m.what) + '</p><p><strong>How:</strong> ' + esc(m.how) + '</p><p><strong>Who:</strong> ' + esc(m.helperNote) + '</p>'
-        : '<p><strong>From a garment that fits:</strong> ' + esc(m.garment) + '</p>') +
+        : '<p><strong>From a garment that fits:</strong> ' + esc(m.garment) + '</p>' +
+          // the garment's number goes in as the garment's, and Valet works the body out from it (1.31)
+          (window.VBODY.GARMENT[key] != null ? '<p class="g-from"><label for="g-in">The garment measures</label> <input id="g-in" type="number" inputmode="decimal" min="0" step="0.5" value="' + (from()[key] > 0 ? from()[key] : '') + '"> cm ' +
+            '<button type="button" class="btn small" id="g-use">Use it</button> <span class="small muted" id="g-body"></span></p>' : '')) +
       (!hasG && m.garment ? '<p class="muted small"><strong>From a garment:</strong> ' + esc(m.garment) + '</p>' : '') +
       '<p><strong>Used for:</strong> ' + esc(m.use) + '</p>' +
       '<p class="g-status" id="guideStatus"></p></div></div>';
@@ -429,6 +437,16 @@
       $('#measureGuide').hidden = true; $$('#measureGrid .m-field').forEach(function (f) { f.classList.remove('active'); });
     });
     $$('#measureGuide [data-gm]').forEach(function (b) { b.addEventListener('click', function () { guideMethod = b.dataset.gm; showGuide(key); }); });
+    const gIn = $('#g-in');
+    if (gIn) {
+      const say = function () { const b = window.VBODY.fromGarment(key, parseFloat(gIn.value)); $('#g-body').textContent = b ? 'Your ' + m.label.toLowerCase() + ', worked out from it: ' + b + ' cm' + (window.VBODY.GARMENT_EST[key] ? ' (an estimate)' : '') + '.' : ''; return b; };
+      gIn.addEventListener('input', say); say();
+      $('#g-use').addEventListener('click', function () {
+        const g = parseFloat(gIn.value), b = window.VBODY.fromGarment(key, g); if (!b) return;
+        V.state.measurements[key] = b; from()[key] = g;
+        save(); renderMeasures(); renderProfileCard(); V.syncChartSoon(); showGuide(key);
+      });
+    }
     $$('#measureGuide [data-step]').forEach(function (b) {
       b.addEventListener('click', function () { const n = MEASURES[idx + +b.dataset.step]; if (n) { showGuide(n.key); $('#m-' + n.key).focus({ preventScroll: true }); } });
     });
@@ -652,7 +670,7 @@
       const nm = k === 'eyes' && a.eyeName ? namedLabel('eyes', { id: a.eyeName }) : store(k).named[k] && !(k === 'skin' && a.tanFrom) ? namedLabel(k, store(k).named[k]) : namedLabel(k, nearestNamed(k, k === 'hair' ? a.hairBase : a.hex[k])) + (k === 'eyes' && a.eyeClass === 'unconfirmed' ? '?' : '');
       return '<figure><div class="dot" style="background:' + a.hex[k] + '"></div><strong>' + (k === 'hair' && a.hairStyle === 'none' ? 'brows' : k) + '</strong><br><span class="nm">' + esc(nm.toLowerCase()) + (k === 'hair' && a.grey ? ', ' + a.grey + '% grey' : '') + '</span><br>L* ' + Math.round(a.lab[k][0]) + ', C* ' + Math.round(lch[1]) + '<br>h ' + Math.round(lch[2]) + '°</figure>';
     }).join('');
-    const ratios = E.bodyRatios(V.state.measurements), src = sourceLines(a);
+    const ratios = E.bodyRatios(V.state.measurements, V.state.measureFrom), src = sourceLines(a);
     card.innerHTML =
       '<h3>' + (V.state.name ? esc(V.state.name) : 'Your profile') + ' <span class="season-tag">' + V.state.season + '</span></h3>' +
       (V.state.note ? '<p class="note small">' + esc(V.state.note) + '</p>' : '') +

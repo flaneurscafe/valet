@@ -220,7 +220,7 @@
     });
     out.propOn = true;
     const m = profile.measurements;
-    if (window.VBODY && m && m.height > 0) { const dd = window.VBODY.derive(m, profile.shape); out.body = Object.assign({ faceClass: dd.faceClass }, dd.pct); } else out.body = {};
+    if (window.VBODY && m && m.height > 0) { const dd = window.VBODY.derive(m, profile.shape, profile.measureFrom); out.body = Object.assign({ faceClass: dd.faceClass }, dd.pct); } else out.body = {};
     out.frame = window.VPROP ? window.VPROP.frameSize(m) : null;
     out.shape = profile.shape || {};
     out.hairStyle = profile.hairStyle;

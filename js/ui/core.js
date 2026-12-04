@@ -56,7 +56,7 @@
     { key: 'chest', label: 'Chest', what: 'The circumference of your chest at its fullest point.',
       how: 'Tape around the chest under the arms and across the shoulder blades, level all round. Breathe normally; don\u2019t puff out. Wear a thin shirt.',
       helper: 'easier', helperNote: 'Possible alone in front of a mirror, but a helper keeps the tape level across the back.',
-      garment: 'Lay a knit or jacket that fits you well flat and buttoned; measure across from armpit to armpit and double it. That is the garment chest, which includes ease (usually 8\u201316 cm more than the body), so Valet will treat it as a reference garment, not as your body.',
+      garment: 'Lay a jacket that fits you well flat and buttoned; measure across from armpit to armpit and double it. That is the jacket\u2019s chest, which includes ease (8 to 16 cm more than the body). Valet takes about 12 cm off for your body, marks it as an estimate, and uses the jacket itself as your reference when you check a jacket before buying.',
       use: 'Target chest of shirts, knitwear, jackets and coats (body + ease).' },
     { key: 'waist', label: 'Waist', what: 'Your natural waist: the narrowest part of the torso, usually at or just above the navel.',
       how: 'Tape level around the body at the navel, relaxed, not pulled in. This is not your jeans size: high-rise trousers sit here, jeans sit lower.',
@@ -69,24 +69,24 @@
       garment: 'From trousers that fit: lay flat, measure straight across at the fullest point of the seat (about where the crotch seam meets the fly) and double it. Includes a few cm of ease.',
       use: 'Trouser and jacket fit over the hips; whether a jacket covers the seat.' },
     { key: 'neck', label: 'Neck', what: 'Neck circumference where a shirt collar sits.',
-      how: 'Tape around the base of the neck, over the Adam\u2019s apple, with one finger slipped under it.',
+      how: 'Tape snug around the base of the neck, over the Adam\u2019s apple, flat against the skin with no finger under it: Valet adds the half inch a collar needs.',
       helper: 'alone', helperNote: 'Easy alone.',
-      garment: 'Best source: a shirt whose collar fits when buttoned. Lay the collar open and flat; measure from the centre of the button to the far end of the buttonhole. That is your collar size.',
+      garment: 'Best source: a shirt whose collar fits when buttoned. Lay the collar open and flat; measure from the centre of the button to the far end of the buttonhole. That is your collar size; Valet takes the half inch of room off for your neck.',
       use: 'Shirt collar size; collar height in the Proportion module.' },
     { key: 'shoulder', label: 'Shoulder width', what: 'The distance across the back from one shoulder bone to the other.',
       how: 'Find the bony point at the outer end of each shoulder, where the arm begins. Measure straight across the back between them, following its curve lightly.',
       helper: 'needed', helperNote: 'You can\u2019t see or reach across your own back; ask someone.',
-      garment: 'Often more reliable: lay a jacket whose shoulders fit you flat and measure straight across the back from one shoulder seam to the other. A fitted jacket is usually 1\u20132 cm wider than the body measurement.',
+      garment: 'Often more reliable: lay a jacket whose shoulders fit you flat and measure straight across the back from one shoulder seam to the other. A fitted jacket is usually 1\u20132 cm wider than the body measurement, so Valet takes 1.5 cm off.',
       use: 'Jacket and coat shoulder width, lapel width, frame size, pattern scale.' },
     { key: 'arm', label: 'Arm (shoulder\u2013wrist)', what: 'Arm length from the shoulder bone to the wrist bone.',
       how: 'Arm hanging naturally, slightly bent. Measure from the shoulder bone, over the elbow, to the knob of the wrist bone.',
       helper: 'needed', helperNote: 'Measuring your own arm bends it; a helper gives a true reading.',
-      garment: 'From a jacket whose sleeves are the right length: measure from the shoulder seam to the end of the sleeve. That is your ideal jacket sleeve; for a shirt add about 1\u20132 cm so the cuff shows.',
+      garment: 'From a jacket whose sleeves are the right length: measure from the shoulder seam to the end of the sleeve. That is your ideal jacket sleeve; Valet works your arm out from it, so the jacket sleeve it gives back is this one.',
       use: 'Sleeve length of jackets, coats and shirts; how much cuff shows.' },
     { key: 'inseam', label: 'Inseam', what: 'Inside leg length, from the crotch to the floor.',
       how: 'Barefoot, back to a wall; hold a book spine-up between your legs, pressed gently up, mark the wall at its top edge and measure to the floor.',
       helper: 'easier', helperNote: 'The book trick works alone; a helper makes it quicker.',
-      garment: 'From trousers that are the right length for you: measure the inside leg seam from the crotch seam to the hem. That gives your ideal trouser inseam (it already includes the break you like).',
+      garment: 'From trousers that are the right length for you: measure the inside leg seam from the crotch seam to the hem. That gives your ideal trouser inseam (it already includes the break you like); Valet adds back the 3 cm of the break for your leg, so it is not taken off twice.',
       use: 'Leg-to-height ratio, rise recommendation, trouser length.' },
     { key: 'waistHeight', label: 'Waist height', what: 'Height of your natural waist from the floor: the level of the navel, where you measured your waist.',
       how: 'Barefoot, standing straight: tie a string round the waist at the navel, or mark it, and measure straight down to the floor at the side.',
@@ -199,6 +199,11 @@
     } else delete s.shape;
     if (s.period != null) s.period = pick(s.period, Object.keys(window.VPROP.PERIODS), 'classic');
     if (s.measurements && typeof s.measurements === 'object') Object.keys(s.measurements).forEach(function (k) { if (typeof s.measurements[k] !== 'number' || !isFinite(s.measurements[k])) delete s.measurements[k]; });
+    // a garment reading only for a measurement that can come from a garment, and only with the measurement it gave
+    if (s.measureFrom && typeof s.measureFrom === 'object') Object.keys(s.measureFrom).forEach(function (k) {
+      if (typeof s.measureFrom[k] !== 'number' || !isFinite(s.measureFrom[k]) || !(k in window.VBODY.GARMENT) || !(s.measurements && s.measurements[k] > 0)) delete s.measureFrom[k];
+    });
+    else delete s.measureFrom;
     return s;
   }
   /* Summer keeps its own skin (and the paper from the photo it came from). mode: 'estimate' (a light
@@ -212,7 +217,7 @@
 
   V.state = {
     samples: { white: null, skin: null, hair: null, eyes: null }, manual: {},
-    useWhite: true, measurements: {}, redness: 'none', underEye: 'none', undertone: null, clarity: null, paleTest: null, eyeName: null, hairStyle: 'short', grey: 0, named: {}, fitMark: true,
+    useWhite: true, measurements: {}, measureFrom: {}, redness: 'none', underEye: 'none', undertone: null, clarity: null, paleTest: null, eyeName: null, hairStyle: 'short', grey: 0, named: {}, fitMark: true,
     season: 'winter', summer: newSummer(),
     outfit: normOutfit(null), wardrobe: [], study: null, shape: {}, period: 'classic',
     myColours: [],  // colours read from photos of your own clothes (js/ui/photos.js)

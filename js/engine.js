@@ -354,16 +354,18 @@
 
   /* Body ratios for the profile card, placed among the survey's men (ANSUR II, body.js) in neutral
      words. The shoulder is not compared: Valet measures it along the back, the survey straight across. */
-  function bodyRatios(m) {
+  function bodyRatios(m, from) {
     if (!m) return [];
+    // a chest worked out from a jacket is an estimate (body.js, fromGarment): no percentile for its drop
+    const chestEst = !!(from && from.chest > 0);
     const B = window.VBODY, out = [];
     if (m.inseam && m.height) {
       const r = m.inseam / m.height, pc = B ? B.percentile('legRatio', r) : null;
       out.push({ label: 'Leg to height', value: round(r, 3), note: pc != null ? 'inside leg ' + B.words(pc) + ' for the height (percentile ' + pc + ')' : '' });
     }
     if (m.chest && m.waist) {
-      const d = m.chest - m.waist, pc = B ? B.percentile('drop', d) : null;
-      out.push({ label: 'Chest–waist drop', value: d + ' cm', note: pc != null ? B.words(pc) + ' (percentile ' + pc + ')' : '' });
+      const d = m.chest - m.waist, pc = B && !chestEst ? B.percentile('drop', d) : null;
+      out.push({ label: 'Chest–waist drop', value: d + ' cm', note: chestEst ? 'the chest is estimated from a jacket, so no percentile' : pc != null ? B.words(pc) + ' (percentile ' + pc + ')' : '' });
     }
     if (m.backNeckFloor && m.height) out.push({ label: 'Jacket length guide', value: round(m.backNeckFloor / 2, 1) + ' cm', note: 'half of back-neck to floor' });
     return out;
