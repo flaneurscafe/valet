@@ -59,7 +59,10 @@ const has = (id, re) => cs => cs.some(c => c.id === id && c.score < 0.85 && (!re
 { const sh = VC.labToHex([92, 0, 0]), o = base({ shirt: P(sh, 'shirt', 'poplin'), jacket: P(VC.labToHex([88, 0, 0]), 'jacket', 'hopsack') });
   flip('light-dark step, failure', 'stepOne', dE(o.shirt.hex, o.jacket.hex), o, cs => cs.some(c => c.id === 'step' && c.score < 0.5), true); }
 // colours that fight: clashNotes colour rules noting the same outfit
-{ const o = base({ shirt: P('#e07a2e', 'shirt', 'poplin'), tie: P('#1f7a52', 'tie', 'silktwill'), jacket: P('#5b2d7a', 'jacket', 'hopsack') });
+// three colour families near the face: the harmony rule fails (1.30)
+{ const o = base({ shirt: P(col('Cornflower'), 'shirt', 'poplin'), tie: P(col('Emerald'), 'tie', 'silktwill'), jacket: P(col('Burgundy'), 'jacket', 'hopsack') });
+  count++; if (!E.checkOutfit(o, a).some(c => c.id === 'harmony' && c.score < 0.5)) { fails++; console.log('✗ three colour families near the face do not fail'); } }
+{ const o = base({ shirt: P(col('Cornflower'), 'shirt', 'poplin'), jacket: P(col('Mustard'), 'jacket', 'hopsack') });   // a cool and a warm statement, complementary: temperature, families and statements each note it
   const story = cs => ['face', 'temp', 'harmony', 'budget'].filter(id => { const x = cs.filter(c => c.id === id && !c.depOnly); return x.length && x.every(c => c.score >= 0.5) && x.some(c => c.score < 0.85); }).length;
   const n = story(E.checkOutfit(o, a));
   if (n < 2) { fails++; console.log('✗ colours that fight: the test outfit gives only ' + n + ' colour notes'); }

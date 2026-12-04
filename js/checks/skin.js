@@ -54,11 +54,18 @@
     const showColour = function (k) { const x = L[k]; if (best[k].collar) return ', its ' + LC.name.toLowerCase() + ' collar'; return x.visible && seenColours(x).length > 1 && best[k].hex !== x.hex ? ' at its best colour, ' + best[k].hex.toUpperCase() : ''; };
     // A colour that suits the face as Valet read it, but leaves it under another reading (1.29): a test not yet
     // done or another point of your skin's range (dependsAtFace, the Palette's "depends" marks). Until 1.29 it
-    // passed without a word, and an outfit built on it read "Good outfit, every rule passes". It is a note that
-    // names what settles it; in the Palette's study it is said by the marks, not here.
+    // passed without a word. Since 1.30 it lowers the verdict only where the other reading would fail it here:
+    // a test that moves temperature, closeness or the ceiling of a muted face could at most add a note
+    // (dependsFails), and your exact skin has no test to settle it, so a note would never go away. Those are
+    // said as advice (i), and "Good outfit" stays possible; the vivid-against-greyed comparison is a note.
+    // In the Palette's study it is said by the marks, not here.
     const dep = ctx.o.study ? [] : near.filter(function (k) { return weak.indexOf(k) < 0 && k !== 'square' && k !== 'boutonniere' && X.dependsWhy(best[k].s).length; });
-    const depText = dep.length ? ' Depends on a check: ' + dep.map(function (k) { return nm(k) + ' (' + X.dependsWhy(best[k].s).join(' or ') + ')'; }).join(' and ') + '. It suits your face as read, and could leave it once that is settled.' : '';
-    if (near.length && !weak.length && dep.length) add({ id: 'face', level: 'A/B', score: 0.8, depOnly: true, n: dep.length, slots: dep, text: 'Depends on a check:' + depText.replace(/^ Depends on a check:/, '') });
+    const depFails = dep.filter(function (k) { return X.dependsFails(best[k].s); });
+    const depList = function (ks) { return ks.map(function (k) { return nm(k) + ' (' + X.dependsWhy(best[k].s).join(' or ') + ')'; }).join(' and '); };
+    const depText = dep.length ? ' Depends on a check: ' + depList(dep) + '.' + (depFails.length
+      ? ' It suits your face as read; if the comparison shows you suit soft colour, it leaves your face.'
+      : ' It suits your face as read; whichever way that goes, it would at most be a note here, so this is advice.') : '';
+    if (near.length && !weak.length && dep.length) add({ id: 'face', level: 'A/B', score: depFails.length ? 0.8 : 0.9, hint: !depFails.length, depOnly: true, n: dep.length, slots: dep, text: depText.slice(1) });
     else if (near.length) add(weak.length
       ? { id: 'face', level: 'A/B', score: allSoft ? 0.6 : 0.3, n: weak.length, slots: weak, text: 'Clashes with your skin: ' + weak.map(function (k) { const r = skinReasons(best[k].hex, p); return nm(k) + ' (tier ' + tierAt(k) + showColour(k) + (r.length ? ', ' + r[0] : '') + (!allSoft && tempSoft(k) ? '; temperature only, a note on its own' : !allSoft && closeSoft(k) ? '; closeness only, a note on its own' : !allSoft && heavySoft(k) ? '; too heavy only, a note on its own' : '') + ')'; }).join(' and ') + '. Swap it, or move that colour below the belt.' + tempOnlyNote + depText }
       : { id: 'face', level: 'A/B', score: 1, slots: face, text: 'Against your skin: everything near the face is tier 1 or 2 for you.' });

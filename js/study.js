@@ -141,8 +141,10 @@
   // both is listed with the test, which is the thing to do first.
   const DEP_TEST = 'Depends on a test you can do: point at one to see which';
   const DEP_SKIN = 'Depends on your exact skin: no test at home settles it, so try these on';
+  const GAIN = 'Could come to the face after a test: point at one to see which';
   function tierGroups(t, items) {
-    if (t > 2) return [[null, items]];
+    // kept from the face, but a test not yet done could bring it back (1.30, engine.js, gainsWith)
+    if (t > 2) { const gain = items.filter(function (s) { return E.gainsWith(s).length; }); return gain.length ? [['Below the belt or in small doses', items.filter(function (s) { return !E.gainsWith(s).length; })], [GAIN, gain]] : [[null, items]]; }
     const safe = items.filter(function (s) { return !marked(s); });
     const test = items.filter(E.dependsOnTest), skin = items.filter(function (s) { return !E.dependsOnTest(s) && E.dependsOnSkin(s); });
     if (t === 1) return [['Safe', safe], [DEP_TEST, test], [DEP_SKIN, skin]];
@@ -228,7 +230,9 @@
       (s.checkClarity ? '. Tier ' + s.tierSoft + ' if the vivid-against-greyed comparison shows you suit soft colour' : '') +
       (s.checkPale ? '. Tier ' + s.tierPale + ' if the pale-colours test shows such colours blend into your face' : '') +
       (s.checkContrast ? '. Tier ' + s.tierDoubt + ' if your contrast is a step lower than read: a photo with white paper, or the brows checked in a mirror, settles it' : '') +
-      (s.checkSkin ? '. Tier ' + s.tierSkin + ' for a skin a little ' + skinSide(s, a) + ' than read: it depends on your exact skin, which no test at home settles, so try it on' : '');
+      (s.checkSkin ? '. Tier ' + s.tierSkin + ' for a skin a little ' + skinSide(s, a) + ' than read: it depends on your exact skin, which no test at home settles, so try it on' : '') +
+      (s.gainClarity ? '. Tier ' + s.tierClear + ' if the vivid-against-greyed comparison shows you carry clear colour: it could come to your face' : '') +
+      (s.gainDaylight ? '. Tier ' + s.tierOpp + ' if the warm-against-cool comparison comes out ' + (s.noLean ? (s.tierCool <= 2 ? 'cool' : 'warm') : 'against the lean read from your eyes') + ': it could come to your face' : '');
   }
   /* Which way the skin would have to differ for a colour to drop (lighter, darker, pinker, more golden). */
   function skinSide(s, a) {
@@ -247,6 +251,9 @@
     const at = scored.filter(function (s) { return s.tier <= 2; });
     const test = at.filter(E.dependsOnTest), skin = at.filter(function (s) { return !E.dependsOnTest(s) && E.dependsOnSkin(s); });
     const safe = at.length - test.length - skin.length;
+    // the other way round (1.30): colours kept from the face that a test could bring back
+    const gain = scored.filter(function (s) { return s.tier > 2 && E.gainsWith(s).length; });
+    const gainBy = [['the vivid-against-greyed comparison', gain.filter(function (s) { return s.gainClarity; }).length], ['the warm-against-cool comparison', gain.filter(function (s) { return s.gainDaylight; }).length]];
     const TESTS = [
       ['the warm-against-cool comparison', function (s) { return s.checkDaylight && s.tierConfirmed > 2; }],
       ['the vivid-against-greyed comparison', function (s) { return s.checkClarity && s.tierSoft > 2; }],
@@ -256,7 +263,8 @@
     const n = function (k, one, many) { return k + ' ' + (k === 1 ? one : many); };
     return 'Of the ' + at.length + ' colours that suit you at the face, ' + safe + ' are safe whatever the checks show.' +
       (test.length ? ' ' + n(test.length, 'depends', 'depend') + ' on a test you can do; ' + TESTS[0][0] + ' settles ' + (TESTS[0][1] === test.length ? (test.length === 1 ? 'it' : 'all of them') : TESTS[0][1]) + ', so do it first.' : '') +
-      (skin.length ? ' ' + n(skin.length, 'depends', 'depend') + ' on your exact skin, which no test at home settles: try ' + (skin.length === 1 ? 'it' : 'them') + ' on before buying.' : '');
+      (skin.length ? ' ' + n(skin.length, 'depends', 'depend') + ' on your exact skin, which no test at home settles: try ' + (skin.length === 1 ? 'it' : 'them') + ' on before buying.' : '') +
+      (gain.length ? ' ' + n(gain.length, 'more colour', 'more colours') + ' kept from the face could come to it after a test (' + gainBy.filter(function (t) { return t[1]; }).map(function (t) { return t[0] + ', ' + t[1]; }).join('; ') + ').' : '');
   }
   /* One line for the tests not yet done that would move colours at the face, or ''. */
   function openTests(scored) {
