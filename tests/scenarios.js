@@ -198,7 +198,8 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
   chk('confirmed cool on a cool reading: a clear lean', cool.confidence === 'confirmed' && cool.lean === -clear && cool.undertone === 'cool', cool.lean);
   chk('confirmed warm against a cool reading: a clear warm lean, the reading kept beside it', warm.tempLevel === 'warm' && warm.lean === clear && warm.tempRead === 'cool' && warm.leanRead === med.leanRead);
   chk('confirmed neutral: lean 0', neu.tempLevel === 'neutral' && neu.lean === 0);
-  chk('confirmed warm: the gold tie suits the face', E.scoreColour(gold, warm).tier === 1, E.scoreColour(gold, warm).tier);
+  // 1.26: gold is a colour, not a base (engine.js, freeColour), so it suits the face as the one deliberate colour
+  chk('confirmed warm: the gold tie suits the face, as the one deliberate colour', E.scoreColour(gold, warm).tier === 2 && !E.freeColour(gold), E.scoreColour(gold, warm).tier);
   chk('an unknown comparison result is ignored', pr(EYE('blue'), {}, 'blue').confidence === 'medium');
   chk('no colour is marked once confirmed', D.colours.every(c => !E.scoreColour(c.hex, cool).checkDaylight));
   chk('a mark is only ever at the face, and only for a drop', D.colours.every(c => { const s = E.scoreColour(c.hex, med); return !s.checkDaylight || (s.tier <= 2 && s.tierConfirmed > s.tier); }));
@@ -229,7 +230,11 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
   const fairLch = (L, C, h) => { const r = h * Math.PI / 180; return window.VC.labToHex([L, C * Math.cos(r), C * Math.sin(r)]); };
   const fair = E.analyseProfile({ samples: { white: null, skin: fairLch(86.5, 14, 57), hair: fairLch(13, 7, 52), eyes: '#7d8f66' }, manual: { skin: true, hair: true, eyes: true }, useWhite: true, hairStyle: 'none', season: 'winter' });
   const wt = E.scoreColour('#f7f6f2', fair), wc = wt.rules.find(r => r.id === 'contrast');
-  chk('white on fair, high-contrast skin: at the face, its weak separation a note on both rules', wt.tier <= 2 && wc.score >= E.PARAMS.whiteMergeFloor && /still frames the face/.test(wc.text), wt.tier + ' ' + wc.score);
+  // 1.26: within 15 of very fair skin, white is tier 2 (beside a darker layer); 15 or more above the skin, tier 1
+  const wm = wt.rules.find(r => r.id === 'merge');
+  chk('white on very fair skin (within 15): tier 2, its closeness a note, never a failure', wt.tier === 2 && wc.score === 1 && wm && wm.score === E.PARAMS.whiteMergeFloor && /still frames the face/.test(wm.text), wt.tier + ' ' + wc.score);
+  const fair81 = E.analyseProfile({ samples: { white: null, skin: fairLch(81, 18, 57), hair: fairLch(13, 7, 52), eyes: '#7d8f66' }, manual: { skin: true, hair: true, eyes: true }, useWhite: true, hairStyle: 'none', season: 'winter' });
+  chk('white 15 or more above fair skin with dark brows (high contrast): tier 1, the classic shirt (Flusser p. 123)', E.scoreColour('#f7f6f2', fair81).tier === 1 && fair81.contrastLevel === 'high', E.scoreColour('#f7f6f2', fair81).tier);
   const lg = E.scoreColour('#d4d6d9', fair);
   chk('a light grey as close to the same skin is no white: no exception for it', lg.tier > 2 && !/still frames the face/.test(lg.rules.find(r => r.id === 'contrast').text));
   // 1.23: an outfit whose colours all lie closer together than the face's own minimum step is flat in any
@@ -268,8 +273,10 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
     const T = (n, a) => E.scoreColour(D.colours.find(c => c.name === n).hex, a);
     chk('clarity: soft caps the colouring at muted, clear lifts it to clear, in between keeps it moderate; the photo\'s reading is kept beside it',
       soft.chroma <= E.PARAMS.chromaMuted && soft.chromaLevel === 'muted' && clear.chroma >= E.PARAMS.chromaClear && clear.chromaLevel === 'clear' && mid.chromaLevel === 'moderate' && soft.chromaRead === a0.chromaRead);
-    chk('clarity: not done, cobalt is marked with the tier a soft answer gives it; soft gives it that tier and the mark goes',
-      T('Cobalt', a0).checkClarity && T('Cobalt', soft).tier === T('Cobalt', a0).tierSoft && !T('Cobalt', soft).checkClarity, T('Cobalt', a0).tier + ' ' + T('Cobalt', a0).tierSoft + ' ' + T('Cobalt', soft).tier);
+    // since 1.26 a vivid colour is tier 2 at most, so the test moves only the most vivid (tomato on the demo, not cobalt here)
+    const dm = E.analyseProfile(D.demo), dmSoft = E.analyseProfile(Object.assign({}, D.demo, { clarity: 'soft' })), TD = (n, a) => E.scoreColour(D.colours.find(c => c.name === n).hex, a);
+    chk('clarity: not done, tomato is marked with the tier a soft answer gives it; soft gives it that tier and the mark goes',
+      TD('Tomato', dm).checkClarity && TD('Tomato', dmSoft).tier === TD('Tomato', dm).tierSoft && !TD('Tomato', dmSoft).checkClarity, TD('Tomato', dm).tier + ' ' + TD('Tomato', dm).tierSoft + ' ' + TD('Tomato', dmSoft).tier);
     chk('clarity: a clear answer never moves a colour away from the face', D.colours.every(c => T(c.name, clear).tier <= T(c.name, a0).tier));
     const pr = E.paleProbe(a0);
     chk('pale: the test colour is a neutral at the skin\'s own lightness', pr && Math.abs(window.VC.hexToLab(pr.hex)[0] - a0.lab.skin[0]) < a0.band[0], JSON.stringify(pr));
@@ -277,7 +284,7 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
       T('Greige', a0).checkPale && T('Greige', blends).tier === T('Greige', a0).tierPale && T('Greige', blends).tier > 2 && D.colours.every(c => T(c.name, holds).tier === T(c.name, a0).tier));
     chk('pale: "it blends" leaves colours separated by lightness alone (navy, light blue, white) where they were', ['Navy', 'Light blue', 'White', 'Charcoal'].every(n => T(n, blends).tier === T(n, a0).tier));
     chk('pale: once recorded, no colour is marked for it', D.colours.every(c => !T(c.name, blends).checkPale && !T(c.name, holds).checkPale));
-    chk('summary: a test is listed until recorded, with what it would move', E.summary(a0).tests.some(t => t.record === 'clarity') && E.summary(a0).tests.some(t => t.record === 'paleTest') && !E.summary(soft).tests.some(t => t.record === 'clarity') && !E.summary(blends).tests.some(t => t.record === 'paleTest'));
+    chk('summary: a test is listed until recorded, and only while it would move a colour', E.summary(dm).tests.some(t => t.record === 'clarity') && !E.summary(dmSoft).tests.some(t => t.record === 'clarity') && !E.summary(a0).tests.some(t => t.record === 'clarity') && E.summary(a0).tests.some(t => t.record === 'paleTest') && !E.summary(blends).tests.some(t => t.record === 'paleTest'));
   }
   // the temperature words follow the score: a colour that lowers it is never called neutral
   chk('temperature: no colour that pulls against the colouring is called temperature-neutral', D.colours.every(c => !/temperature-neutral colour against/.test(E.scoreColour(c.hex, aW).rules.find(r => r.id === 'temp').text)));
@@ -298,7 +305,11 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
   const raph = E.analyseProfile({ samples: { white:null, skin:'#b88f78', hair:'#2a2018', eyes:'#3b2618' }, manual: { skin:true, hair:true, eyes:true }, useWhite:true, hairStyle:'short', season:'winter', undertone:'cool' });
   // the lean pinned at a moderate cool, where merging is weaker than temperature for this orange (a clear lean makes temperature the weakest)
   const orange = E.scoreColour('#c76b2f', Object.assign({}, raph, { lean: -0.5 }));
-  chk('a colour weaker on merge than on temperature is not temperature-only', orange.tier > 2 && orange.tempOnly === false);
+  // 1.26: with the 15 separation this orange stays at the face (tier 2) at a moderate lean; at a clear lean it
+  // leaves it, and then temperature is its weakest rule, so that is temperature alone
+  const orange8 = E.scoreColour('#c76b2f', Object.assign({}, raph, { lean: -0.8 }));
+  const mOf = s => s.rules.find(r => r.id === 'merge').score, tOf = s => s.rules.find(r => r.id === 'temp').score;
+  chk('a colour weaker on merge than on temperature is not temperature-only', mOf(orange) < tOf(orange) && orange.tempOnly === false && tOf(orange8) < mOf(orange8) && orange8.tier > 2 && orange8.tempOnly === true);
   const gold = E.scoreColour('#d0bc87', low);
   chk('a gold tie against a cool reading is temperature-only', gold.tier > 2 && gold.tempOnly === true);
   // suede is leather: exempt from the near match with the trousers, like calf (a decision, 1.14.1)

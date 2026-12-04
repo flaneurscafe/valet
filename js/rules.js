@@ -37,7 +37,10 @@
     tieL: 12,                                      // B §10  L* between tie and shirt
     sockDeepL: 40, sockDeepC: 0.12,                // B §10  a deep sock colour: L* under 40, OKLCH chroma 0.12 at most
     sockFamilyHue: 35, sockLoudC: 0.2,             // B §10  socks in the trousers' colour family: hue within 35°; electric or neon from OKLCH chroma 0.2 (royal blue, 0.16, is strong but not electric); neutral below 0.025
-    columnL: 15,                                   // A/B §13  a tonal column: main pieces within 15 L*
+    columnL: 15,                                   // A/B §13  a tonal column: main pieces within 15 L*; and since 1.26 the least step a garment near the face needs from the skin (§4)
+    freeC: 0.06,                                   // B §9  a colour greyed below this OKLCH chroma reads as a neutral: free in the colour rule, and tier 1 can hold it
+    contrastDoubt: 8,                              // B §4  how far a contrast reading can be off: about one named hair level (10 L*) at the brows' weight (0.8); a colour that would change tier a step lower is marked "depends on your contrast"
+    trousers: ['Mid grey', 'Charcoal', 'Navy', 'Stone', 'Khaki', 'Tan', 'Mid brown', 'Olive', 'Écru'],   // B §10  the trouser colours the Palette suggests (Flusser p. 114 and the classic odd-trouser colours)
     formalWide: 3, formalMistake: 4,               // B §10  formality steps apart: a wide mix, and a mistake
     coatSteps: 5,                                  // B §10  a coat this far below what it covers
     neutralSnapDE: 6,                              // B §10  a colour this close to a library colour is that colour (a picker step, a photo's drift)

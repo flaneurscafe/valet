@@ -5,7 +5,7 @@
    One row per piece, head to toe. Each sits at its lightness (CIELAB L*, dark on the left, light
    on the right); a patterned piece at the colour it adds up to, with its two colours as ticks.
    Down the whole chart runs a line at your skin's lightness, and on the rows at the face a
-   shaded zone marks the lightness that frames your face (the band of section 4). Underneath,
+   shaded zone marks the lightness that frames your face (at least 15 from the skin, up to a muted face's ceiling: section 4). Underneath,
    first any piece near the face that clashes with your skin (ringed in red; a clash of temperature
    alone, a note, in dashed grey), then the three steps the outfit rules
    check, with their numbers: the shirt against the layer at the neck (the Dresser's pair), top against
@@ -78,7 +78,7 @@
     }
 
     // the face's framing zone on the rows at the face, and the skin line down everything
-    const band = a ? a.band : [12, 60];
+    const band = a ? [a.frame[0], Math.min(100, a.frame[1])] : [15, 100];   // what a garment at the face needs against the skin (engine.js, frame)
     const faceRows = rows.filter(function (r) { return r.face; });
     if (faceRows.length) {
       const y0 = top + youH, y1 = y0 + faceRows.length * rowH;
@@ -148,7 +148,7 @@
       bracket(pair[0], pair[1], ok, (short ? 'Face just framed: ' : ok ? 'Face framed: ' : best < lo ? 'Face not framed: ' : 'Frame heavy: ') + pair[0].label.toLowerCase() + ' against ' + pair[1].label.toLowerCase() + ', step ' + (best < lo ? Math.floor(best) : !ok ? Math.ceil(best) : Math.round(best)) +
         (short ? ' (a little short of the ' + Math.ceil(lo) + ' your face carries)' : best < lo ? ' (your face needs at least ' + Math.ceil(lo) + ')' : ok ? ' (needs ' + Math.ceil(lo) + ' or more)' : ' (more than your colouring carries, ' + Math.floor(most) + ')'));
     }
-    if (by.shirt && a && Math.abs(neck.L - skinL) < lo) {
+    if (by.shirt && a && Math.abs(neck.L - skinL) < a.frame[0]) {
       notes.push({ ok: null, text: neck.label + ' at your skin\u2019s lightness (' + Math.round(Math.abs(neck.L - skinL)) + ' apart): beside the face it separates by colour, not by light against dark.' });
     }
     if (faceLayers.length === 1 && !P.study) {      // layering is the Dresser's business, not the study's
@@ -208,7 +208,8 @@
     const a = P.analysis;
     const head = '<summary>How to read the chart</summary>';
     if (!a) return head + '<p>Set your colouring on the You tab; the chart then measures every piece against it.</p>';
-    const skinL = Lof(P.skin), band = a.band, lo = Math.round(band[0]);
+    const skinL = Lof(P.skin), band = [a.frame[0], Math.min(100, a.frame[1])];
+    const lo = Math.round(a.band[0]);   // the step between layers at the collar (section 4)
     const z = function (x, y) { return Math.round(Math.max(0, x)) + ' to ' + Math.round(Math.min(100, y)); };
     const dark = z(skinL - band[1], skinL - band[0]), light = skinL + band[0] < 100 ? z(skinL + band[0], skinL + band[1]) : null;
     return head +

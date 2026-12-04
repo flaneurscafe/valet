@@ -72,7 +72,10 @@
       const stepSaid = out.some(function (c) { return c.id === 'step' && c.score < 0.85 && !c.oneLayer; });   // not the one-layer note
       if (Ls.length >= 2 && !stepSaid) {
         const range = Math.max.apply(null, Ls) - Math.min.apply(null, Ls);
-        const bounds = outfitRange(p, hi), need = bounds[0], most = bounds[1];
+        // In the Palette's study two pieces are not an outfit: a pair is judged only on the floor every face has
+        // (p.band[0]) and the muted face's ceiling; a high-contrast face's ask is for the whole outfit, and a
+        // complete combination of three is judged on it as the Dresser does (1.26)
+        const bounds = outfitRange(p, hi), need = ctx.o.study && !(L.shirt && L.scarf && L.trousers) ? p.band[0] : bounds[0], most = bounds[1];
         // lightness, said once per sentence in the reader's terms: 0 is black, 100 white
         const span = function (v) { return v + ' points of lightness (0 is black, 100 white)'; };
         if (range > most) add({ id: 'ocontrast', level: 'B', score: 0.65, slots: [],

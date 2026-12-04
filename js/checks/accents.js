@@ -8,7 +8,7 @@
 // @ts-check
 (function () {
   'use strict';
-  const E = window.VENGINE, X = E.kit;
+  const E = window.VENGINE, X = E.kit, SMALL_AT_NECK = X.SMALL_AT_NECK;
   const VC = X.VC, okc = X.okc, PARAMS = X.PARAMS, seenColours = X.seenColours, hueDist = X.hueDist, scoreCached = X.scoreCached, wardrobeNeutral = X.wardrobeNeutral;
 
   E.part('accents', /** @param {ValetCtx} ctx */ function (ctx) {
@@ -49,7 +49,9 @@
     const stated = [];
     face.forEach(function (k) {
       const sc = scoreCached(L[k].mean, p);
-      if (sc.tier !== 2 || wardrobeNeutral(L[k].mean)) return;      // a menswear neutral (camel, navy, brown) is not a statement
+      // a free colour (a menswear neutral or a greyed colour) is not a statement; nor is a small piece at the neck
+      // (tie, scarf, square, flower): the colour rule allows one second colour there, as Flusser's burgundy tie (1.26)
+      if (sc.tier !== 2 || X.freeColour(L[k].mean) || SMALL_AT_NECK.indexOf(k) >= 0) return;
       const f = stated.find(function (g) { return g.h != null && hueDist(g.h, sc.oklch[2]) <= PARAMS.familyHue; });
       if (f) f.slots.push(k); else stated.push({ h: sc.oklch[2], slots: [k], what: nm(k) + ' (tier 2)' });
     });

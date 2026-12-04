@@ -23,12 +23,18 @@ Object.keys(rec).forEach(name => {
   const a = E.analyseProfile(E.seasonProfile(st));
   // every colour's tier and score, and its mark against the study (the swatch's title and class)
   const fit = ST.fitMarks(st.study, a, nameOf);
-  const tiers = {};
-  D.colours.forEach(c => {
-    const s = E.scoreColour(c.hex, a), j = fit.byHex[c.hex.toLowerCase()];
-    tiers[c.name] = c.name + ': tier ' + s.tier + ', score ' + s.score.toFixed(2) + ST.dayNote(s, a) + (j && j.state === 'out' ? ' | out' : j && j.state === 'care' ? ' | care' : '');
+  // as the page draws them (1.26): by tier, in its groups, colours alike on cloth folded into one swatch (mergeNear)
+  const tiers = [];
+  const scored = D.colours.map(c => Object.assign({ name: c.name }, E.scoreColour(c.hex, a)));
+  [1, 2, 3, 4].forEach(t => {
+    const items = scored.filter(s => s.tier === t).sort((x, y) => y.score - x.score);
+    ST.tierGroups(t, items).filter(g => g[1].length).forEach(g => ST.mergeNear(g[1]).forEach(m => {
+      const s = m.s, j = fit.byHex[s.hex.toLowerCase()];
+      const also = m.also.length ? ' (also ' + m.also.map(x => x.name).join(', ').toLowerCase() + ': alike on cloth)' : '';
+      tiers.push(s.name + also + ': tier ' + s.tier + ST.dayNote(s, a) + (j && j.state === 'out' ? ' | out' : j && j.state === 'care' ? ' | care' : ''));
+    }));
   });
-  same(name + ', tiers and marks', Object.keys(tiers).sort().map(k => tiers[k]), pg.tiers.slice().sort());
+  same(name + ', tiers and marks', tiers.slice().sort(), pg.tiers.slice().sort());
   // the palette card: the daylight legend's count, and what the other end of the year changes, grouped and in full
   const nDay = D.colours.filter(c => E.scoreColour(c.hex, a).checkDaylight).length;
   same(name + ', card: colours marked to check in daylight', nDay ? (pg.card.match(/(\d+) colours? near the face carr/) || [])[1] : undefined, nDay ? String(nDay) : undefined);

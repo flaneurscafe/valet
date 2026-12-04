@@ -43,12 +43,10 @@
   /* ---- Your palette: the named library, by tier (where a colour can go) or by colour family ---- */
   let palView = 'tier';
   const FAMILIES = [['Neutral', 'Neutrals'], ['Blue', 'Blues'], ['Green', 'Greens'], ['Red', 'Reds and pinks'], ['Yellow', 'Yellows and oranges'], ['Purple', 'Purples']];
-  const TIER_HEAD = { 1: 'Anywhere, even at the face', 2: 'The one deliberate colour', 3: 'Below the belt', 4: 'Away from the face' };
-  /* A tier is a pass mark, not a ranking, so the two long ones are split for reading (display only;
-     no verdict uses this). Tier 1: the strongest first: score 0.9 or more, and at most the best 21 (three
-     rows of the card), so the split still says something on a deep skin, where nearly everything scores high.
-     Tier 2: the wardrobe neutrals apart, since they sit here for being a little weak at the face, not
-     for being loud, and the Dresser never counts them as the outfit's one colour. */
+  const TIER_HEAD = { 1: 'The base, even at the face', 2: 'The one deliberate colour', 3: 'Below the belt', 4: 'Away from the face' };
+  /* A tier is a pass mark, not a ranking: tiers 1 and 2 are split into what is safe and what depends on a
+     check not yet done, and tier 2's safe colours into neutrals and colours (study.js, tierGroups; display
+     only, no verdict uses this). Colours that look alike on cloth are shown as one (study.js, mergeNear). */
   const tierGroups = ST.tierGroups;
   /* Until a daylight comparison is recorded, a colour at the face that pulls against the lean from the eyes
      carries a mark: it would drop a tier if the comparison confirms the lean (engine.js, checkDaylight).
@@ -63,25 +61,29 @@
     return n + ' colour' + (n > 1 ? 's' : '') + ' near the face ' + (n > 1 ? 'carry' : 'carries') + ' this mark, half cool and half warm at the same depth, like the check it asks for: ' + (n > 1 ? 'they suit' : 'it suits') + ' you now, but ' + (n > 1 ? 'pull' : 'pulls') + ' against your ' + a.tempLevel + ' lean (' +
       (a.confidence === 'medium' ? 'from your eyes, counted half' : 'not yet counted') + ') and would drop a tier if a daylight comparison confirms it. Hold a cool and a warm piece of the same depth at the jaw by a window (navy and dark brown, or a white and a cream shirt), and record which looks better on the You tab, under Daylight tests.';
   }
-  function swatchHtml(s, sel) {
-    const day = dayTitle(s, V.analysis);
-    return '<button class="swatch t' + s.tier + (s.hex.toLowerCase() === sel ? ' sel' : '') + (day ? ' day' : '') + '" data-hex="' + s.hex + '" title="' + esc(s.name) + ': tier ' + s.tier + ', score ' + s.score.toFixed(2) + esc(day) + '">' +
+  // also: colours folded into this one, as alike on cloth (mergeNear); shown in the name and the title
+  function swatchHtml(s, sel, also) {
+    const day = dayTitle(s, V.analysis), more = also && also.length ? also.map(function (x) { return x.name; }) : [];
+    const alsoWords = more.length ? ' (also ' + more.join(', ').toLowerCase() + ': alike on cloth)' : '';
+    return '<button class="swatch t' + s.tier + (s.hex.toLowerCase() === sel ? ' sel' : '') + (s.checkDaylight ? ' day' : '') + '" data-hex="' + s.hex + '" title="' + esc(s.name) + alsoWords + ': tier ' + s.tier + esc(day) + '">' +
       '<span class="chip" style="background:' + s.hex + '">' + tt(s.tier) + '</span>' +
-      '<span class="sname">' + esc(s.name) + '</span><span class="sr-only">, tier ' + s.tier + esc(day) + '</span></button>';
+      '<span class="sname">' + esc(s.name) + (more.length ? ' <span class="also">+' + more.length + '</span>' : '') + '</span><span class="sr-only">, tier ' + s.tier + esc(alsoWords) + esc(day) + '</span></button>';
   }
   const selHex = function () { return (study()[study().active] || '').toLowerCase(); };
   function renderPalette() {
     const scored = D.colours.map(function (c) { return Object.assign({ name: c.name, family: c.family }, E.scoreColour(c.hex, V.analysis)); });
     const sel = selHex();
-    const sw = function (items) { return '<div class="swatches">' + items.map(function (s) { return swatchHtml(s, sel); }).join('') + '</div>'; };
+    // by tier, colours alike on cloth are one swatch; by family, every library colour is shown
+    const sw = function (items, merge) { return '<div class="swatches">' + (merge ? ST.mergeNear(items).map(function (m) { return swatchHtml(m.s, sel, m.also); }) : items.map(function (s) { return swatchHtml(s, sel); })).join('') + '</div>'; };
     const block = function (title, note, items, t) {
       const groups = t ? tierGroups(t, items).filter(function (g) { return g[1].length; }) : [[null, items]];
       return '<div class="tier"><h3>' + title + ' <span class="count">' + items.length + '</span></h3>' + (note ? '<p>' + note + '</p>' : '') +
-        (items.length ? groups.map(function (g) { return (g[0] && groups.length > 1 ? '<p class="tier-sub">' + esc(g[0]) + '</p>' : '') + sw(g[1]); }).join('') : '<p class="empty-tier">None in the library.</p>') + '</div>';
+        (items.length ? groups.map(function (g) { return (g[0] && groups.length > 1 ? '<p class="tier-sub">' + esc(g[0]) + '</p>' : '') + sw(g[1], !!t); }).join('') : '<p class="empty-tier">None in the library.</p>') + '</div>';
     };
     const atFace = scored.filter(function (s) { return s.tier <= 2; }).length, nDay = scored.filter(function (s) { return s.checkDaylight; }).length;
+    const nDep = scored.filter(function (s) { return s.tier <= 2 && ST.marked(s); }).length;
     let html = '<p class="pal-sum">' + (V.state.season !== 'winter' ? '<strong>' + V.state.season.charAt(0).toUpperCase() + V.state.season.slice(1) + '.</strong> ' : '') + atFace + ' of the ' + scored.length + ' named colours work at your face' +
-      (nDay ? ', ' + nDay + ' of them marked to check in daylight first' : '') + '. ' + (scored.length - atFace) + ' belong below the belt or in small doses.</p>';
+      (nDep ? ', ' + (atFace - nDep) + ' of them safe whatever the checks not yet done show' : '') + '. ' + (scored.length - atFace) + ' belong below the belt or in small doses. Colours alike on cloth are shown as one.</p>';
     if (palView === 'tier') {
       html += [1, 2, 3, 4].map(function (t) {
         return block(tt(t) + ' ' + TIER_HEAD[t], E.TIER_TEXT[t].note, scored.filter(function (s) { return s.tier === t; }).sort(function (a, b) { return b.score - a.score; }), t);
@@ -227,7 +229,7 @@
     tip.hidden = !c; if (!c) return;
     const lab = VC.hexToLab(c.hex), nearN = D.colours.map(function (q) { return { n: q.name, d: VC.deltaE2000(lab, VC.hexToLab(q.hex)) }; }).sort(function (a, b) { return a.d - b.d; })[0];
     tip.innerHTML = '<span class="d" style="background:' + c.hex + '"></span>' + (nearN.d < 6 ? 'close to ' + esc(nearN.n) : c.hex.toUpperCase()) + ' ' + tt(c.tier) +
-      '<span class="tip-w">' + { 1: 'anywhere', 2: 'deliberate colour', 3: 'below the belt', 4: 'away from the face' }[c.tier] + '</span>';
+      '<span class="tip-w">' + { 1: 'the base', 2: 'deliberate colour', 3: 'below the belt', 4: 'away from the face' }[c.tier] + '</span>';
     tip.style.left = Math.min((c.k + 0.5) * MAP.cell, MAP.cols * MAP.cell - 80) + 'px'; tip.style.top = c.r * MAP.cell + 'px';
   });
   $('#colourMap').addEventListener('pointerleave', function () { $('#mapTip').hidden = true; MAP.hover = null; previewColour(null); showTry(null); renderTester(); });
@@ -355,8 +357,9 @@
     const scored = D.colours.map(function (c) { return Object.assign({ name: c.name }, E.scoreColour(c.hex, a)); });
     const chip = function (hex, name) { return '<span class="pc-c"><i style="background:' + hex + '"></i>' + esc(name) + '</span>'; };
     const bald = a.hairStyle === 'none';
-    // the step between layers at the face, as the Dresser measures it (engine.js, checkOutfit)
-    const lo = Math.round(a.band[0]), hi = Math.round(a.band[1]);
+    // the card says the rules in words (1.26): the numbers rest on a reading from a photo or a word, and the
+    // Palette and Dresser tabs keep them for anyone who wants them
+    const ceiling = a.frame[1] < 100;
     // the same bands as the engine's metal check (cool under -0.35, warm over 0.35)
     // weighed like the Dresser's metal check (engine.js, tempWeigh): settled only once a daylight comparison confirms the lean
     const unsure = a.confidence === 'confirmed' ? '' : a.confidence === 'low'
@@ -370,19 +373,21 @@
     const moves = other ? ST.tierMoves(a, other, D.colours, { a: season, b: otherName }) : [];
     const nDay = scored.filter(function (s) { return s.checkDaylight; }).length;
     const dchip = function (s) { return s.checkDaylight ? chip(s.hex, s.name).replace('class="pc-c"', 'class="pc-c day"') : chip(s.hex, s.name); };
+    // colours alike on cloth as one, the others named after it (study.js, mergeNear)
+    const mchip = function (m) { const c = dchip(m.s); return m.also.length ? c.replace('</span>', ' <em>(also ' + esc(m.also.map(function (x) { return x.name; }).join(', ').toLowerCase()) + ')</em></span>') : c; };
     let h = '<h1>Palette card' + (V.state.name ? ': ' + esc(V.state.name) : '') + '</h1>' +
       '<p class="pc-sub">Valet, ' + new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) + '. For your ' + season + ' colouring (' + (skinNow === 'summer' ? 'with a tan' : skinNow === 'autumn' ? 'half the summer tan' : 'untanned') + '). Printed colours are approximate: go by the names, and check cloth in daylight.</p>' +
       '<h2>Your colouring</h2><div class="pc-feats">' +
       '<span class="pc-feat"><span class="pc-dot" style="background:' + a.hex.skin + '"></span>Skin</span>' +
       (a.hex.hair ? '<span class="pc-feat"><span class="pc-dot" style="background:' + a.hex.hair + '"></span>' + (bald ? 'Brows' : 'Hair') + '</span>' : '') +
       (a.hex.eyes ? '<span class="pc-feat"><span class="pc-dot" style="background:' + a.hex.eyes + '"></span>Eyes</span>' : '') + '</div>' +
-      '<p>Contrast <strong>' + a.contrastLevel + '</strong> (' + Math.round(a.contrast) + '), warm or cool <strong>' + a.tempLevel + '</strong> (' + (a.confidence === 'confirmed' ? 'from a daylight comparison' : a.confidence === 'medium' ? 'from the eyes, counted half' : 'no clear lean, not counted') + '), colour strength <strong>' + a.chromaLevel + '</strong>' + (a.clarity ? ' (from a daylight comparison)' : ' (from the eyes and hair)') + (a.paleTest ? ', pale colours at the face ' + (a.paleTest === 'blends' ? 'blend into it' : 'hold') + ' (from the daylight test)' : '') + ', depth <strong>' + a.depthLevel + '</strong>.</p>' +
+      '<p>Contrast <strong>' + a.contrastLevel + '</strong>, warm or cool <strong>' + a.tempLevel + '</strong> (' + (a.confidence === 'confirmed' ? 'from a daylight comparison' : a.confidence === 'medium' ? 'from the eyes, counted half' : 'no clear lean, not counted') + '), colour strength <strong>' + a.chromaLevel + '</strong>' + (a.clarity ? ' (from a daylight comparison)' : ' (from the eyes and hair)') + (a.paleTest ? ', pale colours at the face ' + (a.paleTest === 'blends' ? 'blend into it' : 'hold') + ' (from the daylight test)' : '') + ', depth <strong>' + a.depthLevel + '</strong>.</p>' +
       '<h2>Where each colour can go</h2>' +
       [1, 2, 3, 4].map(function (t) {
         const list = scored.filter(function (s) { return s.tier === t; }).sort(function (x, y) { return y.score - x.score; });
         const groups = tierGroups(t, list).filter(function (g) { return g[1].length; });
         return '<div class="pc-tier"><h3>T' + t + ' ' + TIER_HEAD[t] + ': ' + E.TIER_TEXT[t].note + '</h3>' +
-          (list.length ? groups.map(function (g) { return (g[0] && groups.length > 1 ? '<p class="pc-sub2">' + esc(g[0]) + '</p>' : '') + '<div class="pc-sw">' + g[1].map(dchip).join('') + '</div>'; }).join('') : '<p>None in the library.</p>') + '</div>';
+          (list.length ? groups.map(function (g) { return (g[0] && groups.length > 1 ? '<p class="pc-sub2">' + esc(g[0]) + '</p>' : '') + '<div class="pc-sw">' + (t <= 2 ? ST.mergeNear(g[1]).map(mchip) : g[1].map(dchip)).join('') + '</div>'; }).join('') : '<p>None in the library.</p>') + '</div>';
       }).join('') +
       (ST.openTests(scored) ? '<p class="pc-note">' + esc(ST.openTests(scored)) + '</p>' : '') +
       (nDay ? '<p class="pc-note"><span class="day-key"></span> ' + esc(dayLegend(nDay, a)) + '</p>' : '') +
@@ -391,18 +396,21 @@
           g.items.map(function (x) { return '<span class="pc-c"><i style="background:' + x.hex + '"></i>' + esc(x.name) + ' T' + x.a + ' → T' + x.b + ' <em>' + esc(x.why.short) + '</em></span>'; }).join('') + '</div></div>';
       }).join('') : '') +
       '<h2>Rules of thumb for you</h2><ul>' +
-      '<li><strong>Light-dark step at the face:</strong> the layers near your face should differ by ' + lo + ' to ' + hi + ' in lightness (L*), about as much as your own features do. Less looks flat; much more takes over the face.</li>' +
-      '<li><strong>Pattern near the face:</strong> a pattern\'s own light-dark contrast up to ' + hi + '. At most two patterns, at different scales, sharing a colour, with one plain layer.</li>' +
-      '<li><strong>Colour:</strong> two neutrals and one colour never fails. One deliberate (T2) colour per outfit; two shades of one colour (salmon and burgundy, sky and navy) count as one. A colour is one piece, not top and trousers together.</li>' +
+      '<li><strong>Light and dark at the face:</strong> ' + (a.contrastLevel === 'high' ? 'your face carries strong contrast, so give it some: a clearly light layer against a clearly dark one (white under navy or charcoal). An outfit all in mid tones looks flat on you.'
+        : a.contrastLevel === 'low' ? 'your face carries soft contrast, so keep the steps gentle: mid and light tones, or dark with mid. Black against white is too much at your face.'
+          : 'your face carries medium contrast, which gives you the most latitude: one clearly lighter or darker layer near the face is enough; avoid an outfit all in one tone.') + '</li>' +
+      '<li><strong>Pattern near the face:</strong> ' + (ceiling ? 'keep it soft in light and dark; bold black and white stripes take the attention from your face.' : 'bold patterns suit your contrast.') + ' At most two patterns, at different scales, sharing a colour, with one plain layer.</li>' +
+      '<li><strong>Colour:</strong> two neutrals and one colour never fails: the base (T1) for most of what you wear, one deliberate (T2) colour per outfit. A tie or square may add a second. Two shades of one colour (salmon and burgundy, sky and navy) count as one. A colour is one piece, not top and trousers together.</li>' +
+      '<li><strong>Trousers:</strong> ' + esc(sm.below.map(function (c) { return c.name; }).join(', ').toLowerCase()) + '. Grey is the dressiest, tan a step down (Flusser).</li>' +
       '<li><strong>Below the belt:</strong> shoes the trousers\' depth or darker; belt matches the shoes; socks take the trousers\' colour, or a distinct tone of it.</li>' +
       '<li><strong>Metal:</strong> ' + metal + ' Keep one metal through an outfit; a two-tone watch is the exception.</li>' +
       (V.state.outfit && V.state.outfit.acc && V.state.outfit.acc.glasses && V.state.outfit.acc.glasses.on ? '<li><strong>Glasses:</strong> they sit at the face, so the Dresser judges them with the colours there' + (a.underEye === 'deep' ? '; with deep-set eyes, check that the bottom rim does not sit on the shadow' : '') + '.</li>' : '') +
-      (a.redness !== 'none' ? '<li><strong>Redness:</strong> reds and pinks near the face pick out the red in the skin, and greens push it redder, the more so the stronger and lighter they are. A very pale pink barely does it, and dark, muted ones (burgundy, forest) do much less, which is why they can stay in the tiers above. Blues and greys are the calm choice.</li>' : '') +
+      (a.redness !== 'none' ? '<li><strong>Redness:</strong> a red or pink shirt, knit or jacket picks out the red in the skin, and greens push it redder, the more so the stronger and lighter they are; dark, muted ones (burgundy, forest) do much less. In a tie, scarf or square a red is fine: it echoes the colour in your face, as Flusser suggests for a ruddy skin. Blues and greys are the calm choice.</li>' : '') +
       '</ul>' +
       (sm.tests.length ? '<h2>Daylight tests to run</h2><ul>' + sm.tests.map(function (t) { return '<li><strong>' + esc(t.title) + '.</strong> ' + esc(t.text) + '</li>'; }).join('') + '</ul>' : '');
     h += cardCombos(chip);
     if ($('#printTheme').checked) h += cardTheme(chip);
-    h += '<p class="pc-foot">Tiers come from your measured colouring: contrast, undertone, colour strength and the effect of a colour beside the skin. They are a strong working hypothesis; if a garment passes the daylight test but breaks a rule here, trust the daylight.</p>';
+    h += '<p class="pc-foot">Tiers come from your colouring as Valet read it: contrast, warm or cool, colour strength and the effect of a colour beside the skin. They are reasoned from the menswear sources and the colour science in How it works, not measured on you: safe choices, not a verdict. If a garment looks right in daylight but breaks a rule here, trust the daylight.</p>';
     return h;
   }
   /* The card keeps only what works: combinations that pass every rule of the study this season
