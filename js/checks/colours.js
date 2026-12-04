@@ -28,7 +28,7 @@
       L[k].colours.forEach(function (hex, i) {
         if (i === 1 && !L[k].visible && !L[k].twoTone) return;   // a texture's accent does not count; a spectator's second leather does
         const c = okc(hex);
-        if (!X.freeColour(hex)) chrom.push({ k: k, hex: hex, h: c[2], C: c[1], Lk: c[0], small: k === 'tie' || k === 'shoes' || k === 'socks' || k === 'square' || k === 'boutonniere' || k === 'gloves' || i === 1 });
+        if (!X.freeColour(hex)) chrom.push({ k: k, hex: hex, h: c[2], C: c[1], Lk: c[0], main: i === 0, small: k === 'tie' || k === 'shoes' || k === 'socks' || k === 'square' || k === 'boutonniere' || k === 'gloves' || i === 1 });
       });
     });
     const fam = [];
@@ -36,7 +36,19 @@
       const f = fam.find(function (g) { return hueDist(g.h, c.h) <= PARAMS.familyHue; });
       if (f) f.items.push(c); else fam.push({ h: c.h, items: [c] });
     });
-    if (fam.length === 2) {
+    // Three colour families near the face fail (1.30): the shirt, knit, jacket, coat, scarf, tie, square and
+    // flower, each by its main colour (a pattern's second colour is the pattern's business, section 11). Until
+    // 1.30 three families were a note unless three large pieces carried them, so a cobalt shirt, an emerald tie
+    // and a burgundy blazer read "Works"; How it works already said three families are flagged.
+    const nearFam = [];
+    chrom.filter(function (c) { return c.main && near.indexOf(c.k) >= 0; }).forEach(function (c) {
+      const f = nearFam.find(function (g) { return hueDist(g.h, c.h) <= PARAMS.familyHue; });
+      if (f) f.items.push(c); else nearFam.push({ h: c.h, items: [c] });
+    });
+    if (nearFam.length > 2 && !ctx.o.study) {
+      add({ id: 'harmony', score: 0.4, slots: nearFam.slice(1).map(function (g) { return g.items[0].k; }),
+        text: 'Colours: ' + nearFam.length + ' colour families near the face (' + nearFam.map(function (g) { return g.items.map(function (c) { return nm(c.k); }).join(' and '); }).join('; ') + '). They compete for the eye. Make one of them a neutral; the template that never fails is two neutrals and one colour (rule 4).' });
+    } else if (fam.length === 2) {
       const a = fam[0], b = fam[1], d = hueDist(a.h, b.h);
       const calm = function (g) { return g.items.every(function (c) { return c.Lk < 0.45 || c.C < 0.09; }); };
       const accent = a.items.every(function (c) { return c.small; }) || b.items.every(function (c) { return c.small; });

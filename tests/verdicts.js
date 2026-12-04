@@ -8,7 +8,9 @@
        jacket over a light grey knit and a white shirt are "Good outfit" or "Works" for every colouring;
    V2  three colours that fight never read as working: an orange shirt, an emerald tie and a purple blazer;
    V3  a standard casual outfit is not failed: a light blue shirt, stone chinos and white trainers;
-   V4  a colour the Palette marks "depends" at the face never reads "Good outfit": its note is there;
+   V4  a colour the Palette marks "depends" at the face is said to depend, naming what settles it; and (1.30)
+       it reads "Good outfit" only where the other reading could add no more than a note: never when it
+       depends on the vivid-against-greyed comparison, the one test whose result can fail a colour here;
    V5  clear mistakes are caught: all beige, and chunky trainers with a suit, fail;
    V6  the verdict never promises more than it knows: "One fix away" says nothing fails once it is fixed,
        never that it becomes a good outfit. */
@@ -59,16 +61,19 @@ colourings.forEach(c => {
   Object.keys(CLASSICS).forEach(name => { n++; const r = judge(CLASSICS[name], 'smart', c); if (r.v.level !== 'good' && r.v.level !== 'ok') bad('V1', name + ': ' + r.v.title + ' (' + r.v.text + '; ' + desc(c) + ')'); });
   n++; { const r = judge(FIGHT, 'smart', c); if (r.v.level === 'good' || r.v.level === 'ok') bad('V2', r.v.title + ' (' + desc(c) + ')'); }
   n++; { const r = judge(CASUAL, 'casual', c); if (r.v.level !== 'good' && r.v.level !== 'ok') bad('V3', r.v.title + ': ' + r.v.text + ' (' + desc(c) + ')'); }
-  // V4: the first chromatic library colour the Palette marks "depends" at the face for this colouring, as a knit
-  const dep = MARKED.find(h => E.dependsAtFace(E.scoreColour(h, c.a)));
-  if (dep) { n++; const r = judge(RUST(dep), 'smart', c); if (r.v.level === 'good') bad('V4', dep + ' knit reads "Good outfit" (' + desc(c) + ')'); }
+  // V4: every chromatic library colour the Palette marks "depends" at the face for this colouring, as a knit
+  MARKED.filter(h => E.dependsAtFace(E.scoreColour(h, c.a))).forEach(dep => {
+    n++; const s = E.scoreColour(dep, c.a), r = judge(RUST(dep), 'smart', c), f = r.checks.find(x => x.id === 'face');
+    if (!f || !f.depOnly && !/Depends on a check/.test(f.text)) bad('V4', dep + ' knit: the Dresser does not say it depends (' + desc(c) + ')');
+    else if (E.dependsFails(s) && r.v.level === 'good') bad('V4', dep + ' knit reads "Good outfit", though the vivid-against-greyed comparison could take it from the face (' + desc(c) + ')');
+  });
   n++; { const r = judge(BEIGE, 'smart', c), r2 = judge(CHUNKY, 'smart', c); if (r.v.level !== 'fix' && r.v.level !== 'bad') bad('V5', 'all beige: ' + r.v.title + ' (' + desc(c) + ')'); if (r2.v.level !== 'fix' && r2.v.level !== 'bad') bad('V5', 'chunky trainers with a suit: ' + r2.v.title + ' (' + desc(c) + ')'); }
 });
 // V6: the verdict's own words
 n++; { const v = E.verdict([{ id: 'shoes', score: 0.3, text: 'x.' }, { id: 'temp', score: 0.6, text: 'y.' }]); if (v.level !== 'fix' || /good outfit/i.test(v.text) || !/nothing fails/.test(v.text)) bad('V6', v.text); }
 
 const NAMES = { V1: 'the classics never fail', V2: 'three colours that fight never read as working', V3: 'a standard casual outfit is not failed',
-  V4: 'a colour marked "depends" never reads "Good outfit"', V5: 'clear mistakes are caught', V6: '"One fix away" promises only that nothing fails' };
+  V4: 'a colour marked "depends" is said to depend, and blocks "Good outfit" only where a test could fail it', V5: 'clear mistakes are caught', V6: '"One fix away" promises only that nothing fails' };
 const broken = Object.keys(fails);
 broken.forEach(k => { console.log('✗ ' + k + ' ' + NAMES[k] + ': ' + fails[k].length + ' case(s), e.g.'); fails[k].slice(0, 3).forEach(x => console.log('    ' + x)); });
 console.log(broken.length ? 'verdicts: ' + broken.length + ' of 6 promises broken' : 'verdicts: the Dresser keeps its 6 promises (' + colourings.length + ' colourings, ' + n + ' checks)');

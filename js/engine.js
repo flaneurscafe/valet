@@ -493,6 +493,8 @@
     const sChroma = chromaScore(p.chroma);
     // until the vivid-against-greyed comparison is recorded: the score if it showed a soft colouring
     const sChromaSoft = p.clarity || p.chromaRead == null ? sChroma : chromaScore(Math.min(p.chromaRead, PARAMS.chromaMuted));
+    // and the score if it showed a clear colouring (1.30): a colour too vivid as read could come back to the face
+    const sChromaClear = p.clarity || p.chromaRead == null ? sChroma : chromaScore(Math.max(p.chromaRead, PARAMS.chromaClear));
     rules.push({
       id: 'chroma', level: 'B', score: sChroma,
       text: sChroma >= 0.99
@@ -626,6 +628,14 @@
     const tierAs = function (sg) { const sc = tempScore(sg * PARAMS.clearLean); return tierOf(clamp(raw + CW.temp * (sc - sTemp), 0, 1), Math.min(othersMin, sc)); };
     const tierCool = noLean ? tierAs(-1) : tier, tierWarm = noLean ? tierAs(1) : tier;
     const tierConfirmed = tGate ? tier : noLean ? Math.max(tierCool, tierWarm) : tierOf(clamp(raw + CW.temp * (sTempConf - sTemp), 0, 1), Math.min(othersMin, sTempConf));
+    // The other way round (1.30): a colour kept from the face that a test not yet done could bring back. Until
+    // 1.30 the marks named only colours a test could take away, so a fair man with cobalt in tier 4 was not told
+    // that the vivid-against-greyed comparison, coming out clear, would put it at his face. Two tests can: that
+    // one (tierClear), and the warm-or-cool comparison coming out against the lean read from the eyes, or
+    // either way with no lean (tierOpp). The other tests can only take a colour away.
+    const tierClear = sChromaClear === sChroma ? tier : tierWith('chroma', sChromaClear);
+    const sTempOpp = tGate || noLean || p.tempLevel === 'neutral' ? sTemp : tempScore((p.lean < 0 ? 1 : -1) * Math.max(Math.abs(p.lean), PARAMS.clearLean));
+    const tierOpp = tGate ? tier : noLean ? Math.min(tierCool, tierWarm) : sTempOpp === sTemp ? tier : tierOf(clamp(raw + CW.temp * (sTempOpp - sTemp), 0, 1), Math.min(othersMin, sTempOpp));
     // In a tie, scarf or square, a red is not held against the redness (above): the tier there.
     const tierAccent = redPen ? tierOf(clamp(raw + redPen, 0, 1), (function (m) { return tGate ? Math.min(m, sTemp) : m; })(Math.min(sContrast, sMerge, sChroma, sRedSmall))) : tier;
     // Safe or depends (1.26): your contrast is read from a photo or a word, and neither is exact. The tier
@@ -653,6 +663,7 @@
       tierConfirmed: tierConfirmed, checkDaylight: tier <= 2 && tierConfirmed > tier,
       // with no lean yet: the tier if the warm-or-cool comparison comes out cool, or warm
       noLean: noLean, tierCool: tierCool, tierWarm: tierWarm,
+      tierClear: tierClear, gainClarity: tier > 2 && tierClear <= 2, tierOpp: tierOpp, gainDaylight: tier > 2 && tierOpp <= 2,
       tierSkin: tierSkin, tierSkinBest: tierSkinBest, tierAccentBest: tierAccentBest, checkSkin: tier <= 2 && tierSkin > tier,
       // the other two daylight tests, not yet done: the tier the colour would drop to at the face
       tierPale: tierPale, checkPale: tier <= 2 && tierPale > tier,
@@ -723,8 +734,21 @@
     if (s.checkDaylight && s.tierConfirmed > 2) w.push('the warm-against-cool comparison');
     if (s.checkClarity && s.tierSoft > 2) w.push('the vivid-against-greyed comparison');
     if (s.checkPale && s.tierPale > 2) w.push('the pale-colours comparison');
-    if (s.checkContrast && s.tierDoubt > 2) w.push('a photo with white paper (for your contrast)');
+    if (s.checkContrast && s.tierDoubt > 2) w.push('a photo with white paper, to check your contrast');
     if (dependsOnSkin(s)) w.push('your exact skin');
+    return w;
+  }
+  /* Whether a "depends" could turn into a failure in the Dresser (1.30). Each test moves one rule: the
+     warm-or-cool comparison temperature, the pale-colours comparison closeness, a photo with white paper the
+     ceiling of a muted face. A clash on any of those alone is a note in the Dresser (sections 3 and 10), so if
+     the test goes the other way the outfit gains a note at most. Only the vivid-against-greyed comparison
+     moves the chroma rule, and a colour too vivid fails. The exact skin has no test (dependsOnSkin). */
+  function dependsFails(s) { return s.tier <= 2 && !!s.checkClarity && s.tierSoft > 2; }
+  /* What a test not yet done could bring back to the face (1.30), in words. */
+  function gainsWith(s) {
+    const w = [];
+    if (s.gainClarity) w.push('the vivid-against-greyed comparison, if it shows you carry clear colour');
+    if (s.gainDaylight) w.push(s.noLean ? 'the warm-against-cool comparison, if it comes out ' + (s.tierCool <= 2 ? 'cool' : 'warm') : 'the warm-against-cool comparison, if it comes out against the lean read from your eyes');
     return w;
   }
   function freeColour(hex) { return wardrobeNeutral(hex) || okc(hex)[1] < PARAMS.freeC; }
@@ -1047,18 +1071,24 @@
     const tests = [];
     // the three daylight tests recorded on the You tab: listed until done, each with what it settles
     const moved = function (k) { return all.filter(function (c) { return c[k]; }).length; };
+    // what a test could take from the face and what it could bring back (1.30)
+    const dependsOn = function (k, g) {
+      const a = moved(k), b = moved(g);
+      return (a ? a + ' colour' + (a === 1 ? '' : 's') + ' near the face depend' + (a === 1 ? 's' : '') + ' on it' : '') + (a && b ? ', and ' : '') +
+        (b ? b + ' colour' + (b === 1 ? '' : 's') + ' kept from the face could come back to it' : '') + '.';
+    };
     // the first two are offered only while they would move a colour: the eyes already give a start
     const EYE_WORD = { light: 'light (blue or grey)', dark: 'dark brown', between: 'between light and dark', unknown: 'not set', unconfirmed: 'from a photo, not yet confirmed' };
-    if (p.confidence !== 'confirmed' && moved('checkDaylight')) tests.push({ title: 'Warm or cool: navy against chocolate', pair: ['#1d2a44', '#4a3326'], undertone: true, record: 'undertone',
+    if (p.confidence !== 'confirmed' && (moved('checkDaylight') || moved('gainDaylight'))) tests.push({ title: 'Warm or cool: navy against chocolate', pair: ['#1d2a44', '#4a3326'], undertone: true, record: 'undertone',
       text: 'Hold a cool piece, then a warm one of the same depth, under your chin facing a window: navy and dark brown, or a white shirt and a cream one. Keep the two equally dark: a dark piece against a light one shows lightness, not warmth. If the cool one makes your face look clearer, you are cool; the warm one, warm; if neither wins, neutral. ' +
         (p.confidence === 'medium' ? 'Your eyes (' + EYE_WORD[p.eyeClass] + ') give a ' + p.tempRead + ' lean, which counts half until you confirm it.' : 'Your eyes (' + EYE_WORD[p.eyeClass] + ') give no clear lean, so temperature does not count until you record one.') +
-        ' Record what you saw on the You tab, under Daylight tests. ' + moved('checkDaylight') + ' colours near the face depend on it.' });
-    if (!p.clarity && moved('checkClarity')) tests.push({ title: 'Clear or soft: a vivid piece against a greyed one', pair: ['#2a52be', '#5a6f8c'], record: 'clarity',
-      text: 'Hold a vivid piece, then a greyed one of about the same colour and depth, under your chin facing a window: a bright blue and a slate blue, an emerald and a sage, a red and a brick. If the vivid one makes the skin look clearer and the eyes brighter, you carry clear colour; if it wears you and the greyed one looks natural, soft; if neither wins, in between. Until then Valet starts from your eyes and hair: ' + p.chromaLevel + '. Record what you saw on the You tab, under Daylight tests. ' + moved('checkClarity') + ' colours near the face depend on it.' });
+        ' Record what you saw on the You tab, under Daylight tests. ' + dependsOn('checkDaylight', 'gainDaylight') });
+    if (!p.clarity && (moved('checkClarity') || moved('gainClarity'))) tests.push({ title: 'Clear or soft: a vivid piece against a greyed one', pair: ['#2a52be', '#5a6f8c'], record: 'clarity',
+      text: 'Hold a vivid piece, then a greyed one of about the same colour and depth, under your chin facing a window: a bright blue and a slate blue, an emerald and a sage, a red and a brick. If the vivid one makes the skin look clearer and the eyes brighter, you carry clear colour; if it wears you and the greyed one looks natural, soft; if neither wins, in between. Until then Valet starts from your eyes and hair: ' + p.chromaLevel + '. Record what you saw on the You tab, under Daylight tests. ' + dependsOn('checkClarity', 'gainClarity') });
     const probe = paleProbe(p);
     if (!p.paleTest && probe) tests.push({ title: 'Pale colours: ' + probe.name.toLowerCase() + ' against white', pair: [probe.hex, '#f7f6f2'], record: 'paleTest',
       text: probe.name + ' is about as light as your skin, so only its hue tells it from your face. Hold it, then something white, under your chin facing a window. If ' + probe.name.toLowerCase() + ' makes the face look flat or blurred where white keeps it defined, it blends; if both keep the face defined, it holds. Record what you saw on the You tab, under Daylight tests.' +
-        (moved('checkPale') ? ' ' + moved('checkPale') + ' colours near the face depend on it.' : '') });
+        (moved('checkPale') ? ' ' + dependsOn('checkPale', 'gainPale') : '') });
     if (Math.abs(p.contrast - 25) < 6 || Math.abs(p.contrast - 45) < 6) tests.push({ title: 'Contrast: optic white against écru', pair: ['#f7f6f2', '#ece4d2'],
       text: 'Your contrast (' + round(p.contrast) + ') sits near a boundary. If white sharpens the face, you are at the higher end; if it looks harsh and écru looks right, the lower.' });
     if (p.hairStyle === 'none') tests.push({ title: 'Brows', pair: [p.hex.hair || '#5a4636', p.hex.skin],
@@ -1093,9 +1123,9 @@
   window.VENGINE = {
     ORDER: ORDER, part: part,
     // the helpers the files in js/checks/ share with this one
-    kit: { SMALL_AT_NECK: SMALL_AT_NECK, freeColour: freeColour, dependsWhy: dependsWhy, ceilingFor: ceilingFor, VC: VC, G: G, PARAMS: PARAMS, FACE: FACE, SLOTS: SLOTS, P: P, SCALE_TEXT: SCALE_TEXT, round: round, look: look, seenColours: seenColours, bestAtFace: bestAtFace, skinReasons: skinReasons, stepOver: stepOver, scoreCached: scoreCached, okc: okc, wardrobeNeutral: wardrobeNeutral, hueDist: hueDist, samePattern: samePattern, suitWorn: suitWorn, colourName: colourName, framesOf: framesOf, frameWeight: frameWeight, frameTemp: frameTemp, watchRange: watchRange, isNeutral: isNeutral, tempWeigh: tempWeigh, tempSays: tempSays, outfitRange: outfitRange },
+    kit: { SMALL_AT_NECK: SMALL_AT_NECK, freeColour: freeColour, dependsWhy: dependsWhy, dependsFails: dependsFails, ceilingFor: ceilingFor, VC: VC, G: G, PARAMS: PARAMS, FACE: FACE, SLOTS: SLOTS, P: P, SCALE_TEXT: SCALE_TEXT, round: round, look: look, seenColours: seenColours, bestAtFace: bestAtFace, skinReasons: skinReasons, stepOver: stepOver, scoreCached: scoreCached, okc: okc, wardrobeNeutral: wardrobeNeutral, hueDist: hueDist, samePattern: samePattern, suitWorn: suitWorn, colourName: colourName, framesOf: framesOf, frameWeight: frameWeight, frameTemp: frameTemp, watchRange: watchRange, isNeutral: isNeutral, tempWeigh: tempWeigh, tempSays: tempSays, outfitRange: outfitRange },
     analyseProfile: analyseProfile, bodyRatios: bodyRatios, scoreColour: scoreColour,
-    freeColour: freeColour, ceilingFor: ceilingFor, dependsAtFace: dependsAtFace, dependsOnTest: dependsOnTest, dependsOnSkin: dependsOnSkin, dependsWhy: dependsWhy, RULES: RULES, PARAMS: PARAMS, stepOver: stepOver, seenColours: seenColours, bestAtFace: bestAtFace, ruleOf: ruleOf, kindOf: kindOf, wardrobeNeutral: wardrobeNeutral, checkOutfit: checkOutfit, verdict: verdict, penalty: penalty, SECTIONS: SECTIONS, sectionOf: sectionOf, watchRange: watchRange, summary: summary, look: look, SLOTS: SLOTS, FACE: FACE, TIER_TEXT: TIER_TEXT, corrected: corrected, HAIR: HAIR, UNDERTONES: UNDERTONES, CLARITIES: CLARITIES, PALE_TESTS: PALE_TESTS, paleProbe: paleProbe,
+    freeColour: freeColour, ceilingFor: ceilingFor, dependsAtFace: dependsAtFace, dependsOnTest: dependsOnTest, dependsOnSkin: dependsOnSkin, dependsWhy: dependsWhy, dependsFails: dependsFails, gainsWith: gainsWith, RULES: RULES, PARAMS: PARAMS, stepOver: stepOver, seenColours: seenColours, bestAtFace: bestAtFace, ruleOf: ruleOf, kindOf: kindOf, wardrobeNeutral: wardrobeNeutral, checkOutfit: checkOutfit, verdict: verdict, penalty: penalty, SECTIONS: SECTIONS, sectionOf: sectionOf, watchRange: watchRange, summary: summary, look: look, SLOTS: SLOTS, FACE: FACE, TIER_TEXT: TIER_TEXT, corrected: corrected, HAIR: HAIR, UNDERTONES: UNDERTONES, CLARITIES: CLARITIES, PALE_TESTS: PALE_TESTS, paleProbe: paleProbe,
     okc: okc, hueDist: hueDist, scoreCached: scoreCached, round: round, G: G,
     echoes: echoes, outfitRange: outfitRange, tempWeigh: tempWeigh, tempSays: tempSays, hairShown: hairShown, frameWeight: frameWeight, frameTemp: frameTemp, framesOf: framesOf, skinClashes: skinClashes, skinReasons: skinReasons, seasonProfile: seasonProfile, TAN: TAN, SEASONS4: SEASONS4, SKIN_OF: SKIN_OF
   };

@@ -67,8 +67,10 @@
   function swatchHtml(s, sel, also) {
     const day = dayTitle(s, V.analysis), more = also && also.length ? also.map(function (x) { return x.name; }) : [];
     const alsoWords = more.length ? ' (also ' + more.join(', ').toLowerCase() + ': alike on cloth)' : '';
-    return '<button class="swatch t' + s.tier + (s.hex.toLowerCase() === sel ? ' sel' : '') + (s.checkDaylight ? ' day' : '') + '" data-hex="' + s.hex + '" title="' + esc(s.name) + alsoWords + ': tier ' + s.tier + esc(day) + '">' +
-      '<span class="chip" style="background:' + s.hex + '">' + tt(s.tier) + '</span>' +
+    // a colour kept from the face that a test could bring back (1.30) carries an arrow
+    const gain = s.tier > 2 && E.gainsWith(s).length > 0;
+    return '<button class="swatch t' + s.tier + (s.hex.toLowerCase() === sel ? ' sel' : '') + (s.checkDaylight ? ' day' : '') + (gain ? ' gain' : '') + '" data-hex="' + s.hex + '" title="' + esc(s.name) + alsoWords + ': tier ' + s.tier + esc(day) + '">' +
+      '<span class="chip" style="background:' + s.hex + '">' + tt(s.tier) + (gain ? '<span class="gain-mark" aria-hidden="true">\u2191</span>' : '') + '</span>' +
       '<span class="sname">' + esc(s.name) + (more.length ? ' <span class="also">+' + more.length + '</span>' : '') + '</span><span class="sr-only">, tier ' + s.tier + esc(alsoWords) + esc(day) + '</span></button>';
   }
   const selHex = function () { return (study()[study().active] || '').toLowerCase(); };
@@ -80,7 +82,7 @@
     const block = function (title, note, items, t) {
       const groups = t ? tierGroups(t, items).filter(function (g) { return g[1].length; }) : [[null, items]];
       return '<div class="tier"><h3>' + title + ' <span class="count">' + items.length + '</span></h3>' + (note ? '<p>' + note + '</p>' : '') +
-        (items.length ? groups.map(function (g) { return (g[0] && groups.length > 1 ? '<p class="tier-sub">' + esc(g[0]) + '</p>' : '') + sw(g[1], !!t); }).join('') : '<p class="empty-tier">None in the library.</p>') + '</div>';
+        (items.length ? groups.map(function (g) { return (g[0] && (groups.length > 1 || g[1].some(function (x) { return x.tier > 2; })) ? '<p class="tier-sub">' + esc(g[0]) + '</p>' : '') + sw(g[1], !!t); }).join('') : '<p class="empty-tier">None in the library.</p>') + '</div>';
     };
     const atFace = scored.filter(function (s) { return s.tier <= 2; }).length, nDay = scored.filter(function (s) { return s.checkDaylight; }).length;
     // how settled it is, first (1.27): safe, a test settles it, or your exact skin (study.js, settledLine)
@@ -97,6 +99,8 @@
     }
     // the mark's legend, in both views
     if (nDay) html += '<p class="small muted tier-dep"><span class="day-key" aria-hidden="true"></span> ' + esc(dayLegend(nDay, V.analysis)) + '</p>';
+    const nGain = scored.filter(function (s) { return s.tier > 2 && E.gainsWith(s).length; }).length;
+    if (nGain) html += '<p class="small muted tier-dep"><span class="gain-key" aria-hidden="true">\u2191</span> ' + nGain + ' colour' + (nGain > 1 ? 's' : '') + ' kept from the face ' + (nGain > 1 ? 'carry' : 'carries') + ' this arrow: a daylight test not yet done could bring ' + (nGain > 1 ? 'them' : 'it') + ' back to your face. Point at one to see which test, and what it would take.</p>';
     const open = ST.openTests(scored);
     if (open) html += '<p class="small muted tier-dep">' + esc(open) + '</p>';
     const box = $('#palette'); box.className = 'by-' + palView; box.innerHTML = html;

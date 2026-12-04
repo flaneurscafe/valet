@@ -224,7 +224,8 @@ button.conf { font: inherit; cursor: pointer; }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 0.5rem 0.45rem; }
 .swatch { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; font: 0.72rem/1.2 var(--sans); color: var(--ink); min-width: 0; }
 .swatch .chip { position: relative; display: block; height: var(--sw-grid); border-radius: var(--sw-r); border: var(--sw-edge); margin-bottom: 0.25rem; }
-.swatch .sname { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a name wraps to a second line rather than being cut (1.30: "Cornflower blue" read "Cornflower…") */
+.swatch .sname { display: block; overflow-wrap: anywhere; hyphens: auto; line-height: 1.2; }
 .swatch:hover .chip { transform: translateY(-1px); box-shadow: 0 3px 8px rgba(0,0,0,0.18); }
 .swatch.sel .chip { outline: 2px solid var(--gold); outline-offset: 2px; }
 .by-family .empty-tier { font: 0.82rem var(--sans); color: var(--muted); font-style: italic; }
@@ -237,7 +238,7 @@ button.conf { font: inherit; cursor: pointer; }
 .map-ring { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 1.5px #000; border-radius: 3px; pointer-events: none; box-sizing: border-box; }
 .map-tip { position: absolute; transform: translate(-50%, calc(-100% - 6px)); background: var(--sheet); color: var(--ink); border: 1px solid var(--rule); border-radius: var(--radius); padding: 0.2rem 0.45rem; font: 0.74rem/1.4 var(--sans); white-space: nowrap; pointer-events: none; display: flex; align-items: center; gap: 0.35rem; box-shadow: 0 3px 10px rgba(0,0,0,0.2); z-index: 2; }
 .map-tip[hidden] { display: none; }
-.map-tip .d { width: var(--sw-inline); height: var(--sw-inline); border-radius: 3px; border: var(--sw-edge); }
+.map-tip .d { width: var(--sw-inline); height: var(--sw-inline); border-radius: 3px; border: var(--sw-edge); flex: none; }
 .map-hues { display: grid; grid-template-columns: repeat(9, 1fr); font: 0.7rem var(--sans); color: var(--muted); text-align: center; margin-top: 0.25rem; }
 
 /* The lightness chart (chart.js). It reads on white in both themes: dark text and thin
@@ -270,8 +271,9 @@ button.conf { font: inherit; cursor: pointer; }
 .theme-group h4 { font: 600 0.85rem var(--sans); margin: 0.8rem 0 0.3rem; }
 .theme-group p { font: 0.8rem var(--sans); color: var(--muted); margin: 0 0 0.4rem; }
 .theme-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.theme-chip { display: flex; align-items: center; gap: 0.35rem; font: 0.78rem var(--sans); border: 1px solid var(--rule); border-radius: 99px; padding: 0.15rem 0.5rem 0.15rem 0.2rem; background: var(--paper); cursor: pointer; color: var(--ink); }
-.theme-chip .d { width: var(--sw-inline); height: var(--sw-inline); border-radius: 3px; border: var(--sw-edge); }
+.theme-chip { display: flex; align-items: center; gap: 0.45rem; min-height: 34px; font: 0.8rem var(--sans); border: 1px solid var(--rule); border-radius: 99px; padding: 0.25rem 0.7rem 0.25rem 0.3rem; background: var(--paper); cursor: pointer; color: var(--ink); }
+/* a colour box never shrinks to make room for the name (1.30: in a narrow row it was squeezed) */
+.theme-chip .d { width: 22px; height: 22px; border-radius: 4px; border: var(--sw-edge); flex: none; }
 
 .needs-profile { background: var(--sheet); border: 1px dashed var(--rule); border-radius: var(--radius); padding: 2rem; text-align: center; color: var(--muted); }
 
@@ -427,8 +429,10 @@ svg.ma { width: 100%; height: auto; max-height: 360px; overflow: visible; }
 .rules.ck li.fail { background: color-mix(in srgb, var(--bad) 7%, transparent); }
 .rules.ck li { padding-left: 0.3rem; padding-right: 0.3rem; border-radius: 4px; }
 .fixes { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.4rem; }
-.fixes .btn { font-size: 0.76rem; }
-.fixes .btn .d { width: 12px; height: 12px; border-radius: 2px; border: 1px solid rgba(255,255,255,0.6); }
+.fixes .btn { font-size: 0.8rem; min-height: 34px; gap: 0.5rem; }
+.fixes .btn:has(.d) { padding-left: 0.35rem; }
+/* the colour of a fix, whole and big enough to judge (1.30: 12 px with a white edge read as cropped) */
+.fixes .btn .d { width: 22px; height: 22px; border-radius: 4px; border: 1px solid rgba(0,0,0,0.25); box-shadow: 0 0 0 1px rgba(255,255,255,0.55); flex: none; }
 .fixes .btn:disabled { opacity: 0.5; cursor: default; }
 
 /* Profile: at a glance, daylight tests */
@@ -1441,6 +1445,9 @@ ul.sources { list-style: none; padding-left: 0; }
 .swatch.day .chip::after, .day-key { content: ''; position: absolute; right: 3px; top: 3px; width: 0.8rem; height: 0.8rem; border-radius: 50%;
   border: 1.5px solid #fff; background: linear-gradient(90deg, #556d86 50%, #8b623c 50%); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.5); }
 .day-key { position: relative; display: inline-block; right: auto; top: 0.1rem; }
+/* a colour kept from the face that a test could bring back (1.30) */
+.swatch .gain-mark, .gain-key { position: absolute; left: 3px; bottom: 3px; width: 1.05rem; height: 1.05rem; border-radius: 50%; background: var(--good); color: #fff; font: 700 0.72rem/1.05rem var(--sans); text-align: center; z-index: 1; }
+.gain-key { position: relative; display: inline-block; left: auto; bottom: auto; }
 .print-card .pc-c.day i { position: relative; }
 .print-card .pc-c.day i::after { content: ''; position: absolute; right: 2pt; top: 2pt; width: 7pt; height: 7pt; border-radius: 50%; border: 1pt solid #fff;
   background: linear-gradient(90deg, #556d86 50%, #8b623c 50%); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
