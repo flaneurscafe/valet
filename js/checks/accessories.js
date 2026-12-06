@@ -59,14 +59,13 @@
     }
     else if (match.length) {
       const f = fams[0];
-      // against the lean, weighed by how sure it is, as a colour is (engine.js, tempWeigh):
-      // a failure only once a daylight comparison has confirmed it, a note before, nothing without a lean
-      const against = f === 'warm' && cool ? 0.45 : f === 'cool' && warm ? 0.7 : 1;
-      const sc = tempWeigh(p, against);
-      if (sc < 0.85 && f === 'warm') ad({ id: 'metal', score: sc, text: 'Warm metal (' + desc(match) + ') against cool colouring: a stray warm note. Silver, steel or gunmetal agree with you.' + tempSays(p) });
-      else if (sc < 0.85) ad({ id: 'metal', score: sc, text: 'Cool metal (' + desc(match) + ') against warm colouring. Gold agrees with you better.' + tempSays(p) });
-      else ad({ id: 'metal', score: 1, text: 'Metal: ' + desc(match) + ', one metal through the outfit' + (glassMetal && fam(glassMetal) !== f ? '. Your ' + glassMetal + ' frames are judged with your face, so the rest can stay as it is.' : '.') +
-        (against < 1 ? ' It is ' + f + ' against your ' + p.tempLevel + ' lean, which comes from your eyes and is not settled, so it is not held against you: a daylight comparison on the You tab settles it.' : '') });
+      // One metal through the outfit is the rule (Flusser p. 226; Gentleman's Gazette). Until 1.37 the metal was also
+      // judged against the warm-or-cool lean (gold for warm, silver for cool). No tailoring source pairs a metal with the
+      // wearer's skin; that is colour-analysis and jewellery lore, so it was dropped. Gentleman's Gazette is not consistent
+      // about the clothes either: one cufflinks article pairs gold with a warm outfit palette and silver with a cool one,
+      // while the same article and others say to match the metals you wear. Valet keeps the latter. Frames, at the face,
+      // are still judged as a colour there.
+      ad({ id: 'metal', score: 1, text: 'Metal: ' + desc(match) + ', one metal through the outfit' + (glassMetal && fam(glassMetal) !== f ? '. Your ' + glassMetal + ' frames are judged with your face, so the rest can stay as it is.' : '.') });
     }
     if (acc.ring && acc.ring.on && match.length && fam(acc.ring.metal) !== fams[0]) ad({ id: 'metal', score: 0.95,
       text: 'The ' + M[acc.ring.metal].name.toLowerCase() + ' ring differs from the other metal. A ring worn every day is usually let stand outside the matching rule.' });
