@@ -16,7 +16,7 @@
     { id: 'solid', name: 'Plain', family: 'Plain', scale: 0, cover: 0, use: 'anything' },
     { id: 'nailhead', name: 'Nailhead', family: 'Semi-solid', scale: 0.25, min: 0.15, max: 0.5, cover: 0.1916, use: 'suits, jackets' },
     { id: 'birdseye', name: 'Birdseye', family: 'Semi-solid', scale: 0.35, min: 0.2, max: 0.6, cover: 0.1035, use: 'suits, jackets' },
-    { id: 'herringbone', name: 'Herringbone', family: 'Weave', scale: 1.2, min: 0.4, max: 4, cover: 0.627, use: 'jackets, coats, trousers' },
+    { id: 'herringbone', name: 'Herringbone', family: 'Weave', scale: 1.2, min: 0.4, max: 4, cover: 0.627, use: 'jackets, coats, trousers, shirts' },
     { id: 'pinstripe', name: 'Pinstripe', family: 'Stripe', scale: 1.2, min: 0.6, max: 2, cover: 0.0575, use: 'suits, shirts' },
     { id: 'chalkstripe', name: 'Chalk stripe', family: 'Stripe', scale: 1.8, min: 1, max: 3, cover: 0.0441, use: 'suits' },
     { id: 'bengal', name: 'Bengal stripe', family: 'Stripe', scale: 1.1, min: 0.8, max: 1.5, cover: 0.5, use: 'shirts' },

@@ -16,8 +16,11 @@
      figure in those pieces. The waistband is where the legs appear to start; a strong step at the
      hips (a jacket hem over contrasting trousers) starts them lower, a strong step at the ankle
      ends them sooner. On legs that are long for the height none of this matters much; on legs
-     shorter than most it does (B). A tonal column, every main piece close in lightness, is the
-     one clothing change found to raise height estimates in photos (Lee 2018, A). These are notes,
+     shorter than most it does (B). A tonal column, the outer layers close in lightness, is the
+     one clothing change found to raise height estimates in photos (Lee 2018, A). It is measured on
+     the silhouette: the top layer, the trousers and the shoes. A shirt under a jacket or knit shows
+     only at the collar and the front, where the frame rule asks it to step from the layer over it
+     (section 4), so the two rules never pull against each other. These are notes,
      scored 0.75 at the lowest, so they never mark a colour as a clash.
      Cuts: pieces of one period were cut to meet. A short knit (to a high 1930s waistband) over
      mid- or low-rise trousers leaves a band of shirt showing; a long knit hides a high waist; a
@@ -62,9 +65,10 @@
       if (ds >= 35 && !bridge && shortLegs) ad({ id: 'pankle', score: 0.75, slots: [],
         text: 'A strong step at the ankle, from the trousers to the shoes, ends the leg line early.' + legWord + ' Shoes, or at least socks, closer to the trousers carry it on.' });
     }
-    const main = ['jacket', 'mid', 'shirt', 'trousers', 'shoes'].filter(function (k) { return L[k]; }).map(lum);
+    // the silhouette: the outermost top layer, the trousers and the shoes (a shirt under a layer is the frame's, not the column's)
+    const main = [top, 'trousers', 'shoes'].filter(function (k) { return L[k]; }).map(lum);
     if (main.length >= 3 && Math.max.apply(null, main) - Math.min.apply(null, main) <= PARAMS.columnL) ad({ id: 'pcolumn', level: 'A/B', score: 1, slots: [],
-      text: 'A tonal column: every main piece is close in lightness. Of the tricks said to add height, this is the one found to work in photos.' });
+      text: 'A tonal column: ' + nm(top) + ', trousers and shoes are close in lightness. Of the tricks said to add height, this is the one found to work in photos.' + (top !== 'shirt' ? ' The shirt still steps from the ' + nm(top).toLowerCase() + ' at the collar to frame the face.' : '') });
     // cuts that belong to different periods
     const vest = L.mid && K.mid.vest, len = o.mid && !vest && o.mid.length;
     if (vest && rise === 'low') ad({ id: 'pperiod', score: 0.45, slots: [],

@@ -71,9 +71,9 @@ const has = (id, re) => cs => cs.some(c => c.id === id && c.score < 0.85 && (!re
 { const o = base({ socks: P(col('Burgundy'), 'socks'), trousers: P(col('Charcoal'), 'trousers', 'flannel'), occasion: 'business' });   // the deep allowance matters in business dress
   flip('deep socks, lightness', 'sockDeepL', L(o.socks.hex), o, cs => !cs.some(c => c.id === 'socks' && c.score < 0.85), true);
   flip('deep socks, chroma', 'sockDeepC', okc(o.socks.hex)[1], o, cs => !cs.some(c => c.id === 'socks' && c.score < 0.85), true); }
-// tonal column: spread of the main pieces' lightness within columnL
-{ const o = base({ shirt: P(col('Mid grey'), 'shirt', 'poplin'), jacket: P(col('Mid grey'), 'jacket', 'flannel'), trousers: P(col('Mid grey'), 'trousers', 'flannel'), shoes: P(col('Taupe'), 'loafer', 'suede'), propOn: true });
-  const looks = ['shirt', 'jacket', 'trousers', 'shoes'].map(k => E.look(o[k]).mean).map(L), spread = Math.max(...looks) - Math.min(...looks);
+// tonal column: spread of the silhouette's lightness (top layer, trousers, shoes) within columnL; a white shirt under the jacket does not break it
+{ const o = base({ shirt: P(col('White'), 'shirt', 'poplin'), jacket: P(col('Mid grey'), 'jacket', 'flannel'), trousers: P(col('Mid grey'), 'trousers', 'flannel'), shoes: P(col('Taupe'), 'loafer', 'suede'), propOn: true });
+  const looks = ['jacket', 'trousers', 'shoes'].map(k => E.look(o[k]).mean).map(L), spread = Math.max(...looks) - Math.min(...looks);
   flip('tonal column', 'columnL', spread, o, cs => cs.some(c => c.id === 'pcolumn'), true); }
 // formality: steps between pieces (integers, so the threshold is moved by whole steps)
 { const o = base({ shirt: P(col('White'), 'shirt', 'poplin'), tie: P(col('Burgundy'), 'tie', 'grenadine'), jacket: null, trousers: P(col('Khaki'), 'trousers', 'cotton'), shoes: P(col('White'), 'trainer', 'canvas'), socks: null });

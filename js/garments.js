@@ -35,7 +35,7 @@
     { key: 'shirt', label: 'Next to the neck', face: true, optional: false, kinds: [
       // tieable: a dress shirt's collar band and full button front, cut to take a tie, a waistcoat and double cuffs;
       // a polo's soft collar frames the face but is not cut for them
-      { id: 'shirt', name: 'Shirt', frame: 'collar', collar: true, collars: true, tieable: true, f: 5, cloths: ['oxford', 'poplin', 'shirttwill', 'linen', 'brushed', 'chambray', 'cflannel', 'satinshirt'], pats: ['solid', 'pinstripe', 'bengal', 'candy', 'gingham', 'tattersall'], maxScale: 'small' },
+      { id: 'shirt', name: 'Shirt', frame: 'collar', collar: true, collars: true, tieable: true, f: 5, cloths: ['oxford', 'poplin', 'shirttwill', 'linen', 'brushed', 'chambray', 'cflannel', 'satinshirt'], pats: ['solid', 'pinstripe', 'bengal', 'candy', 'gingham', 'tattersall', 'herringbone'], maxScale: 'small' },
       { id: 'rollneck', name: 'Roll neck', frame: 'neck', knit: true, f: 4, cloths: ['merino', 'cashmere', 'lambswool', 'cottonknit'], pats: SOLID_ONLY, maxScale: 'small' },
       { id: 'knitpolo', name: 'Knitted polo', frame: 'collar', knit: true, f: 3, cloths: ['merino', 'cottonknit', 'cashmere'], pats: SOLID_ONLY, maxScale: 'small' },
       { id: 'polo', name: 'Polo shirt', frame: 'collar', f: 2, cloths: ['pique', 'jersey'], pats: SOLID_ONLY, maxScale: 'small' },
@@ -185,7 +185,8 @@
   /* The cloth of a piece: its own if the type uses it, else the type's first (its usual cloth). */
   /* Which patterns each cloth can carry (B: how the cloth is made, after the cloth books and
      merchants' bunches). A weave pattern such as herringbone, birdseye or nailhead is the cloth's own
-     structure, so it exists only in woven wool (and, for a few, in tweed, linen or silk); a pile cloth
+     structure, so it exists mostly in woven wool (and, for a few, in tweed, linen or silk; herringbone also in
+     cotton twill, as in herringbone chinos and work trousers, and in shirting, 1.36); a pile cloth
      (corduroy, moleskin) or denim carries none, because its ribs or twill already are its surface;
      shirting stripes and checks belong to cotton and linen shirtings; seersucker is itself a puckered
      stripe or check; printed figures (pin dot, foulard, paisley) are silk or wool challis; the
@@ -200,9 +201,9 @@
     tweed: ['herringbone', 'birdseye', 'houndstooth', 'glen', 'windowpane', 'tattersall', 'tartan'],
     linen: ['herringbone', 'windowpane', 'pinstripe', 'bengal', 'candy', 'gingham', 'glen'],
     seersucker: ['candy', 'bengal', 'gingham'],
-    cotton: [], corduroy: [], moleskin: [], denim: [],
+    cotton: ['herringbone'], corduroy: [], moleskin: [], denim: [],
     poplin: ['pinstripe', 'bengal', 'candy', 'gingham', 'tattersall'],
-    shirttwill: ['pinstripe', 'bengal', 'candy', 'tattersall'],
+    shirttwill: ['pinstripe', 'bengal', 'candy', 'tattersall', 'herringbone'],
     oxford: ['bengal', 'candy'],
     brushed: ['gingham', 'tattersall'],
     chambray: [], satinshirt: [],

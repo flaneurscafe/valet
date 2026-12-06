@@ -43,7 +43,23 @@
       const neckHex = LC ? LC.mean : L.shirt.mean;
       const dL = Math.abs(lum(neckHex) - lum(L[over].mean)), dE = VC.deltaE2000(VC.hexToLab(neckHex), VC.hexToLab(L[over].mean));
       const best = Math.max(dL, dE * 1.2), pair = ['shirt', over];
-      if (dE < PARAMS.stepOne) add({ id: 'step', score: 0.35, slots: [over, 'shirt'], level: 'A/B',
+      // A muted face is the exception (1.35). Flusser fails a grey shirt under a grey suit on a medium-contrast
+      // face (p. 26), but gives a muted face a softer, more monotoned format (p. 21), a frame that recedes yet
+      // still defines the borders (p. 25), and shows a lower-contrast face in a sport jacket and matching
+      // T-shirt that "harmonize gracefully" (p. 33). There the frame is the layer at the neck against the skin,
+      // so where that edge is clear (the columnL every colour near the face needs, as scoreColour measures it)
+      // two layers that read as one are a note; where it is not, the frame is flat and it fails as before.
+      const skin = p.lab.skin, neckLab = VC.hexToLab(neckHex);
+      const skinEdge = Math.max(Math.abs(neckLab[0] - skin[0]), VC.deltaE2000(neckLab, skin) * 1.2);
+      // and no starker than the face carries (the muted face's ceiling, as below): black against fair skin is
+      // the starkness that bullies John's muted face on p. 28, so a black roll neck under black still fails there
+      const mutedOne = p.contrast < PARAMS.contrastMedium && skinEdge >= PARAMS.columnL &&
+        Math.abs(neckLab[0] - skin[0]) <= outfitRange(p, hi)[1];
+      if (dE < PARAMS.stepOne && mutedOne) add({ id: 'step', score: 0.65, slots: [over, 'shirt'], level: 'A/B',
+        text: 'Light-dark step: ' + nmNeck() + ' and ' + nm(over) + ' read as one on cloth (' + dn(dE) + ' apart in colour). On a muted face like yours that can work: the ' + (LC ? 'collar' : nm('shirt')) + ' stands clear of your skin (' + round(skinEdge) + ' apart), so it still frames the face, as Flusser\'s matching jacket and T-shirt do on a lower-contrast face (Dressing the Man, p. 33). A step between the two layers would frame it more.' });
+      else if (dE < PARAMS.stepOne && p.contrast < PARAMS.contrastMedium && skinEdge >= PARAMS.columnL) add({ id: 'step', score: 0.35, slots: [over, 'shirt'], level: 'A/B',
+        text: 'Light-dark step: ' + nmNeck() + ' and ' + nm(over) + ' read as one on cloth (' + dn(dE) + ' apart in colour), and together they stand ' + up(Math.abs(neckLab[0] - skin[0])) + ' points of lightness from your skin, starker than your muted face carries (' + dn(outfitRange(p, hi)[1]) + ' at most). A matching top half can suit a muted face in softer, mid-depth shades (Flusser, Dressing the Man, pp. 28, 33); this one is too dark.' });
+      else if (dE < PARAMS.stepOne) add({ id: 'step', score: 0.35, slots: [over, 'shirt'], level: 'A/B',
         text: 'Light-dark step: ' + nmNeck() + ' and ' + nm(over) + ' read as one on cloth (' + dn(dE) + ' apart in colour, under ' + PARAMS.stepOne + '). The frame goes flat: make one clearly lighter or darker.' });
       else if (best < lo) add({ id: 'step', score: 0.65, slots: [over, 'shirt'], level: 'A/B',
         text: 'Light-dark step: ' + nmNeck() + ' against ' + nm(over) + ' (' + dn(best) + ' apart) is a soft frame; for your face a step of ' + up(lo) + ' or more frames it clearly. A slightly lighter shirt or darker layer frames it more.' });
