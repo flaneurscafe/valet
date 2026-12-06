@@ -220,13 +220,11 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
   const sm = a => E.summary(a).tests.some(t => t.undertone);
   chk('the summary offers the warm-or-cool comparison while it would move a colour, and not once recorded', sm(med) && !sm(cool) && !sm(neu));
   chk('the comparison it offers is fair: two pieces of the same depth (navy and chocolate within 10 L*)', E.summary(med).tests.filter(t => t.undertone).every(t => Math.abs(window.VC.hexToLab(t.pair[0])[0] - window.VC.hexToLab(t.pair[1])[0]) < 10 && !/camel/i.test(t.title)));
-  // the metal and the frames are judged against the lean too, so they are weighed the same way
+  // 1.37: the metal is no longer judged against the lean (gold for warm, silver for cool has no tailoring source);
+  // one metal through the outfit is the rule. Frames, at the face, are still weighed by the lean as a colour there.
   const gw = W(base({}), { watch: { on: true, metal: 'gold', size: 38, strap: 'bracelet' } });
   const metal = a => E.checkOutfit(gw, a).find(c => c.id === 'metal');
-  chk('gold watch, no lean (eyes between light and dark): nothing held against it', metal(low).score === 1, JSON.stringify(metal(low)));
-  chk('gold watch, light eyes: a note at half weight, never a failure', metal(med).score === 0.75 && /counts half/.test(metal(med).text), JSON.stringify(metal(med)));
-  chk('gold watch, confirmed cool: a failure, with no confidence clause', metal(cool).score === 0.45 && !/daylight/.test(metal(cool).text), JSON.stringify(metal(cool)));
-  chk('gold watch, confirmed warm: one metal, nothing against it', metal(warm).score === 1 && !/not held/.test(metal(warm).text));
+  chk('gold watch: one metal, nothing held against it at any lean or confidence', [low, med, cool, warm].every(a => metal(a).score === 1 && !/colouring|lean/.test(metal(a).text)), [low, med, cool, warm].map(a => JSON.stringify(metal(a))).join(' '));
   const fr = W(base({ scarf: P('#c19a6b', 'scarf', 'cashmere') }), { glasses: { on: true, frame: 'gold' } });
   const gl = a => E.checkOutfit(fr, a).find(c => c.id === 'glasses');
   chk('gold frames and a warm scarf: noted once confirmed cool, not at low or medium confidence', gl(cool) && gl(cool).score === 0.8 && !gl(low) && !gl(med));

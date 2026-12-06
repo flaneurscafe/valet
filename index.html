@@ -13,13 +13,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Valet — dressing from theory</title>
 <meta name="description" content="Valet: a browser tool that works out which colours suit you from colour science and tailoring theory, and charts an outfit's lightness against your own colouring. Nothing leaves your browser.">
-<link rel="stylesheet" href="css/valet.css?v=1.36">
+<link rel="stylesheet" href="css/valet.css?v=1.37">
 </head>
 <body>
 <header class="masthead">
   <div class="brand">
     <h1>Valet</h1>
-    <p class="tagline">Dressing from theory, not from cases <button type="button" class="ver" id="verTag" title="What Valet is and how to use it">v1.36</button></p>
+    <p class="tagline">Dressing from theory, not from cases <button type="button" class="ver" id="verTag" title="What Valet is and how to use it">v1.37</button></p>
   </div>
   <div class="season-bar"><span class="flabel" id="seasonLabel">Season</span>
     <div class="seg" id="season" role="radiogroup" aria-labelledby="seasonLabel">
@@ -479,7 +479,7 @@
             <dd>Whether cool or warm colours suit you, taken from your eyes. Light eyes (blue or grey) give a cool lean, dark brown eyes a warm one, and eyes between the two (green, hazel, amber, light brown) give none. The lean counts half, and never keeps a colour from the face on its own, until you confirm it with the daylight comparison on the You tab. It counts only on skin at least as light as the faces tested so far (L* 50, below). The evidence is perception (<span class="badge A">A</span>); the thresholds and the half weight are Valet's (<span class="badge W">W</span>).
               <p id="c-temp-history"><strong>Why not the skin's hue.</strong> Colour analysts read warm or cool from the hue angle of the skin: pinker skin cool, more golden skin warm. Valet does not, for three reasons. First, a phone cannot measure it. Three photos of one face, taken minutes apart in the same daylight with white paper, read its hue anywhere from clearly cool to nearly neutral; and even in a laboratory, with a chin rest, a ring light and fixed camera settings, phone apps missed forehead colour by about 7.6 units of colour difference (ΔE00) against a spectrophotometer, twice their error on the difference between two people <span class="cite">[<a href="#ref-93">93</a>, pp. 602–603]</span>, and more than the whole gap between a "pink" and a "golden" skin. Second, it is hard to judge by eye: on real skin texture the smallest colour difference people can see is two to three times that on a flat colour patch <span class="cite">[<a href="#ref-94">94</a>, p. 10]</span>, so a test that asks you to see your own undertone sits at the edge of what eyes can do. Third, the test often used to settle it, navy against camel, compared a dark colour with a light one, and a darker surround makes the skin beside it look lighter <span class="cite">[<a href="#ref-96">96</a>, p. 1142]</span>; darker clothing made faces look fairer in a study with real sweatshirts <span class="cite">[<a href="#ref-95">95</a>]</span>. So navy could win for its depth, not for being cool.</p>
               <p id="c-temp-eyes"><strong>What the experiments show.</strong> Two experiments asked observers to choose the garment colour that best suited each face, and they turned the question round. In the first, the faces that looked fair and those that looked tanned differed in melanin: lighter and less yellow against darker and yellower (b* 17 against 23). Their hue barely differed, 26° against 28° (in the HSV scale the study used; about 62 to 67° in CIELAB), and their redness not at all <span class="cite">[<a href="#ref-21">21</a>, p. 8]</span>. Observers chose cool hues 58% of the time for the fair faces and 37% for the tanned <span class="cite">[<a href="#ref-21">21</a>, p. 10]</span>. The second took the face apart. Changing only the skin's melanin, with the eyes and hair left as they were, made no difference at all: warm colours were chosen 57% of the time either way <span class="cite">[<a href="#ref-91">91</a>, p. 13]</span>. Changing only the eyes did: with dark brown irises, warm colours 59% of the time; with blue-grey ones, 45% <span class="cite">[<a href="#ref-91">91</a>, p. 20]</span>. Observers followed the eyes even when they were told to match the skin <span class="cite">[<a href="#ref-91">91</a>, p. 25]</span>. Dark eyes also drew more vivid and darker colours, light eyes cooler, softer and lighter ones; dark hair and brows made vivid colours a little more likely and made no difference to warmth <span class="cite">[<a href="#ref-91">91</a>, pp. 20–23]</span>. So Valet now takes the lean from the eyes.</p>
-              <p id="c-temp-limits"><strong>Why it counts half, and where it does not count.</strong> No study has tested men's faces. Every face in both experiments was a young White woman's (the observers in the second included men <span class="cite">[<a href="#ref-91">91</a>, p. 8]</span>; the faces did not), and the light eyes were blue-grey. Applying the finding to men is a reasonable step, not a measured one, and it is the first thing to revisit when a study of men's faces appears. Older faces, green, hazel, amber and light brown eyes, and skin darker than the faces tested were not tested either: the faces tested had skin of about L* 51 to 57 <span class="cite">[<a href="#ref-91">91</a>, p. 9]</span>, and in skin darker than about L* 50 more melanin stops making skin yellower <span class="cite">[<a href="#ref-21">21</a>, p. 17]</span>, so the link may not hold there. The author notes that in populations where eye colour varies little, skin may matter more <span class="cite">[<a href="#ref-91">91</a>, p. 26]</span>. The effect itself is moderate, 45% against 59%. So Valet uses the eyes as a lean, not a rule: it counts half; it gives no lean for eyes between light and dark, nor on skin darker than L* 50; and eyes sampled from a photo count only once you confirm their name. A photo samples one point of the iris, which often catches the ring round the pupil or the shadow of the brow: a green-grey iris with an amber ring can read as dark brown and turn a cool palette warm. The sample still sets the light-dark step between iris and skin, which a photo measures well. The skin's hue is still measured and shown: it decides how close a garment comes to your skin (section 5), not warm or cool. The experiments varied the skin's melanin, its depth; a pinker or more golden skin of the same depth was not tested. So they do not show that the skin's hue never matters, only that it did not show where it was varied, and the eyes are used as a weak lead, not as proof. In practice the lead does little to the verdicts. On Valet's seven test colourings, leaving it out (temperature blank until a test) changes 3 of 574 colour tiers, and no daylight marks, since those are worked out both ways anyway; across the 800 recorded outfits it changes no verdict. What it does carry is advice: the warm or cool wording at the face, and the note matching metals to your lean, which would drop out of 109 of those 800 outfits. That advice is only ever a note.</p>
+              <p id="c-temp-limits"><strong>Why it counts half, and where it does not count.</strong> No study has tested men's faces. Every face in both experiments was a young White woman's (the observers in the second included men <span class="cite">[<a href="#ref-91">91</a>, p. 8]</span>; the faces did not), and the light eyes were blue-grey. Applying the finding to men is a reasonable step, not a measured one, and it is the first thing to revisit when a study of men's faces appears. Older faces, green, hazel, amber and light brown eyes, and skin darker than the faces tested were not tested either: the faces tested had skin of about L* 51 to 57 <span class="cite">[<a href="#ref-91">91</a>, p. 9]</span>, and in skin darker than about L* 50 more melanin stops making skin yellower <span class="cite">[<a href="#ref-21">21</a>, p. 17]</span>, so the link may not hold there. The author notes that in populations where eye colour varies little, skin may matter more <span class="cite">[<a href="#ref-91">91</a>, p. 26]</span>. The effect itself is moderate, 45% against 59%. So Valet uses the eyes as a lean, not a rule: it counts half; it gives no lean for eyes between light and dark, nor on skin darker than L* 50; and eyes sampled from a photo count only once you confirm their name. A photo samples one point of the iris, which often catches the ring round the pupil or the shadow of the brow: a green-grey iris with an amber ring can read as dark brown and turn a cool palette warm. The sample still sets the light-dark step between iris and skin, which a photo measures well. The skin's hue is still measured and shown: it decides how close a garment comes to your skin (section 5), not warm or cool. The experiments varied the skin's melanin, its depth; a pinker or more golden skin of the same depth was not tested. So they do not show that the skin's hue never matters, only that it did not show where it was varied, and the eyes are used as a weak lead, not as proof. In practice the lead does little to the verdicts. On Valet's seven test colourings, leaving it out (temperature blank until a test) changes 3 of 574 colour tiers, and no daylight marks, since those are worked out both ways anyway; across the 800 recorded outfits it changes no verdict. What it does carry is the warm or cool wording at the face, and the frames judged as a colour there. (Until 1.37 it also carried a note matching the metals to the lean, a failure once confirmed; that note had no tailoring source and was dropped.)</p>
               <p id="c-temp-sources">The tailoring sources are thin here too. Flusser, the source behind most of Valet's rules, uses no warm-cool undertone: his two techniques are contrast and echoing the face's own colours, and he even advises warmer, richer tones for a pale, ashen face <span class="cite">[<a href="#ref-50">50</a>, pp. 20–29]</span>. His one temperature warning is concrete: men with sallow skin should not wear yellow or gold shirts <span class="cite">[<a href="#ref-50">50</a>, p. 138]</span>. Gentleman's Gazette does use undertone, read from the colour of the veins, white paper held to the face and whether the skin burns or tans, and says itself that this is not hard science and harder to judge than lightness <span class="cite">[<a class="web" href="#ref-74">74</a>]</span>. Seasonal colour analysis rests on skin undertone (C: section 16); the experiments above found skin colour unimportant. So the lean shapes your palette's tiers by how far it can be trusted, keeps a colour from the face on its own only once you have confirmed it in daylight (section 7), and a clash of temperature alone with a piece at the face is a note, never a failure (section 10). Warmth earns its place another way: a warm colour that repeats a warm colour of your hair or eyes is Flusser's echo.</p></dd>
             <dt>Confidence of the temperature</dt>
             <dd id="c-confidence">How far to trust the lean, judged by what it comes from. <strong>Low</strong>: no lean. Your eyes are between light and dark, not set, or taken from a photo whose colour you have not confirmed by name, or your skin is darker than the faces tested; temperature counts for nothing. <strong>Medium</strong>: light or dark brown eyes; it counts half. <strong>Confirmed</strong>: you have recorded the cool-against-warm comparison on the You tab; it counts in full, and only then can temperature on its own keep a colour from the face. Until then the palette marks the colours at the face that would drop if a comparison confirmed the lean. With no lean at all, the comparison could still come out either way, so the palette works each colour out both ways and marks those that a cool or a warm result would take from the face. </dd>
@@ -656,7 +656,7 @@
             <li id="r-square"><strong>Pocket square.</strong> It needs a jacket with a breast pocket. White linen is never wrong: it is the first square Flusser teaches <span class="cite">[<a href="#ref-50">50</a>, pp. 36, 215]</span>. A square cut from the tie's own cloth, in its colour and pattern, fails: Flusser calls a matching tie and handkerchief the sign of an unsure dresser, and matching the tie leads the eye across the chest and away from the face <span class="cite">[<a href="#ref-50">50</a>, pp. 216–217]</span>; Gentleman's Gazette says the same <span class="cite">[<a class="web" href="#ref-38">38</a>]</span>. Flusser goes further, and Valet follows him, with white linen exempt as the square that always works: a plain square only with a patterned tie, and not in the tie's ground colour; a plain square echoes a colour of the tie, shirt or jacket without matching any of them exactly; and a matte square with a silk tie's lustre, a silk one with a dull wool or linen tie <span class="cite">[<a href="#ref-50">50</a>, pp. 216–217]</span>. The first two and the last are notes; a square that echoes nothing gets a hint that does not change the verdict. The square's cloth does not count for the season (see Season).</li>
             </ul>
           <h3 id="h-acc">Accessories</h3>
-          <p id="r-metal"><span class="badge B">B</span> <strong>Metal</strong> (Outfit Check, question 6): one metal through the outfit, a two-tone watch the one exception. This is the most widely repeated accessory rule (Gentleman's Gazette <span class="cite">[<a class="web" href="#ref-33">33</a>]</span>), which Gentleman's Gazette itself calls guidance for beginners, with slight differences acceptable <span class="cite">[<a class="web" href="#ref-34">34</a>]</span>; a wedding ring or an heirloom stands outside it <span class="cite">[<a class="web" href="#ref-33">33</a>]</span>. Flusser states it for the belt: the buckle in silver or gold by the colour of the jewellery worn with it <span class="cite">[<a href="#ref-50">50</a>, p. 226]</span>. Metal blazer buttons and a lapel pin count, even with no watch or belt on, and a clash offers to change the buttons (to the other metal, or to horn) as well as the watch or buckle. A warm metal against cool colouring is a stray warm note, and a cool one against warm colouring a milder one. Both rest on your lean, so they are weighed as a colour's temperature is (section 7): not at all without a lean, half while it comes from your eyes, and a failure only once the cool-against-warm check has confirmed it; before then a note at most. The same holds for frames beside a second warm or cool colour (section 7). A ring worn every day is let stand outside the matching rule. Glasses are at the face, so they are judged there rather than with the belt. <strong>Stones</strong> are small accents: they look chosen when they echo a colour worn (lapis with navy, garnet with a burgundy tie).</p>
+          <p id="r-metal"><span class="badge B">B</span> <strong>Metal</strong> (Outfit Check, question 6): one metal through the outfit, a two-tone watch the one exception. This is the most widely repeated accessory rule (Gentleman's Gazette <span class="cite">[<a class="web" href="#ref-33">33</a>]</span>), which Gentleman's Gazette itself calls guidance for beginners, with slight differences acceptable <span class="cite">[<a class="web" href="#ref-34">34</a>]</span>; a wedding ring or an heirloom stands outside it <span class="cite">[<a class="web" href="#ref-33">33</a>]</span>. Flusser states it for the belt: the buckle in silver or gold by the colour of the jewellery worn with it <span class="cite">[<a href="#ref-50">50</a>, p. 226]</span>. Metal blazer buttons and a lapel pin count, even with no watch or belt on, and a clash offers to change the buttons (to the other metal, or to horn) as well as the watch or buckle. Until 1.37 the metal was also judged against your warm-or-cool lean, gold for warm and silver for cool. No tailoring source pairs a metal with the wearer's skin (Flusser matches the buckle to the jewellery, not to the face); that is colour-analysis and jewellery lore, the tradition of the seasons graded C in section 16, so it was dropped. Gentleman's Gazette is not consistent about the clothes either: one of its cufflinks guides pairs gold with a warm outfit palette and silver with a cool one, while the same guide, and its other articles, say to match the metal to the other metals you wear, and call even that guidance for beginners. Valet keeps the rule its sources share: one metal through the outfit, as a note. Gold or silver alone is simply one metal through the outfit. Frames are different: they sit at the face, so they are judged there as a colour (section 7). A ring worn every day is let stand outside the matching rule. Glasses are at the face, so they are judged there rather than with the belt. <strong>Stones</strong> are small accents: they look chosen when they echo a colour worn (lapis with navy, garnet with a burgundy tie).</p>
           <p id="r-belt"><span class="badge B">B</span> <strong>The belt, braces and the waistcoat.</strong> A waistcoat asks for braces. It must cover the trousers' waistband <span class="cite">[<a href="#ref-50">50</a>, p. 60]</span>, so the trousers sit high, and a belt beneath it bulges at the waist and lets them slip until shirt shows between the two. Gentleman's Gazette puts it plainly: with a waistcoat, no belt, because it looks bulky; braces instead <span class="cite">[<a class="web" href="#ref-76">76</a>]</span>; No Man Walks Alone gives the same reason <span class="cite">[<a class="web" href="#ref-77">77</a>]</span>. Flusser prefers braces for dress trousers in any case: a belt can never match them in letting a pleated trouser hang as it should <span class="cite">[<a href="#ref-50">50</a>, p. 222]</span>. So a belt worn with a waistcoat fails, and so does a belt worn with braces, where either alone would hold the trousers. Braces are an accessory at the waist; trousers with side adjusters need neither. Valet does not record whether a waistcoat's bottom button is undone, so that rule is not checked.</p>
           <p id="r-size"><span class="badge B">B</span> <strong>Size</strong>, each with its reason:</p>
           <ul>
@@ -1246,7 +1246,7 @@
         <summary>What it cannot do</summary>
         <p>A colour reading from a photo is only as good as the light it was taken in. Numbers cannot see one shoulder lower than the other, feel how a cloth hangs, or know how a house cuts its sizes, so the sizes are ranges to take into a fitting room, not a replacement for one. And it covers everyday dress, from casual to evening; the codes of black tie, white tie and morning dress are not checked. How it works, section 1, says more.</p>
       </details>
-      <p class="small muted">Version 1.36. Proportion and Fit are still being refined: their numbers are tailoring rules and survey averages, so treat them as a starting point and trust a garment that fits you.</p>
+      <p class="small muted">Version 1.37. Proportion and Fit are still being refined: their numbers are tailoring rules and survey averages, so treat them as a starting point and trust a garment that fits you.</p>
       <div class="wl-foot" id="welcomeFoot"></div>
       <div class="ov-actions">
         <button type="button" class="btn" id="welcomeStart">Set my colouring</button>
@@ -1258,51 +1258,51 @@
 </div>
 
 <div id="printCard" class="print-card" aria-hidden="true"></div>
-<script src="js/colour.js?v=1.36"></script>
-<script src="js/vision.js?v=1.36"></script>
-<script src="js/patterns.js?v=1.36"></script>
-<script src="js/measure-art.js?v=1.36"></script>
-<script src="js/data.js?v=1.36"></script>
-<script src="js/garments.js?v=1.36"></script>
-<script src="js/rules.js?v=1.36"></script>
-<script src="js/engine.js?v=1.36"></script>
-<script src="js/checks/skin.js?v=1.36"></script>
-<script src="js/checks/contrast.js?v=1.36"></script>
-<script src="js/checks/frame.js?v=1.36"></script>
-<script src="js/checks/colours.js?v=1.36"></script>
-<script src="js/checks/feet.js?v=1.36"></script>
-<script src="js/checks/square.js?v=1.36"></script>
-<script src="js/checks/accents.js?v=1.36"></script>
-<script src="js/checks/pattern.js?v=1.36"></script>
-<script src="js/checks/hat.js?v=1.36"></script>
-<script src="js/checks/whole.js?v=1.36"></script>
-<script src="js/checks/collar.js?v=1.36"></script>
-<script src="js/checks/lines.js?v=1.36"></script>
-<script src="js/checks/accessories.js?v=1.36"></script>
-<script src="js/suggest.js?v=1.36"></script>
-<script src="js/outfit.js?v=1.36"></script>
-<script src="js/dress.js?v=1.36"></script>
-<script src="js/study.js?v=1.36"></script>
-<script src="js/closet.js?v=1.36"></script>
-<script src="js/chart.js?v=1.36"></script>
-<script src="js/body.js?v=1.36"></script>
-<script src="js/proportion.js?v=1.36"></script>
-<script src="js/fit.js?v=1.36"></script>
-<script src="js/ui/why.js?v=1.36"></script>
-<script src="js/ui/photos.js?v=1.36"></script>
-<script src="js/ui/closet.js?v=1.36"></script>
-<script src="js/ui/dresser.js?v=1.36"></script>
-<script src="js/ui/dresser-saved.js?v=1.36"></script>
-<script src="js/ui/dresser-editor.js?v=1.36"></script>
-<script src="js/ui/dresser-acc.js?v=1.36"></script>
-<script src="js/ui/dresser-card.js?v=1.36"></script>
-<script src="js/ui/core.js?v=1.36"></script>
-<script src="js/ui/you.js?v=1.36"></script>
-<script src="js/ui/palette.js?v=1.36"></script>
-<script src="js/ui/chart-host.js?v=1.36"></script>
-<script src="js/ui/fit.js?v=1.36"></script>
-<script src="js/ui/shape.js?v=1.36"></script>
-<script src="js/ui/main.js?v=1.36"></script>
-<script src="js/ui/mobile.js?v=1.36"></script>
+<script src="js/colour.js?v=1.37"></script>
+<script src="js/vision.js?v=1.37"></script>
+<script src="js/patterns.js?v=1.37"></script>
+<script src="js/measure-art.js?v=1.37"></script>
+<script src="js/data.js?v=1.37"></script>
+<script src="js/garments.js?v=1.37"></script>
+<script src="js/rules.js?v=1.37"></script>
+<script src="js/engine.js?v=1.37"></script>
+<script src="js/checks/skin.js?v=1.37"></script>
+<script src="js/checks/contrast.js?v=1.37"></script>
+<script src="js/checks/frame.js?v=1.37"></script>
+<script src="js/checks/colours.js?v=1.37"></script>
+<script src="js/checks/feet.js?v=1.37"></script>
+<script src="js/checks/square.js?v=1.37"></script>
+<script src="js/checks/accents.js?v=1.37"></script>
+<script src="js/checks/pattern.js?v=1.37"></script>
+<script src="js/checks/hat.js?v=1.37"></script>
+<script src="js/checks/whole.js?v=1.37"></script>
+<script src="js/checks/collar.js?v=1.37"></script>
+<script src="js/checks/lines.js?v=1.37"></script>
+<script src="js/checks/accessories.js?v=1.37"></script>
+<script src="js/suggest.js?v=1.37"></script>
+<script src="js/outfit.js?v=1.37"></script>
+<script src="js/dress.js?v=1.37"></script>
+<script src="js/study.js?v=1.37"></script>
+<script src="js/closet.js?v=1.37"></script>
+<script src="js/chart.js?v=1.37"></script>
+<script src="js/body.js?v=1.37"></script>
+<script src="js/proportion.js?v=1.37"></script>
+<script src="js/fit.js?v=1.37"></script>
+<script src="js/ui/why.js?v=1.37"></script>
+<script src="js/ui/photos.js?v=1.37"></script>
+<script src="js/ui/closet.js?v=1.37"></script>
+<script src="js/ui/dresser.js?v=1.37"></script>
+<script src="js/ui/dresser-saved.js?v=1.37"></script>
+<script src="js/ui/dresser-editor.js?v=1.37"></script>
+<script src="js/ui/dresser-acc.js?v=1.37"></script>
+<script src="js/ui/dresser-card.js?v=1.37"></script>
+<script src="js/ui/core.js?v=1.37"></script>
+<script src="js/ui/you.js?v=1.37"></script>
+<script src="js/ui/palette.js?v=1.37"></script>
+<script src="js/ui/chart-host.js?v=1.37"></script>
+<script src="js/ui/fit.js?v=1.37"></script>
+<script src="js/ui/shape.js?v=1.37"></script>
+<script src="js/ui/main.js?v=1.37"></script>
+<script src="js/ui/mobile.js?v=1.37"></script>
 </body>
 </html>
