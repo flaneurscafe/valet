@@ -39,7 +39,7 @@
     tieL: 12,                                      // W §10  L* between tie and shirt
     sockDeepL: 40, sockDeepC: 0.12,                // W §10  a deep sock colour: L* under 40, OKLCH chroma 0.12 at most
     sockFamilyHue: 35, sockLoudC: 0.2,             // W §10  socks in the trousers' colour family: hue within 35°; electric or neon from OKLCH chroma 0.2 (royal blue, 0.16, is strong but not electric); neutral below 0.025
-    columnL: 15,                                   // A/W §13  a tonal column: main pieces within 15 L*; and since 1.26 the least step a garment near the face needs from the skin (§4)
+    columnL: 15,                                   // A/W §13  a tonal column: top layer, trousers and shoes within 15 L*; and since 1.26 the least step a garment near the face needs from the skin (§4)
     freeC: 0.06,                                   // W §9  a colour greyed below this OKLCH chroma reads as a neutral: free in the colour rule, and tier 1 can hold it
     skinDoubtL: { light: 5, deep: 8, lightL: 60, deepL: 40 },   // W §2  how far a skin word or a colour set by hand can be off in lightness: about one step of the skin ladder where it is finest (Reeder 2010: adjacent words overlap), widening on deep skin, where the steps are twice as wide and words matched less well (1.27)
     skinToneDoubt: 8,                              // W §2  and in undertone: one step of the skin ladder (pink, neutral, golden are 7° apart), plus about 1° for the rounding of a colour value on deep skin, so the neighbouring word is inside the range

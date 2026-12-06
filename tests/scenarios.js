@@ -632,5 +632,16 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
   const txt = E.checkOutfit(mix, aAu).find(c => c.id === 'season').text;
   ok('the autumn mix says why', /in-between mix/.test(txt), txt);
 }
+// ---- 1.35: a matching top half on a muted face (Flusser, Dressing the Man, pp. 26, 28, 33) ----
+const lcM=(L,C,h)=>{const r=h*Math.PI/180;return window.VC.labToHex([L,C*Math.cos(r),C*Math.sin(r)]);};
+const aMuted=E.analyseProfile({samples:{white:null,skin:lcM(70,16,55),hair:lcM(58,14,60),eyes:'#7d8f66'},manual:{skin:true,hair:true,eyes:true},named:{},useWhite:true,hairStyle:'none',season:'winter',undertone:'cool'});
+if (aMuted.contrastLevel!=='low') { fails++; console.log('✗ 1.35 scenarios: the muted test face no longer reads low ('+aMuted.contrast+')'); }
+T('muted face, mid grey shirt under a mid grey jacket: a note, the collar frames the face (p. 33)', base({shirt:P('#8e9196','shirt','poplin'),jacket:P('#8e9196','jacket','worsted')}), [[/^step:.*can work/,true],[/^step:.*frame goes flat/,false]], aMuted);
+T('muted face, charcoal roll neck under a charcoal jacket: too stark for the face (p. 28)', base({shirt:P('#3d4045','rollneck','merino'),jacket:P('#3d4045','jacket','flannel')}), [[/^step:.*starker than your muted face/,true],[/^step:.*can work/,false]], aMuted);
+T('medium face, mid grey shirt under a mid grey jacket: flat, as Flusser shows Trevor (p. 26)', base({shirt:P('#8e9196','shirt','poplin'),jacket:P('#8e9196','jacket','worsted')}), [[/^step:.*frame goes flat/,true],[/^step:.*can work/,false]]);
+T('medium face, black roll neck under a black jacket: flat', base({shirt:P('#161616','rollneck','merino'),jacket:P('#161616','jacket','flannel')}), [[/^step:.*frame goes flat/,true]]);
+// ---- 1.36: herringbone is also a cotton twill and a shirting; pile cloth still carries no weave ----
+{ const ok=G.patOK('cotton','herringbone') && G.patOK('shirttwill','herringbone') && !G.patOK('corduroy','herringbone') && !G.patOK('denim','herringbone') && !G.patOK('poplin','herringbone') && G.byKey.shirt.kinds.find(x=>x.id==='shirt').pats.indexOf('herringbone')>=0;
+  count++; if(!ok){ fails++; console.log('✗ 1.36: herringbone in cotton twill and shirt twill, never in corduroy, denim or poplin'); } }
 console.log((fails ? fails + ' scenario(s) failed' : 'all scenarios pass') + ' (' + count + ' run)');
 if (fails) process.exit(1);
