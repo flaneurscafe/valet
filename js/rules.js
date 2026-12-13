@@ -38,6 +38,7 @@
     echoC: 0.03, echoL: 30,                        // W §4  a colour of the hair or eyes is echoed by one of its hue (familyHue), with OKLCH chroma 0.03 or more and within 30 L* (Flusser pp. 23–24)
     tieL: 12,                                      // W §10  L* between tie and shirt
     sockDeepL: 40, sockDeepC: 0.12,                // W §10  a deep sock colour: L* under 40, OKLCH chroma 0.12 at most
+    trouserLoudC: 0.145,                           // W §10  vivid below the belt (1.40): trousers of OKLCH chroma 0.145 or more get a note, whatever the colouring; set from the author's judgement of comparison images, midway between royal blue (0.163, judged as loud as crimson in trousers) and purple (0.127, judged a step quieter)
     sockFamilyHue: 35, sockLoudC: 0.2,             // W §10  socks in the trousers' colour family: hue within 35°; electric or neon from OKLCH chroma 0.2 (royal blue, 0.16, is strong but not electric); neutral below 0.025
     columnL: 15,                                   // A/W §13  a tonal column: top layer, trousers and shoes within 15 L*; and since 1.26 the least step a garment near the face needs from the skin (§4)
     freeC: 0.06,                                   // W §9  a colour greyed below this OKLCH chroma reads as a neutral: free in the colour rule, and tier 1 can hold it
@@ -93,7 +94,7 @@
     hank: { name: 'the pocket square with the tie', weight: 0.5, reason: 'suits the tie', section: 'colour', kind: 'convention', how: 'r-square' },
     accentmatch: { name: 'a flower matching the tie exactly', weight: 0.4, reason: null, section: 'colour', kind: 'convention', how: 'r-near' },
     echo: { name: 'your own colours echoed', weight: 0.3, reason: 'echoes your hair or eyes', section: 'skin', kind: 'convention', how: 'r-echo' },
-    bold: { name: 'a second loud colour', weight: 0.5, reason: 'quieter below the belt', section: 'colour', kind: 'convention', how: 'r-below' },
+    bold: { name: 'vivid below the belt', weight: 0.5, reason: 'quieter below the belt', section: 'colour', kind: 'convention', how: 'r-below' },
     bout: { name: 'a buttonhole without lapels', weight: 1, reason: null, kind: 'possibility', how: 'r-buttonhole' },
     brim: { name: 'the brim for the frame', weight: 1, reason: null, section: 'frame', kind: 'convention', how: 'r-pgarment' },
     budget: { name: 'too many statements', weight: 0.8, reason: 'leaves one deliberate colour', section: 'colour', kind: 'convention', how: 'r-statement' },

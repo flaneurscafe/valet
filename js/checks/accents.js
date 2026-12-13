@@ -55,7 +55,12 @@
       const f = stated.find(function (g) { return g.h != null && hueDist(g.h, sc.oklch[2]) <= PARAMS.familyHue; });
       if (f) f.slots.push(k); else stated.push({ h: sc.oklch[2], slots: [k], what: nm(k) + ' (tier 2)' });
     });
-    if (L.trousers && scoreCached(L.trousers.mean, p).tier === 4) stated.push({ h: null, slots: ['trousers'], what: nm('trousers') + ' (tier 4)' });
+    // vivid trousers (1.40; feet.js, PARAMS.trouserLoudC) are the bold move of a bold day, so they count; in the colour
+    // family of a statement above the belt they count with it, once. Until 1.39 tier 4 trousers counted.
+    if (L.trousers && X.okc(L.trousers.mean)[1] >= PARAMS.trouserLoudC) {
+      const th = X.okc(L.trousers.mean)[2], f = stated.find(function (g) { return g.h != null && hueDist(g.h, th) <= PARAMS.familyHue; });
+      if (f) f.slots.push('trousers'); else stated.push({ h: th, slots: ['trousers'], what: nm('trousers') + ' (vivid)' });
+    }
     if (stated.length > 1) add({ id: 'budget', score: stated.length === 2 ? 0.6 : 0.4, slots: stated.slice(1).map(function (g) { return g.slots[0]; }),
       text: 'Statements: ' + stated.map(function (g) { return g.what; }).join(' and ') + '. A deliberate colour works as the one chosen colour of an outfit; keep everything else tier 1 or neutral (rule 4).' });
 

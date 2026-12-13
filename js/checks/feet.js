@@ -13,9 +13,28 @@
 
   E.part('feet', /** @param {ValetCtx} ctx */ function (ctx) {
     const o = ctx.o, p = ctx.p, L = ctx.L, face = ctx.face, add = ctx.add, nm = ctx.nm, lum = ctx.lum;
-    // Below the belt.
-    if (L.trousers && scoreCached(L.trousers.mean, p).tier === 4) add({ id: 'bold', score: 0.7, slots: ['trousers'],
-      text: nm('trousers') + ': a tier 4 colour is loud anywhere. Allowed below the belt as the one bold move.' });
+    // Below the belt: vivid trousers (1.40). How loud a colour reads below the belt is a matter of the colour and its
+    // area, not of the wearer's colouring, so the note follows the trousers' own OKLCH chroma (PARAMS.trouserLoudC),
+    // the same for every face. Until 1.40 it followed tier 4, which is relative to the colouring: crimson or royal
+    // blue trousers lost it when 1.39 kept tier 4 for colours too vivid for the face. Always a note: a vivid pair of
+    // trousers is the outfit's one bold move. Repeated in a small piece at the neck (tie, scarf, pocket square,
+    // buttonhole) within a near match, the colour reads as chosen, and the note becomes advice. A larger piece in
+    // the same colour is a uniform, which "one colour, one piece" (colours.js) judges.
+    // Only a repeat you chose is taken as intended: the fix search (suggest.js) scores every outfit it tries with
+    // o.searching set, and then no repeat counts, so no fix, Choose the best colours or Keep this, fix the rest ever
+    // adds or changes a piece to earn this advice, nor keeps one for it (tests/vivid.js). Until 1.40 was finished,
+    // Keep the trousers put a royal blue pocket square with royal blue trousers.
+    if (L.trousers && okc(L.trousers.mean)[1] >= PARAMS.trouserLoudC) {
+      const tl = VC.hexToLab(L.trousers.mean);
+      const echo = !o.searching && ['tie', 'scarf', 'square', 'boutonniere'].find(function (k) {
+        return L[k] && L[k].colours.some(function (h) { return VC.deltaE2000(VC.hexToLab(h), tl) <= PARAMS.nearTo; });
+      });
+      add(echo
+        ? { id: 'bold', score: 0.9, hint: true, slots: ['trousers'],
+          text: nm('trousers') + ': a vivid colour below the belt, repeated in the ' + nm(echo) + '. A repeat reads as chosen, so this is the outfit\'s bold move, not a slip.' }
+        : { id: 'bold', score: 0.7, slots: ['trousers'],
+          text: nm('trousers') + ': a vivid colour below the belt is loud whatever your colouring. It works as the outfit\'s one bold move, under a calm top; a muted version of it is quieter.' });
+    }
     if (L.shoes && L.trousers) {
       // A trainer is a casual shoe, outside the rule (1.29): Flusser's shoes "the trousers' depth or darker" is
       // about dress shoes with tailoring (p. 190, a 1936 answer on tan shoes with a navy suit), and white

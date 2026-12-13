@@ -82,6 +82,9 @@ const has = (id, re) => cs => cs.some(c => c.id === id && c.score < 0.85 && (!re
   PARAMS.formalMistake = 1; const on = E.checkOutfit(o, a).some(c => c.id === 'formal' && c.score < 0.5);
   PARAMS.formalMistake = keep;
   if (!(on && !off)) { fails++; console.log('✗ formality: formalMistake is not wired'); } }
+// vivid below the belt (1.40): the trousers' OKLCH chroma against trouserLoudC
+{ const o = base({ trousers: P(col('Crimson'), 'trousers', 'flannel') });
+  flip('vivid below the belt', 'trouserLoudC', okc(col('Crimson'))[1], o, ch => ch.some(c => c.id === 'bold'), false); }
 // colours in one family: hue distance within familyHue
 { const o = base({ shirt: P(col('Light blue'), 'shirt', 'poplin'), mid: P(col('Emerald'), 'crew', 'lambswool'), jacket: P(col('Navy'), 'jacket', 'hopsack'), tie: P(col('Burgundy'), 'tie', 'grenadine') });   // two real colours, far apart in hue
   count++; const keep = PARAMS.familyHue;

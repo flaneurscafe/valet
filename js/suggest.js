@@ -9,7 +9,12 @@
   'use strict';
   const E = window.VENGINE, VC = window.VC, G = E.G, R = window.VRULES;
   const PARAMS = R.PARAMS, RULES = R.RULES, FACE = E.FACE, SLOTS = E.SLOTS;
-  const checkOutfit = E.checkOutfit, verdict = E.verdict, penalty = E.penalty, wardrobeNeutral = E.wardrobeNeutral;
+  const verdict = E.verdict, penalty = E.penalty, wardrobeNeutral = E.wardrobeNeutral;
+  // Every outfit the search tries is scored as a search (1.40): a vivid colour below the belt repeated at the neck
+  // is advice when you chose the repeat (checks/feet.js), but a search never earns that, for a piece it adds, changes
+  // or keeps, so what it picks is the same with the credit or without it (tests/vivid.js). The flag is copied with
+  // the outfit (withPiece and the copies below keep every key), so one check here marks the whole search.
+  const checkOutfit = function (o, p) { return E.checkOutfit(o.searching ? o : Object.assign({}, o, { searching: true }), p); };
   const okc = E.okc, hueDist = E.hueDist, scoreCached = E.scoreCached, round = E.round;
 
   const SHOE_COLOURS = ['Black', 'Chocolate', 'Mid brown', 'Tobacco', 'Cognac', 'Tan', 'Oxblood', 'Burgundy', 'Navy', 'Charcoal', 'White'];
