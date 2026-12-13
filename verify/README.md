@@ -105,3 +105,26 @@ Each takes about a minute and exits 1, since tiers differ. Skin–colour pairs w
 - **A lower bound.** Dense sampling is still sampling, so a tier that turns between two of its points is missed here too. The true miss rates can only be higher than these.
 - **A photo with a skin word beside it.** A photo whose picked skin word differs from it by more than the photo's error adds the word's rectangle to the range (`wordBesidePhoto`). The photo profiles here have no word picked, so that case is not covered.
 - **Only the skins tested.** The two hairs are the demo's and a dark one, and the eyes are the demo's.
+
+# verify/tier4.js: is tier 4 given only when the chroma rule fails?
+
+Tier 4 says "too vivid for your colouring" (`TIER_TEXT`), and the comment in `tierOf` (js/engine.js) says the chroma rule decides it. The code gives tier 4 to any colour that fails at the face with a chroma score under 0.99, whichever rule fails.
+
+`tiers.js` takes a colour's tier apart from what `scoreColour` returns, and rebuilds `tierOf` from it; `tier4.js` checks that the rebuilt tier is Valet's for every pair. The chroma rule **fails** when its own score is under `tier2Floor` (it alone sinks the weakest rule), or when, with chroma counted as met, the colour would pass (its shortfall is what keeps the score under `tier2Score`).
+
+```bash
+node verify/tier4.js [--profile file.json ...] [--json out.json]   # exits 1 while tier 4 is given without the chroma rule failing
+node tests/tier4.js                                               # the property, expected to fail until the fix
+```
+
+A profile file is one saved from the You tab. On Valet 1.38, over the 288 skins of `skins.js` and the 82 colours:
+
+- **Tier 4: 1,270 pairs.** In 864 the chroma rule fails, all by its own score under the floor. In 406 (32%) it does not, and in every one of those the rule that fails is merge: the colour is too close to the skin, which is tier 3's reason ("below the belt"), not tier 4's. 342 are photo skins and 64 word skins.
+- **The other way:** no tier-3 colour has a failing chroma rule, so the fix would move colours from 4 to 3 only.
+- **Colours most affected** (skins of 288): Rust 88, Terracotta 78, Pumpkin 76, Coral 56, Brick 54, Ochre 38, Gold 14, Mustard 2. All are warm colours near a warm skin's hue, vivid enough that chroma scores under 0.99 but not under the floor.
+- **The demo:** its four tier-4 colours (Cobalt, Tomato, Orange, Saffron) all fail on chroma. At a point of its skin range, Coral is tier 4 on merge alone, so its "depends on your exact skin" mark names tier 4 where 3 is meant.
+
+`tests/tier4.js` (in `node tests/run.js`) states the invariant "tier 4 only when the chroma rule fails" as a fast-check property on random skins and colours. It is expected to fail until `tierOf` is fixed: the test passes while fast-check finds a counterexample, and asks for `EXPECT` to be set to `'holds'` once it no longer does.
+
+`skins.js` is the grid of 288 skins that `skinrange.js` and `tier4.js` share.
+

@@ -40,12 +40,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* ---------- the range, as skinRangeOf builds it (copied, and checked against Valet's own points) ---------- */
 function skinDoubtL(L) { const d = P.skinDoubtL; return d.light + (d.deep - d.light) * clamp((d.lightL - L) / (d.lightL - d.deepL), 0, 1); }
-function ladderC(L) {
-  const d = D.features.skin.depths;
-  if (L >= d[0].L) return d[0].C;
-  for (let i = 1; i < d.length; i++) if (L >= d[i].L) return d[i].C + (d[i - 1].C - d[i].C) * (L - d[i].L) / (d[i - 1].L - d[i].L);
-  return d[d.length - 1].C;
-}
+const { skins, ladderC } = require('./skins');
 /** The word range's point at lightness step dl and hue step dh (degrees), as wordRange makes its 8. */
 function wordPoint(lab, dl, dh) {
   const lch = VC.labToLch(lab), h = (lch[2] + dh) * Math.PI / 180, L = clamp(lab[0] + dl, 1, 99), C = Math.max(0, lch[1] + ladderC(L) - ladderC(lab[0]));
@@ -186,23 +181,8 @@ function contrastPoints(pr, skin) {
   return out;
 }
 
-/* ---------- the skins ---------- */
-const demo = D.demo, hairs = { 'demo hair': demo.samples.hair, 'dark hair': '#231a15' };
-const H0 = P.neutralHue;
-function lchHex(L, C, h) { const r = h * Math.PI / 180; return VC.labToHex([L, C * Math.cos(r), C * Math.sin(r)]); }
-const profiles = [];
-Object.keys(hairs).forEach(hn => {
-  D.features.skin.depths.forEach(dep => D.features.skin.tones.forEach(tone => {
-    const hex = lchHex(dep.L, dep.C, H0 + tone.dh);
-    profiles.push({ name: 'word ' + dep.id + '/' + tone.id + ', ' + hn, kind: 'word',
-      profile: { samples: { white: null, skin: hex, hair: hairs[hn], eyes: demo.samples.eyes }, manual: { skin: true }, named: { skin: { id: dep.id, tone: tone.id } }, useWhite: false, hairStyle: 'short' } });
-  }));
-  for (let L = 20; L <= 92; L += 4) [-7, 0, 7].forEach(dh => [-5, 5].forEach(dc => {
-    const hex = lchHex(L, Math.max(2, ladderC(L) + dc), H0 + dh);
-    profiles.push({ name: 'photo ' + hex + ' (L ' + L + ', hue ' + (H0 + dh) + ', C ladder' + (dc > 0 ? '+' : '') + dc + '), ' + hn, kind: 'photo',
-      profile: { samples: { white: null, skin: hex, hair: hairs[hn], eyes: demo.samples.eyes }, manual: {}, named: {}, useWhite: false, hairStyle: 'short' } });
-  }));
-});
+/* ---------- the skins: verify/skins.js ---------- */
+const profiles = skins();
 
 /* How close a colour's tier is to turning at a point: the distance of its score from tier1Score and tier2Score,
    and of its weakest counted rule from tier1Floor and tier2Floor (tierOf in js/engine.js). A difference found
