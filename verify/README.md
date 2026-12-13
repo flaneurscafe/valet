@@ -108,23 +108,31 @@ Each takes about a minute and exits 1, since tiers differ. Skin–colour pairs w
 
 # verify/tier4.js: is tier 4 given only when the chroma rule fails?
 
-Tier 4 says "too vivid for your colouring" (`TIER_TEXT`), and the comment in `tierOf` (js/engine.js) says the chroma rule decides it. The code gives tier 4 to any colour that fails at the face with a chroma score under 0.99, whichever rule fails.
+Tier 4 says "too vivid for your colouring" (`TIER_TEXT`), and the comment in `tierOf` (js/engine.js) says the chroma rule decides it. Until 1.39 the code gave tier 4 to any colour that failed at the face with a chroma score under 0.99, whichever rule failed. Since 1.39 it gives tier 4 only when the chroma rule's own score is under `tier2Floor` (0.45).
 
-`tiers.js` takes a colour's tier apart from what `scoreColour` returns, and rebuilds `tierOf` from it; `tier4.js` checks that the rebuilt tier is Valet's for every pair. The chroma rule **fails** when its own score is under `tier2Floor` (it alone sinks the weakest rule), or when, with chroma counted as met, the colour would pass (its shortfall is what keeps the score under `tier2Score`).
+`tiers.js` takes a colour's tier apart from what `scoreColour` returns and rebuilds `tierOf` from it. `tier4.js` checks the rebuilt tier is Valet's for every pair, and says which rule the code it runs on uses. In `tiers.js` the chroma rule **fails** when its own score is under `tier2Floor` (it alone sinks the weakest rule), or when, with chroma counted as met, the colour would pass.
 
 ```bash
-node verify/tier4.js [--profile file.json ...] [--json out.json]   # exits 1 while tier 4 is given without the chroma rule failing
-node tests/tier4.js                                               # the property, expected to fail until the fix
+node verify/tier4.js [--profile file.json ...] [--json out.json]   # exits 1 if tier 4 is given without the chroma rule failing
+node tests/tier4.js                                               # the property, in node tests/run.js
 ```
 
-A profile file is one saved from the You tab. On Valet 1.38, over the 288 skins of `skins.js` and the 82 colours:
+A profile file is one saved from the You tab. Over the 288 skins of `skins.js` and the 82 colours:
 
-- **Tier 4: 1,270 pairs.** In 864 the chroma rule fails, all by its own score under the floor. In 406 (32%) it does not, and in every one of those the rule that fails is merge: the colour is too close to the skin, which is tier 3's reason ("below the belt"), not tier 4's. 342 are photo skins and 64 word skins.
-- **The other way:** no tier-3 colour has a failing chroma rule, so the fix would move colours from 4 to 3 only.
-- **Colours most affected** (skins of 288): Rust 88, Terracotta 78, Pumpkin 76, Coral 56, Brick 54, Ochre 38, Gold 14, Mustard 2. All are warm colours near a warm skin's hue, vivid enough that chroma scores under 0.99 but not under the floor.
-- **The demo:** its four tier-4 colours (Cobalt, Tomato, Orange, Saffron) all fail on chroma. At a point of its skin range, Coral is tier 4 on merge alone, so its "depends on your exact skin" mark names tier 4 where 3 is meant.
+| Valet | Tier-4 pairs | Chroma under the floor | Without the chroma rule failing |
+|---|---|---|---|
+| 1.38 (run from a worktree at `v1.38`, as in Reproduce above) | 1,270 | 864 | 406 (32%) |
+| 1.39 | 864 | 864 | 0 |
 
-`tests/tier4.js` (in `node tests/run.js`) states the invariant "tier 4 only when the chroma rule fails" as a fast-check property on random skins and colours. It is expected to fail until `tierOf` is fixed: the test passes while fast-check finds a counterexample, and asks for `EXPECT` to be set to `'holds'` once it no longer does.
+**What 1.38 did.** In all 406, the rule that failed was merge: the colour was too close to the skin, which is tier 3's reason ("below the belt"), not tier 4's. 342 were photo skins and 64 skin words. The colours most affected (skins out of 288) were Rust 88, Terracotta 78, Pumpkin 76, Coral 56, Brick 54, Ochre 38, Gold 14, Mustard 2: warm colours near a warm skin's hue, vivid enough that chroma scored under 0.99 but not under the floor. No tier-3 colour had a failing chroma rule, so the fix moves colours from 4 to 3 only.
+
+**Why the fix uses the floor alone.** The fix was first drafted on the whole definition above, including its second branch. That broke two properties of `tests/consistency.js`: P5 (more redness never makes a colour better) and P7 (confirming cool or warm never helps a colour of the other temperature). Both failed on Pumpkin. The second branch counts only while every other rule passes, so a reading that makes another rule fail (mild redness, a confirmed lean) took chroma out of it, and the colour moved up from tier 4 to 3. A rule that reads only chroma's own score cannot do that, and both properties hold.
+
+**The trade-off.** A colour whose chroma is above the floor, but which fails partly through vividness (chroma's shortfall is what keeps the score under tier 2), is now tier 3. On the grid this never happens at a skin as read: `tier4.js` finds no tier-3 pair where the chroma rule fails by the whole definition. It happens only in a few marks of a test not yet done, such as Brick's "if the comparison shows you suit soft colour" on the fair, light-haired palette test colouring.
+
+**The demo and the owner's profile.** No tier at the skin as read changes on either. The first version of this section said the owner's profile was unaffected, but that count checked only the tiers at the skin as read. The marks for a test not yet done do change: on the owner's profile, "tier 4 if a daylight comparison confirms the lean" and "tier 4 if the comparison comes out cool" (warm, for the blues) become tier 3 for Cobalt, Royal blue, Coral, Gold, Mustard, Ochre, Pumpkin, Rust and Terracotta, and Apricot's "if you suit soft colour" mark too. On the demo, the same daylight marks move for eight colours, and Coral's "for a skin a little darker than read" mark becomes tier 3.
+
+`tests/tier4.js` (in `node tests/run.js`) states "tier 4 only when the chroma rule fails" as a fast-check property on random skins and colours. Until 1.39 it was expected to fail (`EXPECT = 'fails'`). It now holds, and the test fails if it stops holding. A second property checks that `tiers.js` rebuilds Valet's tier.
 
 `skins.js` is the grid of 288 skins that `skinrange.js` and `tier4.js` share.
 
