@@ -96,6 +96,7 @@ Each takes about a minute and exits 1, since tiers differ. Skin–colour pairs w
 | 1.37 | 16 | 591 | 607 (1 in 39) | 162 | 445 |
 | 1.38 | 13 | 55 | 68 (1 in 347) | 27 | 41 |
 
+- **Missing marks.** The report also counts the pairs where a "depends on your exact skin" mark was due and is missing: Valet's worst tier is the tier as read, and the dense worst is worse. That is 330 pairs for 1.37 and 15 for 1.38.
 - **Near a threshold.** A pair counts as within 0.005 when every tier that differs is within 0.005 of a tier threshold at the point where it differs: the rounding of a colour value decides it.
 - **Earlier counts.** Before points outside the range were left out, the same check counted 811 for 1.37 (40 word, 771 photo) and 167 for 1.38 (35 word, 132 photo). Most of the difference was photo points beyond ΔE2000 7.6 once rounded.
 

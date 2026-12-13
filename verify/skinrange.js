@@ -285,6 +285,10 @@ kinds.forEach(k => {
   console.log(k + ': ' + pr.size + ' skin-colour pairs differ (' + d.filter(x => x.which[0] === 'w').length + ' in the worst tier, ' + d.filter(x => x.which[0] === 'b').length + ' in the best; ' +
     d.filter(x => x.edge < KNIFE).length + ' of them within ' + KNIFE + ' of a tier threshold at the point that differs)');
 });
+// a colour whose worst tier, as Valet finds it, is its tier as read carries no "depends on your exact skin" mark;
+// if the dense worst is worse, the mark was due and is missing
+const unmarked = new Set(diffs.filter(x => x.which[0] === 'w' && x.valet === x.tierRead && x.dense > x.tierRead).map(x => x.skin + '|' + x.colour));
+console.log('"depends on your exact skin" missing (Valet\'s worst tier is the tier as read, the dense worst is worse): ' + unmarked.size + ' skin-colour pairs');
 if (diffs.length) {
   const order = diffs.slice().sort((x, y) => Math.abs(y.dense - y.valet) - Math.abs(x.dense - x.valet) || x.dE - y.dE);
   const small = diffs.slice().sort((x, y) => x.dE - y.dE)[0];

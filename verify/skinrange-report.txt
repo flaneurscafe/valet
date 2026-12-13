@@ -3,6 +3,7 @@ word ranges built here equal skinRangeOf's 8 points: 60 of 60
 points moved or left out because the skin Valet re-reads there, rounded to a hex colour, lies outside the range: 25410 word, 92948 photo
 word: 13 skin-colour pairs differ (5 in the worst tier, 8 in the best; 4 of them within 0.005 of a tier threshold at the point that differs)
 photo: 55 skin-colour pairs differ (31 in the worst tier, 24 in the best; 23 of them within 0.005 of a tier threshold at the point that differs)
+"depends on your exact skin" missing (Valet's worst tier is the tier as read, the dense worst is worse): 15 skin-colour pairs
 
 smallest example (the point that differs nearest the skin as read):
   {"skin":"word veryfair/pink, demo hair","kind":"word","colour":"Sand","hex":"#d8c49c","which":"best (tierSkinBest)","tierRead":2,"valet":2,"dense":1,"skinRead":[91.421,6.219,6.633],"skinAt":[93.385,7.203,5.889],"dE":1.81,"step":[1.98,-7.92],"moved":"merge 0.522→0.704","towardColour":-0.84,"contrast":[49.68,51.64],"levels":[],"edge":0.0041}
