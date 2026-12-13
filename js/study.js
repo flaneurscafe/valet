@@ -237,7 +237,7 @@
   /* Which way the skin would have to differ for a colour to drop (lighter, darker, pinker, more golden). */
   function skinSide(s, a) {
     if (!a || !a.skinRange) return 'different';
-    const v = a.skinRange.filter(function (x) { return E.scoreColour(s.hex, x).tier === s.tierSkin; }), sk = a.lab.skin, words = [];
+    const v = E.skinPointsFor(s.hex, a).filter(function (x) { return E.scoreColour(s.hex, x).tier === s.tierSkin; }), sk = a.lab.skin, words = [];
     if (!v.length) return 'different';
     if (v.some(function (x) { return x.lab.skin[0] > sk[0] + 1; })) words.push('lighter');
     if (v.some(function (x) { return x.lab.skin[0] < sk[0] - 1; })) words.push('darker');

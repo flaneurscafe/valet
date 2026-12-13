@@ -41,7 +41,7 @@ interface ValetAnalysis {
   band: number[]; depth: number; depthLevel: string;
   /** what a garment at the face needs against the skin (1.26): [at least, at most] L* apart; at most is the outfit's ceiling, 100 when there is none */
   frame: number[];
-  skinHue: number; lean: number; tempLevel: string; confidence: string; /** the skin read a little differently, each as its own analysis (1.27), and where the skin came from */ skinRange?: ValetAnalysis[] | null; skinFrom?: string;
+  skinHue: number; lean: number; tempLevel: string; confidence: string; /** the skin read a little differently, each as its own analysis (1.27), and where the skin came from */ skinRange?: ValetAnalysis[] | null; skinFrom?: string; /** what the points aimed at each colour are found from (1.38): the profile as read, and the range's regions */ skinAim?: { profile: any; regions: { kind: string; lab: number[] }[] };
   /** the eyes: light, dark, between, unknown, or unconfirmed (from a photo, no name confirmed: 1.25); the name confirmed; a photo's nearest name; the lean they give, before any daylight comparison */
   eyeClass: string; eyeName: string | null; eyeGuess: string | null; leanRead: number; tempRead: string; undertone: string | null; tempWeight: number;
   /** where vividness starts, from the eyes and hair, before the vivid-against-greyed comparison; the photo's mean chroma, shown only; the comparison as recorded; the pale-against-white test as recorded */

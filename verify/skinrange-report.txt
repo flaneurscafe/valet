@@ -1,0 +1,183 @@
+skins: 288 (60 word, 228 photo); colours: 82; skin-colour pairs: 23616; dense points: 278456 (58s)
+word ranges built here equal skinRangeOf's 8 points: 60 of 60
+word: 35 skin-colour pairs differ (18 in the worst tier, 17 in the best; 13 of them within 0.005 of a tier threshold at the point that differs)
+photo: 132 skin-colour pairs differ (82 in the worst tier, 50 in the best; 48 of them within 0.005 of a tier threshold at the point that differs)
+
+smallest example (the point that differs nearest the skin as read):
+  {"skin":"word veryfair/pink, demo hair","kind":"word","colour":"Sand","hex":"#d8c49c","which":"best (tierSkinBest)","tierRead":2,"valet":2,"dense":1,"skinRead":[91.421,6.219,6.633],"skinAt":[92.359,7.383,5.417],"dE":1.87,"step":[1,-8],"moved":"merge 0.522→0.717","towardColour":-0.92,"contrast":[49.68,50.62],"levels":[],"edge":0.0172}
+
+the rule that moved most between the reading and the point that differs (count):
+  84  worst: merge
+  66  best: merge
+  8  worst: merge, face re-read (contrastLevel)
+  8  worst: contrast (over)
+  1  best: contrast (over)
+
+every difference (skin | colour | which | tier as read | Valet | dense | ΔE2000 from the reading | rule that moved most there | toward the colour (cos) | contrast read→there | levels changed | distance to a tier threshold there):
+  word medium/pink, demo hair | Terracotta #b5583a | worst (tierSkin) | 2 | 2 | 4 | 5.1 | merge 0.874→0.449 | 0.81 | 25.2→20.15 | contrastLevel medium→low | 0.0014
+  word medium/pink, dark hair | Terracotta #b5583a | worst (tierSkin) | 2 | 2 | 4 | 5.1 | merge 0.874→0.449 | 0.81 | 56.76→51.7 | - | 0.0014
+  photo #492818 (L 20, hue 50, C ladder+5), demo hair | Crimson #a51e34 | worst (tierSkin) | 2 | 2 | 4 | 7.68 | merge 1.000→0.446 | 0.99 | 35.97→32.48 | - | 0.0022
+  photo #492818 (L 20, hue 50, C ladder+5), dark hair | Crimson #a51e34 | worst (tierSkin) | 2 | 2 | 4 | 7.68 | merge 1.000→0.446 | 0.99 | 35.97→32.48 | - | 0.0038
+  photo #f6c8b4 (L 84, hue 50, C ladder+5), demo hair | Gold #c8a24a | worst (tierSkin) | 2 | 2 | 4 | 7.78 | merge 1.000→0.446 | 1 | 42.33→42.35 | - | 0.0039
+  photo #f6c8b4 (L 84, hue 50, C ladder+5), dark hair | Gold #c8a24a | worst (tierSkin) | 2 | 2 | 4 | 7.78 | merge 1.000→0.446 | 1 | 73.88→73.63 | - | 0.0039
+  photo #9a673c (L 48, hue 64, C ladder+5), demo hair | Gold #c8a24a | worst (tierSkin) | 2 | 2 | 4 | 7.82 | merge 1.000→0.448 | 0.93 | 19.12→15.43 | - | 0.0016
+  photo #9a673c (L 48, hue 64, C ladder+5), dark hair | Gold #c8a24a | worst (tierSkin) | 2 | 2 | 4 | 7.82 | merge 1.000→0.448 | 0.93 | 37.95→37.94 | - | 0.0016
+  word veryfair/pink, demo hair | Sand #d8c49c | best (tierSkinBest) | 2 | 2 | 1 | 1.87 | merge 0.522→0.717 | -0.92 | 49.68→50.62 | - | 0.0172
+  word veryfair/pink, dark hair | Sand #d8c49c | best (tierSkinBest) | 2 | 2 | 1 | 1.87 | merge 0.522→0.717 | -0.92 | 81.24→82.17 | - | 0.0172
+  word veryfair/neutral, demo hair | Oatmeal #cdbfa3 | best (tierSkinBest) | 3 | 3 | 2 | 2.18 | merge 0.239→0.459 | -0.97 | 49.71→52.37 | - | 0.0095
+  word veryfair/neutral, demo hair | Beige #d3c1a0 | best (tierSkinBest) | 3 | 3 | 2 | 2.18 | merge 0.248→0.463 | -0.9 | 49.71→52.37 | - | 0.0128
+  word veryfair/neutral, dark hair | Oatmeal #cdbfa3 | best (tierSkinBest) | 3 | 3 | 2 | 2.18 | merge 0.239→0.459 | -0.97 | 81.27→83.93 | - | 0.0095
+  word veryfair/neutral, dark hair | Beige #d3c1a0 | best (tierSkinBest) | 3 | 3 | 2 | 2.18 | merge 0.248→0.463 | -0.9 | 81.27→83.93 | - | 0.0128
+  word tan/pink, demo hair | Ink #1a2233 | worst (tierSkin) | 1 | 1 | 2 | 2.25 | contrast (over) 0.730→0.697 | 0.63 | 16.19→14.43 | - | 0.0031
+  word veryfair/golden, demo hair | Sand #d8c49c | best (tierSkinBest) | 3 | 3 | 2 | 2.35 | merge 0.239→0.451 | -0.78 | 49.86→52.25 | - | 0.001
+  word veryfair/golden, dark hair | Sand #d8c49c | best (tierSkinBest) | 3 | 3 | 2 | 2.35 | merge 0.239→0.451 | -0.78 | 81.41→83.8 | - | 0.001
+  word veryfair/pink, demo hair | Lavender #c8c0e0 | worst (tierSkin) | 1 | 1 | 2 | 2.51 | merge 0.790→0.691 | 0.48 | 49.68→48.03 | - | 0.0091
+  word veryfair/pink, dark hair | Lavender #c8c0e0 | worst (tierSkin) | 1 | 1 | 2 | 2.51 | merge 0.790→0.691 | 0.48 | 81.24→79.59 | - | 0.0091
+  word tan/neutral, demo hair | Ink #1a2233 | worst (tierSkin) | 1 | 1 | 2 | 3.75 | contrast (over) 0.729→0.687 | 0.43 | 16.13→14.37 | - | 0.0127
+  word deep/neutral, demo hair | Claret #6a1a2a | worst (tierSkin) | 2 | 2 | 3 | 3.97 | merge 0.748→0.445 | 0.59 | 31.21→33.4 | - | 0.0048
+  word deep/neutral, dark hair | Claret #6a1a2a | worst (tierSkin) | 2 | 2 | 3 | 3.97 | merge 0.748→0.445 | 0.59 | 31.21→33.4 | - | 0.0048
+  word tan/golden, demo hair | Ink #1a2233 | worst (tierSkin) | 1 | 1 | 2 | 4.13 | contrast (over) 0.734→0.695 | 0.45 | 16.36→14.41 | - | 0.0055
+  word light/golden, demo hair | Mushroom #a99d8c | best (tierSkinBest) | 3 | 2 | 1 | 4.55 | merge 0.399→0.702 | -0.45 | 39.26→43.99 | - | 0.002
+  word light/golden, dark hair | Mushroom #a99d8c | best (tierSkinBest) | 3 | 2 | 1 | 4.55 | merge 0.399→0.702 | -0.45 | 70.81→75.54 | - | 0.002
+  word verydeep/neutral, demo hair | Claret #6a1a2a | worst (tierSkin) | 2 | 2 | 3 | 4.69 | merge 0.784→0.420 | 0.79 | 37.21→34.61 | - | 0.0298
+  word verydeep/neutral, dark hair | Claret #6a1a2a | worst (tierSkin) | 2 | 2 | 3 | 4.69 | merge 0.784→0.420 | 0.79 | 37.21→34.61 | - | 0.0298
+  word veryfair/neutral, demo hair | Butter #f2e3a1 | worst (tierSkin) | 2 | 2 | 3 | 4.75 | merge 0.735→0.449 | 0.71 | 49.71→44.98 | contrastLevel high→medium | 0.0012
+  word veryfair/neutral, dark hair | Butter #f2e3a1 | worst (tierSkin) | 2 | 2 | 3 | 4.75 | merge 0.735→0.449 | 0.71 | 81.27→76.54 | - | 0.0012
+  word fair/golden, demo hair | Ivory #f2ecdc | best (tierSkinBest) | 3 | 3 | 2 | 4.93 | merge 0.000→0.453 | -0.98 | 44.82→39.99 | - | 0.0029
+  word fair/golden, dark hair | Ivory #f2ecdc | best (tierSkinBest) | 3 | 3 | 2 | 4.93 | merge 0.000→0.453 | -0.98 | 76.38→71.55 | - | 0.0029
+  word fair/neutral, demo hair | Ice blue #dde9f3 | worst (tierSkin) | 1 | 2 | 3 | 5.43 | merge 0.878→0.435 | 0.84 | 44.79→49.88 | contrastLevel medium→high | 0.0145
+  word fair/neutral, dark hair | Ice blue #dde9f3 | worst (tierSkin) | 1 | 2 | 3 | 5.43 | merge 0.878→0.435 | 0.84 | 76.35→81.44 | - | 0.0145
+  word tan/golden, demo hair | Black #161616 | best (tierSkinBest) | 3 | 2 | 1 | 6.08 | contrast (over) 0.434→0.708 | 0.72 | 16.36→16.39 | - | 0.008
+  word verydeep/neutral, demo hair | Cognac #8e4a22 | worst (tierSkin) | 1 | 2 | 3 | 6.59 | merge 1.000→0.437 | 0.9 | 37.21→32.38 | - | 0.0126
+  word verydeep/neutral, dark hair | Cognac #8e4a22 | worst (tierSkin) | 1 | 2 | 3 | 6.59 | merge 1.000→0.437 | 0.9 | 37.21→32.38 | - | 0.0126
+  word deep/pink, demo hair | Mid brown #7a5537 | best (tierSkinBest) | 3 | 2 | 1 | 6.64 | merge 0.059→0.706 | -0.97 | 31.18→36.08 | - | 0.0064
+  word deep/pink, dark hair | Mid brown #7a5537 | best (tierSkinBest) | 3 | 2 | 1 | 6.64 | merge 0.059→0.706 | -0.97 | 31.18→36.08 | - | 0.0064
+  photo #f0e6e2 (L 92, hue 50, C ladder-5), demo hair | Light grey #c9cbcd | best (tierSkinBest) | 3 | 3 | 2 | 7.19 | merge 0.000→0.452 | -0.45 | 50.22→50.06 | - | 0.002
+  photo #f0e6e2 (L 92, hue 50, C ladder-5), dark hair | Light grey #c9cbcd | best (tierSkinBest) | 3 | 3 | 2 | 7.19 | merge 0.000→0.452 | -0.45 | 81.77→81.58 | - | 0.002
+  word brown/pink, demo hair | Tan #a7774a | best (tierSkinBest) | 3 | 2 | 1 | 7.23 | merge 0.007→0.711 | -0.9 | 19.51→23.5 | - | 0.011
+  word brown/pink, dark hair | Tan #a7774a | best (tierSkinBest) | 3 | 2 | 1 | 7.23 | merge 0.007→0.711 | -0.9 | 37.29→30.65 | - | 0.011
+  word brown/pink, demo hair | Midnight #141c2e | worst (tierSkin) | 1 | 1 | 2 | 7.31 | contrast (over) 1.000→0.695 | -0.55 | 19.51→15.32 | - | 0.0054
+  photo #f7d7bf (L 88, hue 64, C ladder+5), demo hair | Sand #d8c49c | best (tierSkinBest) | 3 | 2 | 1 | 7.35 | merge 0.025→0.719 | -0.86 | 46.29→46.12 | - | 0.0195
+  photo #f7d7bf (L 88, hue 64, C ladder+5), dark hair | Sand #d8c49c | best (tierSkinBest) | 3 | 2 | 1 | 7.35 | merge 0.025→0.719 | -0.86 | 77.85→77.68 | - | 0.0195
+  photo #d1a896 (L 72, hue 50, C ladder-5), demo hair | White #f7f6f2 | worst (tierSkin) | 1 | 1 | 2 | 7.44 | merge 1.000→0.665 | 0.9 | 30.33→30.16 | - | 0.0351
+  photo #d1a896 (L 72, hue 50, C ladder-5), dark hair | White #f7f6f2 | worst (tierSkin) | 1 | 1 | 2 | 7.44 | merge 1.000→0.665 | 0.9 | 61.89→61.99 | - | 0.0351
+  photo #ffe2d2 (L 92, hue 57, C ladder+5), demo hair | Ivory #f2ecdc | best (tierSkinBest) | 3 | 2 | 1 | 7.45 | merge 0.019→0.724 | -0.91 | 50.08→50.25 | - | 0.0238
+  photo #ffe2d2 (L 92, hue 57, C ladder+5), dark hair | Ivory #f2ecdc | best (tierSkinBest) | 3 | 2 | 1 | 7.45 | merge 0.019→0.724 | -0.91 | 81.64→81.42 | - | 0.0238
+  photo #dbc2b0 (L 80, hue 64, C ladder-5), demo hair | Ice blue #dde9f3 | worst (tierSkin) | 1 | 2 | 3 | 7.49 | merge 0.936→0.379 | 0.85 | 38.31→38.28 | - | 0.0711
+  photo #dbc2b0 (L 80, hue 64, C ladder-5), dark hair | Ice blue #dde9f3 | worst (tierSkin) | 1 | 2 | 3 | 7.49 | merge 0.936→0.379 | 0.85 | 69.87→69.77 | - | 0.0711
+  photo #fee3d0 (L 92, hue 64, C ladder+5), demo hair | Oatmeal #cdbfa3 | best (tierSkinBest) | 3 | 2 | 1 | 7.5 | merge 0.219→0.720 | -0.44 | 50.2→50.02 | - | 0.0198
+  photo #fee3d0 (L 92, hue 64, C ladder+5), dark hair | Oatmeal #cdbfa3 | best (tierSkinBest) | 3 | 2 | 1 | 7.5 | merge 0.219→0.720 | -0.44 | 81.75→81.69 | - | 0.0198
+  photo #4b3429 (L 24, hue 50, C ladder-5), demo hair | Graphite #55585d | worst (tierSkin) | 1 | 2 | 3 | 7.51 | merge 0.803→0.440 | 0.73 | 33.58→27.77 | - | 0.0097
+  photo #4b3429 (L 24, hue 50, C ladder-5), dark hair | Graphite #55585d | worst (tierSkin) | 1 | 2 | 3 | 7.51 | merge 0.803→0.440 | 0.73 | 33.58→27.77 | - | 0.0097
+  photo #dfc0b3 (L 80, hue 50, C ladder-5), demo hair | Ice blue #dde9f3 | worst (tierSkin) | 1 | 2 | 3 | 7.52 | merge 1.000→0.389 | 0.92 | 38.24→38 | - | 0.0607
+  photo #dfc0b3 (L 80, hue 50, C ladder-5), dark hair | Ice blue #dde9f3 | worst (tierSkin) | 1 | 2 | 3 | 7.52 | merge 1.000→0.389 | 0.92 | 69.79→69.55 | - | 0.0607
+  photo #4a3528 (L 24, hue 57, C ladder-5), demo hair | Graphite #55585d | worst (tierSkin) | 1 | 2 | 3 | 7.53 | merge 0.775→0.405 | 0.73 | 33.49→27.68 | - | 0.0451
+  photo #4a3528 (L 24, hue 57, C ladder-5), dark hair | Graphite #55585d | worst (tierSkin) | 1 | 2 | 3 | 7.53 | merge 0.775→0.405 | 0.73 | 33.49→27.68 | - | 0.0451
+  photo #cfa993 (L 72, hue 57, C ladder-5), demo hair | White #f7f6f2 | worst (tierSkin) | 1 | 1 | 2 | 7.54 | merge 1.000→0.699 | 0.79 | 30.32→30.37 | - | 0.0015
+  photo #efe6e2 (L 92, hue 57, C ladder-5), demo hair | Light grey #c9cbcd | best (tierSkinBest) | 3 | 3 | 2 | 7.54 | merge 0.000→0.452 | -0.44 | 50.14→49.81 | - | 0.002
+  photo #cfa993 (L 72, hue 57, C ladder-5), dark hair | White #f7f6f2 | worst (tierSkin) | 1 | 1 | 2 | 7.54 | merge 1.000→0.699 | 0.79 | 61.88→61.9 | - | 0.0015
+  photo #efe6e2 (L 92, hue 57, C ladder-5), dark hair | Light grey #c9cbcd | best (tierSkinBest) | 3 | 3 | 2 | 7.54 | merge 0.000→0.452 | -0.44 | 81.69→81.58 | - | 0.002
+  photo #ddc1b1 (L 80, hue 57, C ladder-5), demo hair | Ice blue #dde9f3 | worst (tierSkin) | 1 | 2 | 3 | 7.56 | merge 0.993→0.431 | 0.86 | 38.26→38.27 | - | 0.0193
+  photo #ddc1b1 (L 80, hue 57, C ladder-5), dark hair | Ice blue #dde9f3 | worst (tierSkin) | 1 | 2 | 3 | 7.56 | merge 0.993→0.431 | 0.86 | 69.82→70.06 | - | 0.0193
+  photo #e2cebf (L 84, hue 64, C ladder-5), demo hair | Greige #b6ad9f | best (tierSkinBest) | 3 | 2 | 1 | 7.57 | merge 0.036→0.716 | -0.87 | 42.26→42.27 | - | 0.0161
+  photo #e2cebf (L 84, hue 64, C ladder-5), dark hair | Greige #b6ad9f | best (tierSkinBest) | 3 | 2 | 1 | 7.57 | merge 0.036→0.716 | -0.87 | 73.82→73.58 | - | 0.0161
+  photo #b97658 (L 56, hue 50, C ladder+5), demo hair | Aubergine #3b2238 | worst (tierSkin) | 1 | 2 | 3 | 7.59 | contrast (over) 0.887→0.448 | -0.74 | 14.36→14.28 | - | 0.0025
+  photo #754b28 (L 36, hue 64, C ladder+5), demo hair | Claret #6a1a2a | worst (tierSkin) | 2 | 2 | 3 | 7.6 | merge 1.000→0.445 | 0.93 | 26.45→28.83 | - | 0.0048
+  photo #754b28 (L 36, hue 64, C ladder+5), dark hair | Claret #6a1a2a | worst (tierSkin) | 2 | 2 | 3 | 7.6 | merge 1.000→0.445 | 0.93 | 26.45→28.83 | - | 0.0048
+  photo #b57853 (L 56, hue 57, C ladder+5), demo hair | Aubergine #3b2238 | worst (tierSkin) | 1 | 2 | 3 | 7.61 | contrast (over) 0.896→0.446 | -0.72 | 14.42→14.2 | - | 0.0044
+  photo #b07b4e (L 56, hue 64, C ladder+5), demo hair | Aubergine #3b2238 | worst (tierSkin) | 1 | 2 | 3 | 7.62 | contrast (over) 0.890→0.448 | -0.69 | 14.38→14.27 | - | 0.0025
+  photo #925b38 (L 44, hue 57, C ladder+5), demo hair | Camel #c19a6b | worst (tierSkin) | 1 | 2 | 3 | 7.63 | merge 1.000→0.443 | 0.98 | 21.56→17.09 | - | 0.0069
+  photo #925b38 (L 44, hue 57, C ladder+5), dark hair | Camel #c19a6b | worst (tierSkin) | 1 | 2 | 3 | 7.63 | merge 1.000→0.443 | 0.98 | 33.87→34.06 | - | 0.0069
+  photo #d6b5a2 (L 76, hue 57, C ladder-5), demo hair | Peach #f3c3a0 | best (tierSkinBest) | 3 | 3 | 2 | 7.64 | merge 0.000→0.453 | -1 | 34.3→34.18 | - | 0.0034
+  photo #d6b5a2 (L 76, hue 57, C ladder-5), dark hair | Peach #f3c3a0 | best (tierSkinBest) | 3 | 3 | 2 | 7.64 | merge 0.000→0.453 | -1 | 65.86→65.63 | - | 0.0034
+  photo #684323 (L 32, hue 64, C ladder+5), demo hair | Moss #6b7350 | worst (tierSkin) | 1 | 1 | 2 | 7.67 | merge 1.000→0.696 | 0.99 | 28.81→25.32 | - | 0.0045
+  photo #ad7b65 (L 56, hue 50, C ladder-5), demo hair | Aubergine #3b2238 | worst (tierSkin) | 1 | 2 | 3 | 7.67 | contrast (over) 0.886→0.450 | -0.79 | 14.35→14.37 | - | 0.0002
+  photo #e8be9f (L 80, hue 64, C ladder+5), demo hair | Taupe #8f8172 | worst (tierSkin) | 1 | 2 | 3 | 7.67 | merge 1.000→0.447 | 0.99 | 38.15→38.13 | - | 0.0026
+  photo #684323 (L 32, hue 64, C ladder+5), dark hair | Moss #6b7350 | worst (tierSkin) | 1 | 1 | 2 | 7.67 | merge 1.000→0.696 | 0.99 | 28.81→25.32 | - | 0.0045
+  photo #e8be9f (L 80, hue 64, C ladder+5), dark hair | Taupe #8f8172 | worst (tierSkin) | 1 | 2 | 3 | 7.67 | merge 1.000→0.447 | 0.99 | 69.71→69.69 | - | 0.0026
+  photo #c0835d (L 60, hue 57, C ladder+5), demo hair | Stone #c9bfa8 | worst (tierSkin) | 1 | 2 | 3 | 7.69 | merge 1.000→0.450 | 0.99 | 18.36→18.36 | - | 0.0003
+  photo #c0835d (L 60, hue 57, C ladder+5), dark hair | Stone #c9bfa8 | worst (tierSkin) | 1 | 2 | 3 | 7.69 | merge 1.000→0.450 | 0.99 | 49.91→50.08 | - | 0.0003
+  photo #7b563f (L 40, hue 57, C ladder-5), demo hair | Loden #59614a | worst (tierSkin) | 1 | 2 | 3 | 7.7 | merge 1.000→0.441 | 0.99 | 24.02→23.54 | - | 0.0095
+  photo #fee3d0 (L 92, hue 64, C ladder+5), demo hair | Beige #d3c1a0 | best (tierSkinBest) | 3 | 2 | 1 | 7.7 | merge 0.168→0.722 | -0.64 | 50.2→49.97 | - | 0.022
+  photo #7b563f (L 40, hue 57, C ladder-5), dark hair | Loden #59614a | worst (tierSkin) | 1 | 2 | 3 | 7.7 | merge 1.000→0.441 | 0.99 | 29.77→29.9 | - | 0.0095
+  photo #fee3d0 (L 92, hue 64, C ladder+5), dark hair | Beige #d3c1a0 | best (tierSkinBest) | 3 | 2 | 1 | 7.7 | merge 0.168→0.722 | -0.64 | 81.75→81.32 | - | 0.022
+  photo #e4b193 (L 76, hue 57, C ladder+5), demo hair | Apricot #f0b27a | best (tierSkinBest) | 3 | 3 | 2 | 7.71 | merge 0.000→0.464 | -0.98 | 34.36→34.3 | - | 0.0129
+  photo #ffe2d4 (L 92, hue 50, C ladder+5), demo hair | Écru #ece4d2 | best (tierSkinBest) | 3 | 2 | 1 | 7.71 | merge 0.005→0.708 | -0.69 | 50.13→49.9 | - | 0.0083
+  photo #e4b193 (L 76, hue 57, C ladder+5), dark hair | Apricot #f0b27a | best (tierSkinBest) | 3 | 3 | 2 | 7.71 | merge 0.000→0.464 | -0.98 | 65.91→65.8 | - | 0.0129
+  photo #ffe2d4 (L 92, hue 50, C ladder+5), dark hair | Écru #ece4d2 | best (tierSkinBest) | 3 | 2 | 1 | 7.71 | merge 0.005→0.708 | -0.69 | 81.68→81.41 | - | 0.0083
+  photo #79573d (L 40, hue 64, C ladder-5), demo hair | Oxblood #4e1c1f | worst (tierSkin) | 2 | 2 | 3 | 7.73 | merge 1.000→0.427 | 0.99 | 24.03→27.65 | contrastLevel low→medium | 0.0232
+  photo #79573d (L 40, hue 64, C ladder-5), dark hair | Oxblood #4e1c1f | worst (tierSkin) | 2 | 2 | 3 | 7.73 | merge 1.000→0.427 | 0.99 | 29.76→29.77 | - | 0.0232
+  photo #b4876c (L 60, hue 57, C ladder-5), demo hair | Sage #9aa58a | worst (tierSkin) | 1 | 1 | 2 | 7.75 | merge 1.000→0.694 | 0.97 | 18.25→18.26 | - | 0.0058
+  photo #b4876c (L 60, hue 57, C ladder-5), dark hair | Sage #9aa58a | worst (tierSkin) | 1 | 1 | 2 | 7.75 | merge 1.000→0.694 | 0.97 | 49.81→49.98 | - | 0.0058
+  photo #6c4126 (L 32, hue 57, C ladder+5), demo hair | Mid brown #7a5537 | best (tierSkinBest) | 3 | 3 | 2 | 7.76 | merge 0.000→0.457 | -1 | 28.77→34.24 | - | 0.0067
+  photo #f7d7bf (L 88, hue 64, C ladder+5), demo hair | Écru #ece4d2 | best (tierSkinBest) | 3 | 2 | 1 | 7.76 | merge 0.000→0.703 | -0.96 | 46.29→46.23 | - | 0.0026
+  photo #6c4126 (L 32, hue 57, C ladder+5), dark hair | Mid brown #7a5537 | best (tierSkinBest) | 3 | 3 | 2 | 7.76 | merge 0.000→0.457 | -1 | 28.77→34.24 | - | 0.0067
+  photo #f7d7bf (L 88, hue 64, C ladder+5), dark hair | Écru #ece4d2 | best (tierSkinBest) | 3 | 2 | 1 | 7.76 | merge 0.000→0.703 | -0.96 | 77.85→77.57 | - | 0.0026
+  photo #452a13 (L 20, hue 64, C ladder+5), demo hair | Ink #1a2233 | worst (tierSkin) | 1 | 1 | 2 | 7.77 | merge 1.000→0.691 | 0.99 | 36.05→37.15 | - | 0.0092
+  photo #8d5d34 (L 44, hue 64, C ladder+5), demo hair | Khaki #b39b6d | worst (tierSkin) | 1 | 2 | 3 | 7.77 | merge 1.000→0.444 | 0.97 | 21.68→17.37 | - | 0.0059
+  photo #452a13 (L 20, hue 64, C ladder+5), dark hair | Ink #1a2233 | worst (tierSkin) | 1 | 1 | 2 | 7.77 | merge 1.000→0.691 | 0.99 | 36.05→37.15 | - | 0.0092
+  photo #8d5d34 (L 44, hue 64, C ladder+5), dark hair | Khaki #b39b6d | worst (tierSkin) | 1 | 2 | 3 | 7.77 | merge 1.000→0.444 | 0.97 | 33.67→33.72 | - | 0.0059
+  photo #94684e (L 48, hue 57, C ladder-5), demo hair | Loden #59614a | worst (tierSkin) | 1 | 1 | 2 | 7.78 | merge 1.000→0.700 | 0.97 | 19.24→20.41 | - | 0.0003
+  photo #fee3d0 (L 92, hue 64, C ladder+5), demo hair | Stone #c9bfa8 | best (tierSkinBest) | 3 | 2 | 1 | 7.78 | merge 0.260→0.732 | -0.22 | 50.2→49.99 | - | 0.0324
+  photo #94684e (L 48, hue 57, C ladder-5), dark hair | Loden #59614a | worst (tierSkin) | 1 | 1 | 2 | 7.78 | merge 1.000→0.700 | 0.97 | 37.76→37.79 | - | 0.0003
+  photo #fee3d0 (L 92, hue 64, C ladder+5), dark hair | Stone #c9bfa8 | best (tierSkinBest) | 3 | 2 | 1 | 7.78 | merge 0.260→0.732 | -0.22 | 81.75→81.58 | - | 0.0324
+  photo #b07b4e (L 56, hue 64, C ladder+5), demo hair | Sand #d8c49c | worst (tierSkin) | 1 | 2 | 3 | 7.79 | merge 1.000→0.447 | 1 | 14.38→14.45 | - | 0.0025
+  photo #b07b4e (L 56, hue 64, C ladder+5), dark hair | Sand #d8c49c | worst (tierSkin) | 1 | 2 | 3 | 7.79 | merge 1.000→0.447 | 1 | 45.85→45.83 | - | 0.0025
+  photo #a26244 (L 48, hue 50, C ladder+5), demo hair | Khaki #b39b6d | worst (tierSkin) | 1 | 2 | 3 | 7.8 | merge 1.000→0.450 | 0.99 | 19.17→15.53 | - | 0
+  photo #a26244 (L 48, hue 50, C ladder+5), dark hair | Khaki #b39b6d | worst (tierSkin) | 1 | 2 | 3 | 7.8 | merge 1.000→0.450 | 0.99 | 37.87→38.03 | - | 0
+  photo #c0835d (L 60, hue 57, C ladder+5), demo hair | Camel #c19a6b | best (tierSkinBest) | 3 | 2 | 1 | 7.82 | merge 0.000→0.711 | -0.95 | 18.36→18.24 | - | 0.0114
+  photo #c0835d (L 60, hue 57, C ladder+5), dark hair | Camel #c19a6b | best (tierSkinBest) | 3 | 2 | 1 | 7.82 | merge 0.000→0.711 | -0.95 | 49.91→49.99 | - | 0.0114
+  photo #e2cebf (L 84, hue 64, C ladder-5), demo hair | Mint #bfe3cf | worst (tierSkin) | 1 | 2 | 3 | 7.83 | merge 1.000→0.447 | 0.87 | 42.26→42.36 | - | 0.0026
+  photo #e2cebf (L 84, hue 64, C ladder-5), dark hair | Mint #bfe3cf | worst (tierSkin) | 1 | 2 | 3 | 7.83 | merge 1.000→0.447 | 0.87 | 73.82→73.72 | - | 0.0026
+  photo #613724 (L 28, hue 50, C ladder+5), demo hair | Plum #5a2d4f | worst (tierSkin) | 2 | 2 | 3 | 7.84 | merge 1.000→0.425 | 0.98 | 31.29→31.17 | - | 0.0253
+  photo #fee3d0 (L 92, hue 64, C ladder+5), demo hair | Écru #ece4d2 | best (tierSkinBest) | 3 | 3 | 2 | 7.84 | merge 0.000→0.508 | -0.5 | 50.2→50.02 | - | 0.0576
+  photo #613724 (L 28, hue 50, C ladder+5), dark hair | Plum #5a2d4f | worst (tierSkin) | 2 | 2 | 3 | 7.84 | merge 1.000→0.425 | 0.98 | 31.29→31.17 | - | 0.0253
+  photo #fee3d0 (L 92, hue 64, C ladder+5), dark hair | Écru #ece4d2 | best (tierSkinBest) | 3 | 3 | 2 | 7.84 | merge 0.000→0.508 | -0.5 | 81.75→81.79 | - | 0.0576
+  photo #fad6c1 (L 88, hue 57, C ladder+5), demo hair | Beige #d3c1a0 | best (tierSkinBest) | 3 | 2 | 1 | 7.87 | merge 0.175→0.777 | -0.56 | 46.36→46.07 | - | 0.0772
+  photo #fee3d0 (L 92, hue 64, C ladder+5), demo hair | Cream #efe3c4 | best (tierSkinBest) | 3 | 2 | 1 | 7.87 | merge 0.000→0.714 | -0.83 | 50.2→50.23 | - | 0.0137
+  photo #fad6c1 (L 88, hue 57, C ladder+5), dark hair | Beige #d3c1a0 | best (tierSkinBest) | 3 | 2 | 1 | 7.87 | merge 0.175→0.777 | -0.56 | 77.91→77.78 | - | 0.0772
+  photo #fee3d0 (L 92, hue 64, C ladder+5), dark hair | Cream #efe3c4 | best (tierSkinBest) | 3 | 2 | 1 | 7.87 | merge 0.000→0.714 | -0.83 | 81.75→81.71 | - | 0.0137
+  photo #8a5d49 (L 44, hue 50, C ladder-5), demo hair | Burgundy #5e1f2c | worst (tierSkin) | 2 | 2 | 3 | 7.9 | merge 1.000→0.439 | 0.98 | 21.71→25.69 | contrastLevel low→medium | 0.0112
+  photo #e8be9f (L 80, hue 64, C ladder+5), demo hair | Sand #d8c49c | best (tierSkinBest) | 3 | 2 | 1 | 7.9 | merge 0.000→0.706 | -0.85 | 38.15→38.17 | - | 0.0061
+  photo #e4cdc1 (L 84, hue 57, C ladder-5), demo hair | Lilac #b9a6cf | worst (tierSkin) | 2 | 2 | 3 | 7.9 | merge 1.000→0.449 | 0.97 | 42.23→42.17 | - | 0.0006
+  photo #8a5d49 (L 44, hue 50, C ladder-5), dark hair | Burgundy #5e1f2c | worst (tierSkin) | 2 | 2 | 3 | 7.9 | merge 1.000→0.439 | 0.98 | 33.63→33.49 | - | 0.0112
+  photo #e8be9f (L 80, hue 64, C ladder+5), dark hair | Sand #d8c49c | best (tierSkinBest) | 3 | 2 | 1 | 7.9 | merge 0.000→0.706 | -0.85 | 69.71→69.77 | - | 0.0061
+  photo #e4cdc1 (L 84, hue 57, C ladder-5), dark hair | Lilac #b9a6cf | worst (tierSkin) | 2 | 2 | 3 | 7.9 | merge 1.000→0.449 | 0.97 | 73.78→73.75 | - | 0.0006
+  photo #ebd9d2 (L 88, hue 50, C ladder-5), demo hair | Ivory #f2ecdc | best (tierSkinBest) | 3 | 2 | 1 | 7.92 | merge 0.000→0.726 | -0.89 | 46.2→46.12 | - | 0.0265
+  photo #ebd9d2 (L 88, hue 50, C ladder-5), dark hair | Ivory #f2ecdc | best (tierSkinBest) | 3 | 2 | 1 | 7.92 | merge 0.000→0.726 | -0.89 | 77.76→77.62 | - | 0.0265
+  photo #f0cbaf (L 84, hue 64, C ladder+5), demo hair | Sand #d8c49c | best (tierSkinBest) | 3 | 2 | 1 | 7.93 | merge 0.000→0.707 | -0.93 | 42.4→42.18 | - | 0.0075
+  photo #f0cbaf (L 84, hue 64, C ladder+5), dark hair | Sand #d8c49c | best (tierSkinBest) | 3 | 2 | 1 | 7.93 | merge 0.000→0.707 | -0.93 | 73.95→73.95 | - | 0.0075
+  photo #6c4e36 (L 36, hue 64, C ladder-5), demo hair | Moss #6b7350 | worst (tierSkin) | 1 | 2 | 3 | 7.94 | merge 1.000→0.419 | 0.98 | 26.52→23.38 | contrastLevel medium→low | 0.0307
+  photo #b18969 (L 60, hue 64, C ladder-5), demo hair | Sage #9aa58a | worst (tierSkin) | 1 | 2 | 3 | 7.94 | merge 1.000→0.443 | 0.97 | 18.38→18.39 | - | 0.0066
+  photo #e4cdc1 (L 84, hue 57, C ladder-5), demo hair | Sage #9aa58a | worst (tierSkin) | 1 | 2 | 3 | 7.94 | merge 1.000→0.426 | 0.98 | 42.23→42.32 | - | 0.0239
+  photo #6c4e36 (L 36, hue 64, C ladder-5), dark hair | Moss #6b7350 | worst (tierSkin) | 1 | 2 | 3 | 7.94 | merge 1.000→0.419 | 0.98 | 26.52→25.78 | - | 0.0307
+  photo #b18969 (L 60, hue 64, C ladder-5), dark hair | Sage #9aa58a | worst (tierSkin) | 1 | 2 | 3 | 7.94 | merge 1.000→0.443 | 0.97 | 49.94→49.95 | - | 0.0066
+  photo #e4cdc1 (L 84, hue 57, C ladder-5), dark hair | Sage #9aa58a | worst (tierSkin) | 1 | 2 | 3 | 7.94 | merge 1.000→0.426 | 0.98 | 73.78→73.94 | - | 0.0239
+  photo #553d2e (L 28, hue 57, C ladder-5), demo hair | Olive #6b6a3a | worst (tierSkin) | 2 | 2 | 3 | 7.95 | merge 1.000→0.447 | 1 | 31.19→28.2 | - | 0.0033
+  photo #f7d7bf (L 88, hue 64, C ladder+5), demo hair | Stone #c9bfa8 | best (tierSkinBest) | 3 | 2 | 1 | 7.95 | merge 0.157→0.719 | -0.26 | 46.29→46.2 | - | 0.0194
+  photo #f7d7bf (L 88, hue 64, C ladder+5), demo hair | Oatmeal #cdbfa3 | best (tierSkinBest) | 3 | 2 | 1 | 7.95 | merge 0.073→0.707 | -0.45 | 46.29→46.2 | - | 0.0065
+  photo #553d2e (L 28, hue 57, C ladder-5), dark hair | Olive #6b6a3a | worst (tierSkin) | 2 | 2 | 3 | 7.95 | merge 1.000→0.447 | 1 | 31.19→28.2 | - | 0.0033
+  photo #f7d7bf (L 88, hue 64, C ladder+5), dark hair | Stone #c9bfa8 | best (tierSkinBest) | 3 | 2 | 1 | 7.95 | merge 0.157→0.719 | -0.26 | 77.85→78 | - | 0.0194
+  photo #f7d7bf (L 88, hue 64, C ladder+5), dark hair | Oatmeal #cdbfa3 | best (tierSkinBest) | 3 | 2 | 1 | 7.95 | merge 0.073→0.707 | -0.45 | 77.85→78 | - | 0.0065
+  photo #3d2d21 (L 20, hue 64, C ladder-5), demo hair | Plum #5a2d4f | worst (tierSkin) | 2 | 2 | 3 | 7.96 | merge 1.000→0.437 | 0.98 | 36.02→35.18 | - | 0.0075
+  photo #3d2d21 (L 20, hue 64, C ladder-5), dark hair | Plum #5a2d4f | worst (tierSkin) | 2 | 2 | 3 | 7.96 | merge 1.000→0.437 | 0.98 | 36.02→35.18 | - | 0.0075
+  photo #d6b5a2 (L 76, hue 57, C ladder-5), demo hair | Duck egg #c4ddd8 | worst (tierSkin) | 1 | 1 | 2 | 7.98 | merge 1.000→0.693 | 0.98 | 34.3→34.38 | - | 0.0073
+  photo #d6b5a2 (L 76, hue 57, C ladder-5), dark hair | Duck egg #c4ddd8 | worst (tierSkin) | 1 | 1 | 2 | 7.98 | merge 1.000→0.693 | 0.98 | 65.86→65.97 | - | 0.0073
+  photo #483527 (L 24, hue 64, C ladder-5), demo hair | Plum #5a2d4f | worst (tierSkin) | 2 | 2 | 3 | 7.99 | merge 1.000→0.446 | 1 | 33.66→33.47 | - | 0.0044
+  photo #483527 (L 24, hue 64, C ladder-5), dark hair | Plum #5a2d4f | worst (tierSkin) | 2 | 2 | 3 | 7.99 | merge 1.000→0.446 | 1 | 33.66→33.47 | - | 0.0044
+  photo #e4b193 (L 76, hue 57, C ladder+5), demo hair | Salmon #f0a68f | best (tierSkinBest) | 3 | 3 | 2 | 8.03 | merge 0.000→0.459 | -0.85 | 34.36→34.36 | - | 0.0094
+  photo #e4b193 (L 76, hue 57, C ladder+5), dark hair | Salmon #f0a68f | best (tierSkinBest) | 3 | 3 | 2 | 8.03 | merge 0.000→0.459 | -0.85 | 65.91→66.06 | - | 0.0094
+  photo #d6b5a2 (L 76, hue 57, C ladder-5), demo hair | Sage #9aa58a | worst (tierSkin) | 1 | 2 | 3 | 8.07 | merge 1.000→0.449 | 0.82 | 34.3→34.49 | - | 0.0009
+  photo #d6b5a2 (L 76, hue 57, C ladder-5), dark hair | Sage #9aa58a | worst (tierSkin) | 1 | 2 | 3 | 8.07 | merge 1.000→0.449 | 0.82 | 65.86→66.08 | - | 0.0009
+  photo #3d2d21 (L 20, hue 64, C ladder-5), demo hair | Hunter #2f4f3a | worst (tierSkin) | 1 | 1 | 2 | 8.21 | merge 1.000→0.662 | 0.92 | 36.02→32.72 | - | 0.038
+  photo #3d2d21 (L 20, hue 64, C ladder-5), dark hair | Hunter #2f4f3a | worst (tierSkin) | 1 | 1 | 2 | 8.21 | merge 1.000→0.662 | 0.92 | 36.02→32.72 | - | 0.038
+  photo #eebba5 (L 80, hue 50, C ladder+5), demo hair | Salmon #f0a68f | best (tierSkinBest) | 3 | 3 | 2 | 8.94 | merge 0.000→0.490 | -0.85 | 38.12→36.84 | - | 0.0181
+  photo #eebba5 (L 80, hue 50, C ladder+5), dark hair | Salmon #f0a68f | best (tierSkinBest) | 3 | 3 | 2 | 8.94 | merge 0.000→0.490 | -0.85 | 69.68→68.49 | - | 0.0181
+  photo #efe7e1 (L 92, hue 64, C ladder-5), demo hair | Light grey #c9cbcd | best (tierSkinBest) | 3 | 3 | 2 | 9.17 | merge 0.000→0.494 | -0.77 | 50.36→49.54 | - | 0.044
+  photo #efe7e1 (L 92, hue 64, C ladder-5), dark hair | Light grey #c9cbcd | best (tierSkinBest) | 3 | 3 | 2 | 9.17 | merge 0.000→0.494 | -0.77 | 81.92→81.05 | - | 0.044
+  photo #f7d7bf (L 88, hue 64, C ladder+5), demo hair | Duck egg #c4ddd8 | worst (tierSkin) | 1 | 2 | 3 | 12.41 | merge 1.000→0.450 | 0.66 | 46.29→43.71 | contrastLevel high→medium | 0.0005
+  photo #f7d7bf (L 88, hue 64, C ladder+5), dark hair | Duck egg #c4ddd8 | worst (tierSkin) | 1 | 2 | 3 | 12.41 | merge 1.000→0.450 | 0.66 | 77.85→75.32 | - | 0.0005
+  photo #fee3d0 (L 92, hue 64, C ladder+5), demo hair | Mint #bfe3cf | worst (tierSkin) | 1 | 2 | 3 | 12.8 | merge 1.000→0.449 | 0.66 | 50.2→48.52 | - | 0.0011
+  photo #fee3d0 (L 92, hue 64, C ladder+5), dark hair | Mint #bfe3cf | worst (tierSkin) | 1 | 2 | 3 | 12.8 | merge 1.000→0.449 | 0.66 | 81.75→80.12 | - | 0.0011
+  photo #fad6c1 (L 88, hue 57, C ladder+5), demo hair | Duck egg #c4ddd8 | worst (tierSkin) | 1 | 2 | 3 | 13.43 | merge 1.000→0.429 | 0.72 | 46.36→44.29 | contrastLevel high→medium | 0.0206
+  photo #fad6c1 (L 88, hue 57, C ladder+5), dark hair | Duck egg #c4ddd8 | worst (tierSkin) | 1 | 2 | 3 | 13.43 | merge 1.000→0.429 | 0.72 | 77.91→75.81 | - | 0.0206

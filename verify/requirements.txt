@@ -1,0 +1,3 @@
+# SPDX-FileCopyrightText: 2026 Budgie Perruche <https://flaneurs.cafe/contact/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+z3-solver==5.5.0.0

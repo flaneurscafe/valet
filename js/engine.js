@@ -286,11 +286,16 @@
       hairStyle: style, hairLabel: H.label,
       redness: profile.redness || 'none', underEye: profile.underEye || 'none'
     };
-    // The skin as a range (1.27): the colour rules judge each colour against every point of it, and a colour
-    // that leaves the face anywhere in it is marked "depends on your exact skin" (scoreColour, tierSkin)
-    out.skinRange = variant || profile._noGrey ? null : skinRangeOf(profile, lab.skin).map(function (v) {
-      return analyseProfile(Object.assign({}, profile, { _skinVariant: v }));
-    });
+    // The skin as a range (1.27): the colour rules judge each colour against points of it, and a colour that
+    // leaves the face anywhere in it is marked "depends on your exact skin" (scoreColour, tierSkin). The points
+    // every colour is judged against are here: skinRangeOf's, and since 1.38 the points where the face read
+    // there crosses a contrast threshold (contrastTurns). The points aimed at each colour are found when it is
+    // first scored (skinPointsFor), from out.skinAim: the regions of the range, and the profile as read now.
+    if (!variant && !profile._noGrey) {
+      const regions = skinRegions(profile, lab.skin), snap = JSON.parse(JSON.stringify(profile));
+      out.skinRange = skinRangeOf(profile, lab.skin).concat(contrastTurns(snap, regions)).map(function (v) { return skinAt(snap, v); });
+      out.skinAim = { profile: snap, regions: regions };
+    } else out.skinRange = null;
     out.skinFrom = skinFromPhoto(profile) ? 'photo' : 'words';
     return out;
   }
@@ -317,39 +322,142 @@
     for (let i = 1; i < d.length; i++) if (L >= d[i].L) return d[i].C + (d[i - 1].C - d[i].C) * (L - d[i].L) / (d[i - 1].L - d[i].L);
     return d[d.length - 1].C;
   }
+  // a point of a word's range: lightness dl and hue dh (degrees) from the word, with the ladder's change of chroma
+  function wordPoint(lab, dl, dh) {
+    const lch = VC.labToLch(lab), h = (lch[2] + dh) * Math.PI / 180, L = clamp(lab[0] + dl, 1, 99), C = Math.max(0, lch[1] + ladderC(L) - ladderC(lab[0]));
+    return { lab: [L, C * Math.cos(h), C * Math.sin(h)] };
+  }
   function wordRange(lab) {
-    const lch = VC.labToLch(lab), d = skinDoubtL(lab[0]), t = PARAMS.skinToneDoubt, out = [];
-    [-d, 0, d].forEach(function (dl) { [-t, 0, t].forEach(function (dh) {
-      if (!dl && !dh) return;
-      const h = (lch[2] + dh) * Math.PI / 180, L = clamp(lab[0] + dl, 1, 99), C = Math.max(0, lch[1] + ladderC(L) - ladderC(lab[0]));
-      out.push({ lab: [L, C * Math.cos(h), C * Math.sin(h)] });
-    }); });
+    const d = skinDoubtL(lab[0]), t = PARAMS.skinToneDoubt, out = [];
+    [-d, 0, d].forEach(function (dl) { [-t, 0, t].forEach(function (dh) { if (dl || dh) out.push(wordPoint(lab, dl, dh)); }); });
     return out;
   }
+  // the step along a unit direction of Lab that is ΔE2000 PARAMS.photoSkinErr from the reading, and the point there
+  function photoStep(skin, dir, steps) {
+    let lo = 0, hi = 40;
+    for (let i = 0; i < (steps || 30); i++) {
+      const m = (lo + hi) / 2, x = [skin[0] + dir[0] * m, skin[1] + dir[1] * m, skin[2] + dir[2] * m];
+      if (VC.deltaE2000(skin, x) < PARAMS.photoSkinErr) lo = m; else hi = m;
+    }
+    return lo;
+  }
+  function photoPoint(skin, s) { return { lab: [skin[0] + s[0], skin[1] + s[1], skin[2] + s[2]], shift: s }; }
+  // the skin word picked beside a photo, when it differs from the photo by more than the photo's error
+  function wordBesidePhoto(profile, skin) {
+    const n = profile.named && profile.named.skin, D = window.VDATA.features.skin;
+    const dep = n && D.depths.find(function (x) { return x.id === n.id; });
+    if (!dep) return null;
+    const tone = D.tones.find(function (x) { return x.id === n.tone; }) || D.tones[1], h = (PARAMS.neutralHue + tone.dh) * Math.PI / 180;
+    const word = [dep.L, dep.C * Math.cos(h), dep.C * Math.sin(h)];
+    return VC.deltaE2000(word, skin) > PARAMS.photoSkinErr ? word : null;
+  }
+  /* The regions the range is made of: a word's rectangle (lightness and undertone), or a photo's solid
+     (everything within its error), with a differing word's rectangle beside it. */
+  function skinRegions(profile, skin) {
+    if (!skinFromPhoto(profile)) return [{ kind: 'word', lab: skin }];
+    const word = wordBesidePhoto(profile, skin);
+    return [{ kind: 'photo', lab: skin }].concat(word ? [{ kind: 'word', lab: word }] : []);
+  }
+  /* The points every colour is judged against: a word's edges and corners; a photo's error in the six
+     directions along the axes and the eight between them (the corners), and a differing word with its range. */
   function skinRangeOf(profile, skin) {
     if (!skinFromPhoto(profile)) return wordRange(skin);
-    const out = [];
-    // the six directions along the axes, and the eight between them (the corners), so an error in any direction is near one
     const k = 1 / Math.sqrt(3);   // a corner direction of unit length
     const dirs = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
     [-1, 1].forEach(function (x) { [-1, 1].forEach(function (y) { [-1, 1].forEach(function (z) { dirs.push([x * k, y * k, z * k]); }); }); });
-    dirs.forEach(function (dir) {
-      // the step along this direction that is ΔE2000 PARAMS.photoSkinErr from the reading
-      let lo = 0, hi = 40;
-      for (let i = 0; i < 30; i++) {
-        const m = (lo + hi) / 2, x = [skin[0] + dir[0] * m, skin[1] + dir[1] * m, skin[2] + dir[2] * m];
-        if (VC.deltaE2000(skin, x) < PARAMS.photoSkinErr) lo = m; else hi = m;
-      }
-      out.push({ lab: [skin[0] + dir[0] * lo, skin[1] + dir[1] * lo, skin[2] + dir[2] * lo], shift: [dir[0] * lo, dir[1] * lo, dir[2] * lo] });
-    });
-    const n = profile.named && profile.named.skin, D = window.VDATA.features.skin;
-    const dep = n && D.depths.find(function (x) { return x.id === n.id; });
-    if (dep) {
-      const tone = D.tones.find(function (x) { return x.id === n.tone; }) || D.tones[1], h = (PARAMS.neutralHue + tone.dh) * Math.PI / 180;
-      const word = [dep.L, dep.C * Math.cos(h), dep.C * Math.sin(h)];
-      if (VC.deltaE2000(word, skin) > PARAMS.photoSkinErr) out.push.apply(out, [{ lab: word }].concat(wordRange(word)));
-    }
+    const out = dirs.map(function (dir) { const m = photoStep(skin, dir); return photoPoint(skin, [dir[0] * m, dir[1] * m, dir[2] * m]); });
+    const word = wordBesidePhoto(profile, skin);
+    if (word) out.push.apply(out, [{ lab: word }].concat(wordRange(word)));
     return out;
+  }
+  // the face read at one point of the range
+  function skinAt(profile, v) { return analyseProfile(Object.assign({}, profile, { _skinVariant: v })); }
+
+  /* Where the face's own contrast turns (1.38). Read at another skin, the face's contrast changes, and the
+     ceiling a colour is held to (ceilingFor) bends where the contrast crosses contrastMedium, the middle of the
+     band and contrastHigh. A colour's score can dip there, between the range's edges: on a deep-brown, pink
+     skin word, white was tier 1 at the skin as read and at every edge, and tier 2 a little lighter, where the
+     contrast crossed 25. So the range takes both sides of each crossing along its lightness. */
+  function contrastTurns(profile, regions) {
+    const T = [PARAMS.contrastMedium, (PARAMS.contrastMedium + PARAMS.contrastHigh) / 2, PARAMS.contrastHigh], N = 12, out = [];
+    regions.forEach(function (r) {
+      const lo = r.kind === 'word' ? -skinDoubtL(r.lab[0]) : -photoStep(r.lab, [-1, 0, 0]), hi = r.kind === 'word' ? -lo : photoStep(r.lab, [1, 0, 0]);
+      const at = function (x) { return r.kind === 'word' ? wordPoint(r.lab, x, 0) : photoPoint(r.lab, [x, 0, 0]); };
+      const c = function (x) { return skinAt(profile, at(x)).contrast; };
+      const xs = [], cs = [];
+      for (let i = 0; i <= N; i++) { xs.push(lo + (hi - lo) * i / N); cs.push(c(xs[i])); }
+      for (let i = 0; i < N; i++) T.forEach(function (th) {
+        if ((cs[i] - th) * (cs[i + 1] - th) > 0) return;
+        let a = xs[i], b = xs[i + 1], ca = cs[i];
+        for (let k = 0; k < 20; k++) { const m = (a + b) / 2, cm = c(m); if ((ca - th) * (cm - th) <= 0) b = m; else { a = m; ca = cm; } }
+        out.push(at(a), at(b));
+      });
+    });
+    return out;
+  }
+
+  /* The points of the range aimed at one colour (1.38): the nearest to it and the farthest from it. How close a
+     colour stands to the skin (the merge rule, and the lower side of separation) is worst where the range comes
+     nearest the colour and best where it is farthest, and those lie in the colour's own direction, which fixed
+     points miss: Valet's 8 and 14 missed the worst or best tier of 1 skin and colour in 30 (verify/skinrange.js).
+     A word's rectangle is searched from the best of a 9 × 9 grid; a photo's surface from the colour's direction,
+     and a colour inside the photo's error is its own nearest point. Each found once per face and colour. */
+  function patternSearch(f, x0, lo, hi, step0) {
+    let x = x0.slice(), fx = f(x), step = step0.slice();
+    for (let it = 0; it < 8; it++) {
+      let moved = true;
+      while (moved) {
+        moved = false;
+        for (let k = 0; k < x.length; k++) for (let sg = -1; sg <= 1; sg += 2) {
+          const y = x.slice(); y[k] = clamp(y[k] + sg * step[k], lo[k], hi[k]);
+          const fy = f(y);
+          if (fy < fx - 1e-12) { x = y; fx = fy; moved = true; }
+        }
+      }
+      step = step.map(function (v) { return v / 2; });
+    }
+    return x;
+  }
+  function aimedPoints(r, cl) {
+    const out = [];
+    if (r.kind === 'word') {
+      const d = skinDoubtL(r.lab[0]), t = PARAMS.skinToneDoubt;
+      [1, -1].forEach(function (sg) {
+        const f = function (x) { return sg * VC.deltaE2000(cl, wordPoint(r.lab, x[0], x[1]).lab); };
+        let best = [0, 0], fb = Infinity;
+        for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) { const x = [-d + d * i / 4, -t + t * j / 4], fx = f(x); if (fx < fb) { fb = fx; best = x; } }
+        const x = patternSearch(f, best, [-d, -t], [d, t], [d / 4, t / 4]);
+        out.push(wordPoint(r.lab, x[0], x[1]));
+      });
+      return out;
+    }
+    const skin = r.lab, to = [cl[0] - skin[0], cl[1] - skin[1], cl[2] - skin[2]], n = Math.hypot(to[0], to[1], to[2]) || 1;
+    if (VC.deltaE2000(skin, cl) < PARAMS.photoSkinErr) out.push(photoPoint(skin, to));
+    // a direction as two angles: from the lightness axis (0 to π), and around it; the search finds the surface to
+    // 1/1000 of a ΔE2000 step (16 halvings), the point found to the full precision
+    const dirOf = function (q) { return [Math.cos(q[0]), Math.sin(q[0]) * Math.cos(q[1]), Math.sin(q[0]) * Math.sin(q[1])]; };
+    const surf = function (q, steps) { const dir = dirOf(q), s = photoStep(skin, dir, steps); return [dir[0] * s, dir[1] * s, dir[2] * s]; };
+    [1, -1].forEach(function (sg) {
+      const u = [sg * to[0] / n, sg * to[1] / n, sg * to[2] / n], q0 = [Math.acos(clamp(u[0], -1, 1)), Math.atan2(u[2], u[1])];
+      const f = function (q) { return sg * VC.deltaE2000(cl, photoPoint(skin, surf(q, 16)).lab); };
+      out.push(photoPoint(skin, surf(patternSearch(f, q0, [0, -2 * Math.PI], [Math.PI, 2 * Math.PI], [0.3, 0.3]))));
+    });
+    return out;
+  }
+  const AIMED = new WeakMap();   // the face's skinRange → { colour: the faces read at its aimed points }
+  /** The faces a colour is judged against for "your exact skin": the range's points and those aimed at it. */
+  function skinPointsFor(hex, p) {
+    if (!p.skinRange) return [];
+    if (!p.skinAim) return p.skinRange;
+    let m = AIMED.get(p.skinRange);
+    if (!m) { m = {}; AIMED.set(p.skinRange, m); }
+    const key = String(hex).toLowerCase();
+    if (!m[key]) {
+      const cl = VC.hexToLab(hex), pts = [];
+      p.skinAim.regions.forEach(function (r) { pts.push.apply(pts, aimedPoints(r, cl)); });
+      m[key] = pts.map(function (v) { return skinAt(p.skinAim.profile, v); });
+    }
+    return p.skinRange.concat(m[key]);
   }
 
   /* Body ratios for the profile card, placed among the survey's men (ANSUR II, body.js) in neutral
@@ -650,11 +758,12 @@
     const tierDoubt = Math.max(hiDoubt >= hi ? tier : tierWith('contrast', contrastOf(paleBlends ? sepPale : sep, hiDoubt)),
       sChromaDoubt === sChroma ? tier : tierWith('chroma', sChromaDoubt));
 
-    // Your exact skin (1.27): the tier against every point of the skin's range (analyseProfile, skinRangeOf).
+    // Your exact skin (1.27): the tier against the points of the skin's range (analyseProfile, skinRangeOf,
+    // and since 1.38 the contrast's turns and the points aimed at this colour: skinPointsFor).
     // tierSkin is the worst, tierSkinBest the best: a clash that holds across the whole range is certain,
     // one that holds only somewhere in it depends on your exact skin, which no test at home settles.
     let tierSkin = tier, tierSkinBest = tier, tierAccentBest = tierAccent;
-    if (p.skinRange) p.skinRange.forEach(function (v) {
+    if (p.skinRange) skinPointsFor(hex, p).forEach(function (v) {
       const sv = scoreColour(hex, v);
       tierSkin = Math.max(tierSkin, sv.tier); tierSkinBest = Math.min(tierSkinBest, sv.tier); tierAccentBest = Math.min(tierAccentBest, sv.tierAccent);
     });
@@ -1127,7 +1236,7 @@
     // the helpers the files in js/checks/ share with this one
     kit: { SMALL_AT_NECK: SMALL_AT_NECK, freeColour: freeColour, dependsWhy: dependsWhy, dependsFails: dependsFails, ceilingFor: ceilingFor, VC: VC, G: G, PARAMS: PARAMS, FACE: FACE, SLOTS: SLOTS, P: P, SCALE_TEXT: SCALE_TEXT, round: round, look: look, seenColours: seenColours, bestAtFace: bestAtFace, skinReasons: skinReasons, stepOver: stepOver, scoreCached: scoreCached, okc: okc, wardrobeNeutral: wardrobeNeutral, hueDist: hueDist, samePattern: samePattern, suitWorn: suitWorn, colourName: colourName, framesOf: framesOf, frameWeight: frameWeight, frameTemp: frameTemp, watchRange: watchRange, isNeutral: isNeutral, tempWeigh: tempWeigh, tempSays: tempSays, outfitRange: outfitRange },
     analyseProfile: analyseProfile, bodyRatios: bodyRatios, scoreColour: scoreColour,
-    freeColour: freeColour, ceilingFor: ceilingFor, dependsAtFace: dependsAtFace, dependsOnTest: dependsOnTest, dependsOnSkin: dependsOnSkin, dependsWhy: dependsWhy, dependsFails: dependsFails, gainsWith: gainsWith, RULES: RULES, PARAMS: PARAMS, stepOver: stepOver, seenColours: seenColours, bestAtFace: bestAtFace, ruleOf: ruleOf, kindOf: kindOf, wardrobeNeutral: wardrobeNeutral, checkOutfit: checkOutfit, verdict: verdict, penalty: penalty, SECTIONS: SECTIONS, sectionOf: sectionOf, watchRange: watchRange, summary: summary, look: look, SLOTS: SLOTS, FACE: FACE, TIER_TEXT: TIER_TEXT, corrected: corrected, HAIR: HAIR, UNDERTONES: UNDERTONES, CLARITIES: CLARITIES, PALE_TESTS: PALE_TESTS, paleProbe: paleProbe,
+    freeColour: freeColour, ceilingFor: ceilingFor, dependsAtFace: dependsAtFace, dependsOnTest: dependsOnTest, dependsOnSkin: dependsOnSkin, skinPointsFor: skinPointsFor, dependsWhy: dependsWhy, dependsFails: dependsFails, gainsWith: gainsWith, RULES: RULES, PARAMS: PARAMS, stepOver: stepOver, seenColours: seenColours, bestAtFace: bestAtFace, ruleOf: ruleOf, kindOf: kindOf, wardrobeNeutral: wardrobeNeutral, checkOutfit: checkOutfit, verdict: verdict, penalty: penalty, SECTIONS: SECTIONS, sectionOf: sectionOf, watchRange: watchRange, summary: summary, look: look, SLOTS: SLOTS, FACE: FACE, TIER_TEXT: TIER_TEXT, corrected: corrected, HAIR: HAIR, UNDERTONES: UNDERTONES, CLARITIES: CLARITIES, PALE_TESTS: PALE_TESTS, paleProbe: paleProbe,
     okc: okc, hueDist: hueDist, scoreCached: scoreCached, round: round, G: G,
     echoes: echoes, outfitRange: outfitRange, tempWeigh: tempWeigh, tempSays: tempSays, hairShown: hairShown, frameWeight: frameWeight, frameTemp: frameTemp, framesOf: framesOf, skinClashes: skinClashes, skinReasons: skinReasons, seasonProfile: seasonProfile, TAN: TAN, SEASONS4: SEASONS4, SKIN_OF: SKIN_OF
   };

@@ -1,0 +1,4 @@
+# SPDX-FileCopyrightText: 2026 Budgie Perruche <https://flaneurs.cafe/contact/>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# the Python environment with Z3 (python3 -m venv verify/.venv && verify/.venv/bin/pip install -r verify/requirements.txt)
+.venv/

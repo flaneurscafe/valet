@@ -1,0 +1,9 @@
+{
+  "name": "valet-verify",
+  "private": true,
+  "description": "Checks of Valet's rules from outside: the Z3 copy of the light-dark step (Python) and fast-check for tests/margin.js. Valet itself needs no packages.",
+  "license": "GPL-3.0-or-later",
+  "devDependencies": {
+    "fast-check": "^4.3.0"
+  }
+}

@@ -13,13 +13,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Valet — dressing from theory</title>
 <meta name="description" content="Valet: a browser tool that works out which colours suit you from colour science and tailoring theory, and charts an outfit's lightness against your own colouring. Nothing leaves your browser.">
-<link rel="stylesheet" href="css/valet.css?v=1.37">
+<link rel="stylesheet" href="css/valet.css?v=1.38">
 </head>
 <body>
 <header class="masthead">
   <div class="brand">
     <h1>Valet</h1>
-    <p class="tagline">Dressing from theory, not from cases <button type="button" class="ver" id="verTag" title="What Valet is and how to use it">v1.37</button></p>
+    <p class="tagline">Dressing from theory, not from cases <button type="button" class="ver" id="verTag" title="What Valet is and how to use it">v1.38</button></p>
   </div>
   <div class="season-bar"><span class="flabel" id="seasonLabel">Season</span>
     <div class="seg" id="season" role="radiogroup" aria-labelledby="seasonLabel">
@@ -456,6 +456,7 @@
             <li><strong>From words or set by hand:</strong> lightness 5 either way on light skin, widening to 8 on deep skin, where the steps between the skin words are twice as wide and words matched instruments less well; the undertone one step either way (pink, neutral and golden are 7° apart; the range takes 8°, as a colour value rounds the hue of deep skin by about a degree); and the corners. A step in lightness carries the skin ladder's change of chroma with it, as lighter and deeper skin words differ in both. The range is symmetric. People describe their skin darker than their inner arm measures, but they judge from their face and hands <span class="cite">[<a href="#ref-97">97</a>, p. 1172]</span>, which is the skin Valet needs. That study tested words for lightness and tanning, not for undertone: the step either way for pink, neutral and golden is a working value, and whether people can name their own undertone has not been tested. So on undertone the word is a low-confidence starting point, and its range is narrower than a photo's by choice, not by evidence: it is the first thing to widen if a test of undertone words shows people name it poorly (PLAN).</li>
             <li><strong>From a photo:</strong> ΔE2000 7.6 in each direction of lightness, red-green and yellow-blue, and in the directions between them. The error moves the whole picture, so your hair and eyes sampled in it move with the skin, and the contrast the photo measured stands (it is a difference within one picture, which a photo measures well <span class="cite">[<a href="#ref-16">16</a>]</span>), except where a shift runs into white or black. If you also picked a skin word and it disagrees with the photo by more than that, the range takes in the word's range too: it widens rather than trusting the photo.</li>
           </ul>
+          <p id="c-skin-points"><strong>How a colour is judged against the whole range.</strong> Valet cannot judge a colour against every skin in the range, so it judges it where its tier can turn. For words, those are the range's edges and corners; for a photo, its error in the six directions along the axes and the eight between them. Then, for each colour, the two points of the range nearest to it and farthest from it: how close a colour stands to your skin is worst where the range comes nearest the colour and best where it is farthest, and those points lie in the colour's own direction, not at fixed ones. And the points where your contrast, read for a skin a little lighter or darker, crosses 25, 35 or 45: there the most contrast a colour may carry against your skin bends, so a colour can dip between two edges, and the dip is caught. Checked against the range sampled about a thousand times more densely, over 288 skins and every library colour, these points find the same worst and best tier for all but about 1 skin and colour in 140 (until 1.38, 1 in 29); a third of those lie within the rounding of a colour value of a tier's threshold. The rest are colours whose tier turns at a point that is neither nearest nor farthest, where two rules move at once; finding those would mean searching the range for each colour's tier itself, which is too slow for the page.</p>
           <p>A colour that suits you at the face for the skin as read but not for some skin in the range is marked <em>depends on your exact skin</em> (section 8). No test at home settles that, so the mark stays; the advice is to try the colour on before buying. A clash with your skin fails an outfit only if it holds across the whole range; if it holds only somewhere in it, it is a note (section 10). The numbers are Valet's working values, set from the studies above, not measured on Valet's own users.</p>
           </details>
         </section>
@@ -942,6 +943,10 @@
             <li>Version 1.25 broke six of the consistency properties; the fixes are in sections 4, 5, 6, 8 and 9 (1.26).</li>
             <li>A test file, tests/consistency.js, checks this over hundreds of colourings and every library colour: the Palette and the Dresser agree at the face; no piece is called too heavy where the outfit rule accepts the same step; more contrast in a face never makes a colour worse there, nor more redness better, nor a more vivid colour better; a recorded "clear" never makes anything stricter, nor "soft" more lenient; confirming cool never helps a warm colour; a white well above the skin is tier 1; tier 1 holds only free colours; and a colour shown as safe stays at the face when the hair or brows read three points lighter.</li>
           </ul>
+          <h3>Measuring colour from a photo</h3>
+          <ul class="changes">
+            <li>Until 1.38 a colour was judged against the skin's range only at its edges and corners, 8 points for words and 14 for a photo. Against the range sampled densely (verify/skinrange.js), that missed the worst or best tier for 811 of 23,616 skins and colours, about 1 in 29, and a colour that depended on the exact skin went unmarked for 394 of them. Most were colours close to the skin, whose worst point lies in their own direction; on a deep-brown, pink skin word, white was tier 1 at every edge and tier 2 a little lighter, where the contrast crossed 25.</li>
+          </ul>
           <h3>Contrast matching</h3>
           <ul class="changes">
             <li>Until 1.26 a single colour had to stand as far from the skin as half the face's contrast; white was marked down on fair skin with dark hair (section 4, "Why not half your contrast").</li>
@@ -1246,7 +1251,7 @@
         <summary>What it cannot do</summary>
         <p>A colour reading from a photo is only as good as the light it was taken in. Numbers cannot see one shoulder lower than the other, feel how a cloth hangs, or know how a house cuts its sizes, so the sizes are ranges to take into a fitting room, not a replacement for one. And it covers everyday dress, from casual to evening; the codes of black tie, white tie and morning dress are not checked. How it works, section 1, says more.</p>
       </details>
-      <p class="small muted">Version 1.37. Proportion and Fit are still being refined: their numbers are tailoring rules and survey averages, so treat them as a starting point and trust a garment that fits you.</p>
+      <p class="small muted">Version 1.38. Proportion and Fit are still being refined: their numbers are tailoring rules and survey averages, so treat them as a starting point and trust a garment that fits you.</p>
       <div class="wl-foot" id="welcomeFoot"></div>
       <div class="ov-actions">
         <button type="button" class="btn" id="welcomeStart">Set my colouring</button>
@@ -1258,51 +1263,51 @@
 </div>
 
 <div id="printCard" class="print-card" aria-hidden="true"></div>
-<script src="js/colour.js?v=1.37"></script>
-<script src="js/vision.js?v=1.37"></script>
-<script src="js/patterns.js?v=1.37"></script>
-<script src="js/measure-art.js?v=1.37"></script>
-<script src="js/data.js?v=1.37"></script>
-<script src="js/garments.js?v=1.37"></script>
-<script src="js/rules.js?v=1.37"></script>
-<script src="js/engine.js?v=1.37"></script>
-<script src="js/checks/skin.js?v=1.37"></script>
-<script src="js/checks/contrast.js?v=1.37"></script>
-<script src="js/checks/frame.js?v=1.37"></script>
-<script src="js/checks/colours.js?v=1.37"></script>
-<script src="js/checks/feet.js?v=1.37"></script>
-<script src="js/checks/square.js?v=1.37"></script>
-<script src="js/checks/accents.js?v=1.37"></script>
-<script src="js/checks/pattern.js?v=1.37"></script>
-<script src="js/checks/hat.js?v=1.37"></script>
-<script src="js/checks/whole.js?v=1.37"></script>
-<script src="js/checks/collar.js?v=1.37"></script>
-<script src="js/checks/lines.js?v=1.37"></script>
-<script src="js/checks/accessories.js?v=1.37"></script>
-<script src="js/suggest.js?v=1.37"></script>
-<script src="js/outfit.js?v=1.37"></script>
-<script src="js/dress.js?v=1.37"></script>
-<script src="js/study.js?v=1.37"></script>
-<script src="js/closet.js?v=1.37"></script>
-<script src="js/chart.js?v=1.37"></script>
-<script src="js/body.js?v=1.37"></script>
-<script src="js/proportion.js?v=1.37"></script>
-<script src="js/fit.js?v=1.37"></script>
-<script src="js/ui/why.js?v=1.37"></script>
-<script src="js/ui/photos.js?v=1.37"></script>
-<script src="js/ui/closet.js?v=1.37"></script>
-<script src="js/ui/dresser.js?v=1.37"></script>
-<script src="js/ui/dresser-saved.js?v=1.37"></script>
-<script src="js/ui/dresser-editor.js?v=1.37"></script>
-<script src="js/ui/dresser-acc.js?v=1.37"></script>
-<script src="js/ui/dresser-card.js?v=1.37"></script>
-<script src="js/ui/core.js?v=1.37"></script>
-<script src="js/ui/you.js?v=1.37"></script>
-<script src="js/ui/palette.js?v=1.37"></script>
-<script src="js/ui/chart-host.js?v=1.37"></script>
-<script src="js/ui/fit.js?v=1.37"></script>
-<script src="js/ui/shape.js?v=1.37"></script>
-<script src="js/ui/main.js?v=1.37"></script>
-<script src="js/ui/mobile.js?v=1.37"></script>
+<script src="js/colour.js?v=1.38"></script>
+<script src="js/vision.js?v=1.38"></script>
+<script src="js/patterns.js?v=1.38"></script>
+<script src="js/measure-art.js?v=1.38"></script>
+<script src="js/data.js?v=1.38"></script>
+<script src="js/garments.js?v=1.38"></script>
+<script src="js/rules.js?v=1.38"></script>
+<script src="js/engine.js?v=1.38"></script>
+<script src="js/checks/skin.js?v=1.38"></script>
+<script src="js/checks/contrast.js?v=1.38"></script>
+<script src="js/checks/frame.js?v=1.38"></script>
+<script src="js/checks/colours.js?v=1.38"></script>
+<script src="js/checks/feet.js?v=1.38"></script>
+<script src="js/checks/square.js?v=1.38"></script>
+<script src="js/checks/accents.js?v=1.38"></script>
+<script src="js/checks/pattern.js?v=1.38"></script>
+<script src="js/checks/hat.js?v=1.38"></script>
+<script src="js/checks/whole.js?v=1.38"></script>
+<script src="js/checks/collar.js?v=1.38"></script>
+<script src="js/checks/lines.js?v=1.38"></script>
+<script src="js/checks/accessories.js?v=1.38"></script>
+<script src="js/suggest.js?v=1.38"></script>
+<script src="js/outfit.js?v=1.38"></script>
+<script src="js/dress.js?v=1.38"></script>
+<script src="js/study.js?v=1.38"></script>
+<script src="js/closet.js?v=1.38"></script>
+<script src="js/chart.js?v=1.38"></script>
+<script src="js/body.js?v=1.38"></script>
+<script src="js/proportion.js?v=1.38"></script>
+<script src="js/fit.js?v=1.38"></script>
+<script src="js/ui/why.js?v=1.38"></script>
+<script src="js/ui/photos.js?v=1.38"></script>
+<script src="js/ui/closet.js?v=1.38"></script>
+<script src="js/ui/dresser.js?v=1.38"></script>
+<script src="js/ui/dresser-saved.js?v=1.38"></script>
+<script src="js/ui/dresser-editor.js?v=1.38"></script>
+<script src="js/ui/dresser-acc.js?v=1.38"></script>
+<script src="js/ui/dresser-card.js?v=1.38"></script>
+<script src="js/ui/core.js?v=1.38"></script>
+<script src="js/ui/you.js?v=1.38"></script>
+<script src="js/ui/palette.js?v=1.38"></script>
+<script src="js/ui/chart-host.js?v=1.38"></script>
+<script src="js/ui/fit.js?v=1.38"></script>
+<script src="js/ui/shape.js?v=1.38"></script>
+<script src="js/ui/main.js?v=1.38"></script>
+<script src="js/ui/mobile.js?v=1.38"></script>
 </body>
 </html>
