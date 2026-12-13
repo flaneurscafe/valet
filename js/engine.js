@@ -694,8 +694,12 @@
       // Tier 4 is "too vivid for your colouring": the chroma rule says so, and such a colour is loud below
       // the belt too. Any other colour that fails at the face is fine below the belt, a colour too heavy for
       // a muted face included: navy trousers are right whatever the face (until 1.26 those were tier 4).
-      if (ch < 0.99) return 4;
-      return 3;
+      // The chroma rule says so when it fails: its own score is under tier 2's floor. Until 1.39 any failing
+      // colour with a chroma score under 0.99 was tier 4, so a rust or terracotta too close to a warm skin (the
+      // merge rule) was called too vivid: 406 of 1,270 tier-4 colours over verify/'s 288 skins (verify/tier4.js).
+      // Only the chroma's own score decides, so a reading that makes another rule fail (more redness, a
+      // confirmed lean) never moves a colour from tier 4 to 3 (tests/consistency.js, P5 and P7).
+      return ch < PARAMS.tier2Floor ? 4 : 3;
     };
     // The tier with one rule's score replaced, for the marks of the daylight tests not yet done.
     const tierWith = function (rule, v, extra) {
@@ -787,7 +791,7 @@
   const TIER_TEXT = {
     1: { title: 'Tier 1 — the base', note: 'Neutrals and greyed colours that suit you at the face: wear them freely, two or three at a time.' },
     2: { title: 'Tier 2 — deliberate colour', note: 'Colours that suit you at the face as the one chosen colour of an outfit; a tie or square may add a second.' },
-    3: { title: 'Tier 3 — below the belt', note: 'Not at the face (too close to your skin, against your warm or cool lean, or too heavy for a muted face), but right for trousers, shoes and belts.' },
+    3: { title: 'Tier 3 — below the belt', note: 'Not at the face (too close to your skin, against your warm or cool lean, too heavy for a muted face, or brings out redness in your skin), but right for trousers, shoes and belts.' },
     4: { title: 'Tier 4 — away from the face', note: 'Too vivid for your colouring near the face, and loud below the belt too; small accents at most.' }
   };
 

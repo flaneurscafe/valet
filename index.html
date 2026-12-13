@@ -13,13 +13,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Valet — dressing from theory</title>
 <meta name="description" content="Valet: a browser tool that works out which colours suit you from colour science and tailoring theory, and charts an outfit's lightness against your own colouring. Nothing leaves your browser.">
-<link rel="stylesheet" href="css/valet.css?v=1.38">
+<link rel="stylesheet" href="css/valet.css?v=1.39">
 </head>
 <body>
 <header class="masthead">
   <div class="brand">
     <h1>Valet</h1>
-    <p class="tagline">Dressing from theory, not from cases <button type="button" class="ver" id="verTag" title="What Valet is and how to use it">v1.38</button></p>
+    <p class="tagline">Dressing from theory, not from cases <button type="button" class="ver" id="verTag" title="What Valet is and how to use it">v1.39</button></p>
   </div>
   <div class="season-bar"><span class="flabel" id="seasonLabel">Season</span>
     <div class="seg" id="season" role="radiogroup" aria-labelledby="seasonLabel">
@@ -600,8 +600,8 @@
           <ul>
             <li><strong>Tier 1 — the base:</strong> score ≥ 0.80, no rule below 0.70, and a free colour: a menswear neutral or a colour greyed below OKLCH chroma 0.06 (slate, forest, light blue), the colours the colour rule of section 9 does not count as colours. Wear them freely.</li>
             <li><strong>Tier 2 — deliberate colour:</strong> score ≥ 0.62 and no rule below 0.45; or the tier 1 marks with a colour that is not free (burgundy, emerald, cobalt). Fine at the face as the one chosen colour of an outfit.</li>
-            <li><strong>Tier 3 — below the belt:</strong> fails the above, but is no more vivid than your colouring carries (camel or rust on a cool face, a pale colour that blends with the skin, navy on a very muted face). Trousers, shoes and belts.</li>
-            <li><strong>Tier 4 — away from the face:</strong> fails, and the chroma rule says it is more vivid than your colouring: loud below the belt too. Small accents, or one bold piece below the belt.</li>
+            <li><strong>Tier 3 — below the belt:</strong> fails the above, but is no more vivid than your colouring carries (camel or rust on a cool face, a pale colour that blends with the skin, navy on a very muted face, or a colour that brings out redness in your skin). Trousers, shoes and belts.</li>
+            <li><strong>Tier 4 — away from the face:</strong> fails, and the chroma rule itself fails (its score is under 0.45): more vivid than your colouring, loud below the belt too. Small accents, or one bold piece below the belt.</li>
           </ul>
           <p id="r-tier-roles"><strong>Why tier 1 holds only free colours</strong>. The rules of the face judge whether a colour suits you; whether it is a base or a statement is a matter of role, and Valet's colour rule already draws that line: wardrobe neutrals and greyed colours are free, any other colour counts (section 9). Now it can: the base from tier 1, the one colour from tier 2. Nothing moved away from the face by this; colours that were tier 1 and are not free became tier 2. A heavy colour on a muted face is tier 3, not 4, since navy trousers are right whatever the face.</p>
           <p id="r-safe">A tier is a pass mark, not a ranking. So the Palette and the palette card split tiers 1 and 2 by what is <strong>safe</strong>: a colour that a check you have not done could take away from the face is set apart as <em>depends</em>, and the rest stays at the face whichever way those checks go (one that would only move from tier 1 to 2 says so when you point at it). The checks are of two kinds, set apart by what settles them. <em>A test settles it</em>: the three daylight tests (section 7), or a photo with white paper for your contrast. <em>Your exact skin</em>: a colour that a skin in the range of section 2 would take from the face; no test at home settles that, so it stays marked, as advice to try the colour on. A colour that depends on both is listed with the test, which is the thing to do first. <span id="c-gain">The other way round: a colour kept from the face that a test not yet done could bring back is shown in tier 3 or 4 under <em>could come to the face after a test</em>, with an arrow on its swatch, and pointing at it says which test and what result. Two tests can do that: the vivid-against-greyed comparison coming out clear (a colour too vivid as read is not too vivid for a clear colouring), and the warm-against-cool comparison coming out against the lean read from the eyes, or either way with no lean. The other tests can only take a colour away. The opening line of the Palette and each test say what they could bring back as well as what they could take.</span> The Palette and the card open with a line saying how many colours at the face are safe, how many a test can settle and which test settles most, and how many depend on your exact skin. A contrast read from a photo or from a word can be off by about one named hair level, so Valet works out each colour's tier with the contrast one step lower (8 points: a hair level is about 10 L*, at the brows' weight of 0.8; the step also lowers the chroma your colouring starts from, as lighter hair does). A colour that would leave its tier is "depends on your contrast". Tier 2's safe colours are split again, wardrobe neutrals apart from colours: a neutral lands there for being a little close to the skin, not for being loud, and the Dresser never counts it as the outfit's one colour. Colours that look alike on cloth, within ΔE2000 7 (ink, midnight and navy), are shown as one swatch with the others named; dye lots and light vary by more than that. All of this is a reading aid; no verdict uses it. Until you have recorded the cool-against-warm check, a colour at the face that pulls against your lean carries a small mark, half cool and half warm at the same depth, like the check itself, on the Palette, the palette card and the Dresser's colour picker: it suits you now, but would drop a tier if the check confirms the lean, so it is the one to hold at the jaw by a window before you buy it. The count at the top of the Palette says how many carry it, and the core palette, being what to buy first, leads with colours that hold whichever way the test goes: a marked colour fills a place there only when no unmarked one can, and keeps its mark.</p>
@@ -967,6 +967,7 @@
           </ul>
           <h3>From scores to tiers</h3>
           <ul class="changes">
+            <li>Until 1.39 any colour that failed at the face with a chroma score under 0.99 was tier 4, whichever rule failed, so a rust or terracotta too close to a warm skin, or a colour that brings out redness, was called too vivid. Since 1.39 tier 4 needs the chroma rule itself to fail. Over 288 skins and every library colour (verify/tier4.js), 406 of 1,270 tier-4 colours moved to tier 3, all of them kept from the face by closeness to the skin. No tier at the skin as read changed on the demo or on the owner's profile; some marks of a test not yet done ("tier 4 if a daylight comparison confirms it") became tier 3.</li>
             <li>The mark replaced the lists of 1.22 ("if it reads cool: …"), which named the same colours twice over and assumed a lean the reading did not have.</li>
             <li>Until 1.30 the marks named only colours a test could take away, so a fair man with blue eyes was not told that cobalt, in his tier 4, would come to his face if the vivid one wins.</li>
             <li>Until 1.26 the tiers did not use it, so tier 1, "the base of a wardrobe", held emerald, purple and royal blue for most fair faces, beside charcoal, and "two neutrals and one colour" could not be read off the tiers.</li>
@@ -1251,7 +1252,7 @@
         <summary>What it cannot do</summary>
         <p>A colour reading from a photo is only as good as the light it was taken in. Numbers cannot see one shoulder lower than the other, feel how a cloth hangs, or know how a house cuts its sizes, so the sizes are ranges to take into a fitting room, not a replacement for one. And it covers everyday dress, from casual to evening; the codes of black tie, white tie and morning dress are not checked. How it works, section 1, says more.</p>
       </details>
-      <p class="small muted">Version 1.38. Proportion and Fit are still being refined: their numbers are tailoring rules and survey averages, so treat them as a starting point and trust a garment that fits you.</p>
+      <p class="small muted">Version 1.39. Proportion and Fit are still being refined: their numbers are tailoring rules and survey averages, so treat them as a starting point and trust a garment that fits you.</p>
       <div class="wl-foot" id="welcomeFoot"></div>
       <div class="ov-actions">
         <button type="button" class="btn" id="welcomeStart">Set my colouring</button>
@@ -1263,51 +1264,51 @@
 </div>
 
 <div id="printCard" class="print-card" aria-hidden="true"></div>
-<script src="js/colour.js?v=1.38"></script>
-<script src="js/vision.js?v=1.38"></script>
-<script src="js/patterns.js?v=1.38"></script>
-<script src="js/measure-art.js?v=1.38"></script>
-<script src="js/data.js?v=1.38"></script>
-<script src="js/garments.js?v=1.38"></script>
-<script src="js/rules.js?v=1.38"></script>
-<script src="js/engine.js?v=1.38"></script>
-<script src="js/checks/skin.js?v=1.38"></script>
-<script src="js/checks/contrast.js?v=1.38"></script>
-<script src="js/checks/frame.js?v=1.38"></script>
-<script src="js/checks/colours.js?v=1.38"></script>
-<script src="js/checks/feet.js?v=1.38"></script>
-<script src="js/checks/square.js?v=1.38"></script>
-<script src="js/checks/accents.js?v=1.38"></script>
-<script src="js/checks/pattern.js?v=1.38"></script>
-<script src="js/checks/hat.js?v=1.38"></script>
-<script src="js/checks/whole.js?v=1.38"></script>
-<script src="js/checks/collar.js?v=1.38"></script>
-<script src="js/checks/lines.js?v=1.38"></script>
-<script src="js/checks/accessories.js?v=1.38"></script>
-<script src="js/suggest.js?v=1.38"></script>
-<script src="js/outfit.js?v=1.38"></script>
-<script src="js/dress.js?v=1.38"></script>
-<script src="js/study.js?v=1.38"></script>
-<script src="js/closet.js?v=1.38"></script>
-<script src="js/chart.js?v=1.38"></script>
-<script src="js/body.js?v=1.38"></script>
-<script src="js/proportion.js?v=1.38"></script>
-<script src="js/fit.js?v=1.38"></script>
-<script src="js/ui/why.js?v=1.38"></script>
-<script src="js/ui/photos.js?v=1.38"></script>
-<script src="js/ui/closet.js?v=1.38"></script>
-<script src="js/ui/dresser.js?v=1.38"></script>
-<script src="js/ui/dresser-saved.js?v=1.38"></script>
-<script src="js/ui/dresser-editor.js?v=1.38"></script>
-<script src="js/ui/dresser-acc.js?v=1.38"></script>
-<script src="js/ui/dresser-card.js?v=1.38"></script>
-<script src="js/ui/core.js?v=1.38"></script>
-<script src="js/ui/you.js?v=1.38"></script>
-<script src="js/ui/palette.js?v=1.38"></script>
-<script src="js/ui/chart-host.js?v=1.38"></script>
-<script src="js/ui/fit.js?v=1.38"></script>
-<script src="js/ui/shape.js?v=1.38"></script>
-<script src="js/ui/main.js?v=1.38"></script>
-<script src="js/ui/mobile.js?v=1.38"></script>
+<script src="js/colour.js?v=1.39"></script>
+<script src="js/vision.js?v=1.39"></script>
+<script src="js/patterns.js?v=1.39"></script>
+<script src="js/measure-art.js?v=1.39"></script>
+<script src="js/data.js?v=1.39"></script>
+<script src="js/garments.js?v=1.39"></script>
+<script src="js/rules.js?v=1.39"></script>
+<script src="js/engine.js?v=1.39"></script>
+<script src="js/checks/skin.js?v=1.39"></script>
+<script src="js/checks/contrast.js?v=1.39"></script>
+<script src="js/checks/frame.js?v=1.39"></script>
+<script src="js/checks/colours.js?v=1.39"></script>
+<script src="js/checks/feet.js?v=1.39"></script>
+<script src="js/checks/square.js?v=1.39"></script>
+<script src="js/checks/accents.js?v=1.39"></script>
+<script src="js/checks/pattern.js?v=1.39"></script>
+<script src="js/checks/hat.js?v=1.39"></script>
+<script src="js/checks/whole.js?v=1.39"></script>
+<script src="js/checks/collar.js?v=1.39"></script>
+<script src="js/checks/lines.js?v=1.39"></script>
+<script src="js/checks/accessories.js?v=1.39"></script>
+<script src="js/suggest.js?v=1.39"></script>
+<script src="js/outfit.js?v=1.39"></script>
+<script src="js/dress.js?v=1.39"></script>
+<script src="js/study.js?v=1.39"></script>
+<script src="js/closet.js?v=1.39"></script>
+<script src="js/chart.js?v=1.39"></script>
+<script src="js/body.js?v=1.39"></script>
+<script src="js/proportion.js?v=1.39"></script>
+<script src="js/fit.js?v=1.39"></script>
+<script src="js/ui/why.js?v=1.39"></script>
+<script src="js/ui/photos.js?v=1.39"></script>
+<script src="js/ui/closet.js?v=1.39"></script>
+<script src="js/ui/dresser.js?v=1.39"></script>
+<script src="js/ui/dresser-saved.js?v=1.39"></script>
+<script src="js/ui/dresser-editor.js?v=1.39"></script>
+<script src="js/ui/dresser-acc.js?v=1.39"></script>
+<script src="js/ui/dresser-card.js?v=1.39"></script>
+<script src="js/ui/core.js?v=1.39"></script>
+<script src="js/ui/you.js?v=1.39"></script>
+<script src="js/ui/palette.js?v=1.39"></script>
+<script src="js/ui/chart-host.js?v=1.39"></script>
+<script src="js/ui/fit.js?v=1.39"></script>
+<script src="js/ui/shape.js?v=1.39"></script>
+<script src="js/ui/main.js?v=1.39"></script>
+<script src="js/ui/mobile.js?v=1.39"></script>
 </body>
 </html>

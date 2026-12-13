@@ -26,12 +26,15 @@ function parts(s, a) {
   return { P, sc, tGate, counted, weakest, score: s.score, free: s.free };
 }
 
-/** tierOf, rebuilt: Valet's own tier (tier4 'any' as Valet gives it, 'chroma' as the fix would). */
+/** tierOf, rebuilt. tier4: 'any' as Valet gave it until 1.38 (any failing colour with chroma under 0.99), 'chroma'
+    when the chroma rule fails as defined above, 'floor' as Valet gives it since 1.39 (chroma's own score under
+    tier2Floor: the first half of the definition, which keeps tests/consistency.js's P5 and P7). */
 function tierFrom(q, tier4) {
   const P = q.P;
   if (q.score >= P.tier1Score && q.weakest >= P.tier1Floor && q.free) return 1;
   if (q.score >= P.tier2Score && q.weakest >= P.tier2Floor) return 2;
   if (tier4 === 'chroma') return chromaFails(q) ? 4 : 3;
+  if (tier4 === 'floor') return q.sc.chroma < P.tier2Floor ? 4 : 3;
   return q.sc.chroma < 0.99 ? 4 : 3;
 }
 

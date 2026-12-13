@@ -5,11 +5,11 @@
    Tier 4 says "too vivid for your colouring" (TIER_TEXT, js/engine.js). The property: on random skins (a word,
    or a photo's colour) and colours (the library's and random ones), a colour in tier 4 has a chroma rule that
    fails, as verify/tiers.js defines it (under tier2Floor, or its shortfall alone keeps the score under
-   tier2Score). Valet 1.38 does not keep it: tierOf gives tier 4 to any failing colour whose chroma score is
-   under 0.99, and a warm colour too close to a warm skin (merge) is called too vivid. So the property is
-   EXPECTED TO FAIL: this test passes while fast-check finds a counterexample, and fails, asking for EXPECT to
-   be set to 'holds', once it no longer does. verify/tier4.js counts the cases. A second property, expected to
-   hold, checks that verify/tiers.js rebuilds Valet's own tier.
+   tier2Score). Until 1.39 Valet did not keep it: tierOf gave tier 4 to any failing colour whose chroma score
+   was under 0.99, and a warm colour too close to a warm skin (merge) was called too vivid; this test then
+   expected the property to fail (EXPECT 'fails'). Since 1.39 tier 4 is given only when the chroma rule's own
+   score is under tier2Floor, and the property holds. verify/tier4.js counts the cases. A second property
+   checks that verify/tiers.js rebuilds Valet's own tier (its 'floor' rule).
 
    fast-check is not part of Valet: install it once with (cd verify && npm install). Without it this file
    says so and is skipped. */
@@ -21,8 +21,8 @@ for (const from of ['fast-check', path.join(__dirname, '..', 'verify', 'node_mod
 }
 if (!fc) { console.log('tier4: SKIPPED, fast-check is not installed (cd verify && npm install)'); process.exit(0); }
 
-// 'fails' until tier 4 is given only when the chroma rule fails; then 'holds'
-const EXPECT = 'fails';
+// 'holds' since 1.39, when tier 4 became the chroma rule's own failing (until then 'fails')
+const EXPECT = 'holds';
 
 if (!global.window) global.window = {};
 require(path.join(__dirname, 'load'))(['colour', 'vision', 'patterns', 'data', 'garments', 'rules', 'engine']);
@@ -51,7 +51,7 @@ const pair = fc.tuple(skin, colour);
 
 // expected to hold: the rebuilt tier is Valet's
 count++;
-try { fc.assert(fc.property(pair, ([p, h]) => { const { s, q } = judge(p, h); return T.tierFrom(q, 'any') === s.tier; }), { seed, numRuns }); }
+try { fc.assert(fc.property(pair, ([p, h]) => { const { s, q } = judge(p, h); return T.tierFrom(q, 'floor') === s.tier; }), { seed, numRuns }); }
 catch (e) { fails++; console.log('✗ verify/tiers.js rebuilds Valet\'s tier\n ', e.message.split('\n').slice(0, 4).join('\n  ')); }
 
 // the invariant, expected to fail for now
