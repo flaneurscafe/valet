@@ -8,13 +8,21 @@ bounds) give the same branch. Proved here:
 
   1. A margin on one input at a time (the contrast, as Valet's "depends on your contrast" does, or any
      of the other four). Each verdict covers one unbroken stretch of that input (lemma), so checking
-     the two ends of the margin, as Valet does, is exact, and widening never makes either the ends'
-     check or the full check (every reading within m) more confident.
-  2. A margin on all five inputs at once (a box, each input's margin its own). Widening never makes
-     the box's verdict more confident; and checking the box's corners is exact, for every pair of
-     inputs and for all five: every threshold in the rule moves one way with each input.
-  3. That the proofs depend on the rule's shape: a deliberately broken copy (a framed step far from
-     the face's own contrast called stark) breaks the lemma and the ends' check, and Z3 gives an example.
+     the two ends of the margin, as Valet does, is exact, and widening never makes the ends' check
+     more confident.
+  2. A margin on all five inputs at once (a box, each input's margin its own). Checking the box's
+     corners is exact, for every pair of inputs and for all five: every threshold in the rule moves
+     one way with each input.
+  3. That these depend on the rule's shape: a deliberately broken copy (a framed step far from the
+     face's own contrast called stark) breaks the lemma, the ends' check and its invariant, and Z3
+     gives an example.
+
+The full check's invariant (every reading within m, on one input or on the box) is also checked, but it
+holds for any rule whatever: the narrow margin lies inside the wide one, so if every reading in the wide
+one agrees, so does every reading in the narrow one. It follows from the definition of confident, not
+from Valet's rule, and the broken copy passes it too. What depends on the rule is the lemma, the
+exactness of checking the ends and the corners, and the invariant for the ends-only check, which is
+what Valet does.
 
 Run: verify/.venv/bin/python verify/prove.py      Exits 1 if anything is not as expected.
 """
@@ -98,7 +106,7 @@ def one_input(Vf, k, B, x, expect="proved", invariants=True):
           z3.Implies(z3.And(B, widen, ends_agree(Vf, x, k, m2)), ends_agree(Vf, x, k, m1)), expect,
           [(k, x[k]), ("dL", x["dL"]), ("dE", x["dE"]), ("m1", m1), ("m2", m2), ("branch", Vf(x))] if expect != "proved" else ())
     if invariants:
-        check("  " + k + ": INVARIANT, widening never makes the full check more confident",
+        check("  " + k + ": widening never makes the full check more confident (true of any rule, by definition)",
               z3.Implies(z3.And(B, widen, all_agree(Vf, x, k, m2)), all_agree(Vf, x, k, m1)))
 
 
@@ -132,7 +140,7 @@ def in_box(y, M):
 # names one y in box M1 with V(y) ≠ V(x); Z3 times out searching the nonlinear ∀ for it, so the ∀ in
 # the hypothesis is given at that same y (an instance of a hypothesis is implied by it, so this proves
 # the claim as stated, for every y).
-check("  INVARIANT, widening never makes the box's verdict more confident",
+check("  widening never makes the box's full check more confident (true of any rule, by definition)",
       z3.Implies(z3.And(B, wider, z3.Implies(in_box(y, M2), V(y) == V(x)), in_box(y, M1)), V(y) == V(x)))
 
 
@@ -157,7 +165,7 @@ for ks in itertools.combinations(INPUTS, 2):
     check("  checking the corners of a " + "-".join(ks) + " box is exact", corners_exact(list(ks)))
 check("  checking the 32 corners of the five-input box is exact", corners_exact(list(INPUTS)))
 
-print("\n3. A broken copy of the rule, to show the proofs depend on its shape (each expected to fail)")
+print("\n3. A broken copy of the rule, to show the proofs depend on its shape (each expected to fail, but the last)")
 
 
 def V_broken(x):
@@ -166,7 +174,7 @@ def V_broken(x):
     return z3.If(z3.And(v == FRAMED, z3.If(x["dL"] >= x["c"], x["dL"] - x["c"], x["c"] - x["dL"]) > 30), STARK, v)
 
 
-one_input(V_broken, "c", B, x, expect="counterexample", invariants=False)
+one_input(V_broken, "c", B, x, expect="counterexample")   # the full check's invariant still holds: it holds for any rule
 
 print("\n" + ("all as expected" if not failed else str(failed) + " not as expected"))
 sys.exit(1 if failed else 0)

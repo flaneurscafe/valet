@@ -31,9 +31,11 @@ Without fast-check installed, `tests/margin.js` prints that it was skipped and p
 
 A **margin** is a doubt about an input, as `PARAMS.contrastDoubt` is a doubt about the face's contrast. A verdict is **confident** at margin *m* when the readings within *m* of the one taken give the same branch.
 
-1. **A margin on one input** (any of the five). Each verdict covers one unbroken stretch of the input (a lemma). So checking only the two ends of the margin, as Valet does for the contrast, is exact. Widening the margin never makes the verdict more confident, whether only the two ends are checked or every reading within the margin.
-2. **A margin on all five inputs at once** (a box). Widening never makes the verdict more confident. Checking only the box's corners is exact, because every threshold in the rule moves one way with each input.
-3. **The proofs depend on the rule's shape.** A deliberately broken copy, in which a framed step more than 30 from the face's contrast is called stark, breaks the lemma and the ends' check, and Z3 gives an example.
+1. **A margin on one input** (any of the five). Each verdict covers one unbroken stretch of the input (a lemma). So checking only the two ends of the margin, as Valet does for the contrast, is exact, and widening the margin never makes the ends' check more confident.
+2. **A margin on all five inputs at once** (a box). Checking only the box's corners is exact, because every threshold in the rule moves one way with each input.
+3. **The proofs depend on the rule's shape.** A deliberately broken copy, in which a framed step more than 30 from the face's contrast is called stark, breaks the lemma, the ends' check and its invariant, and Z3 gives an example.
+
+**What is a property of Valet, and what is not.** `prove.py` also proves that widening never makes the *full* check (every reading within the margin, on one input or on the box) more confident. That holds for any rule whatever: the narrow margin lies inside the wide one, so if every reading in the wide one gives the same verdict, so does every reading in the narrow one. It is a consequence of the definition of confident, not a property of Valet, and the broken copy passes it too. The results that depend on Valet's rule are the one-stretch lemma, the exactness of checking the ends and the corners, and the invariant for the ends-only check. Together they are what makes Valet's own two-end check of the contrast safe.
 
 Every proof also checks that its hypotheses can hold together, so none is vacuous.
 
@@ -45,7 +47,7 @@ Every proof also checks that its hypotheses can hold together, so none is vacuou
 
 # verify/skinrange.js: is "your exact skin" the worst and best over the whole range?
 
-`scoreColour` (js/engine.js) gives each colour `tierSkin` and `tierSkinBest`, the worst and best tier over the skin's range. It scores only the points `skinRangeOf` samples: 8 for a skin word and 14 for a photo. This script samples each range densely, re-reads the face at every point as Valet does (`_skinVariant`), and compares.
+`scoreColour` (js/engine.js) gives each colour `tierSkin` and `tierSkinBest`, the worst and best tier over the skin's range. Until 1.38 it scored only the points `skinRangeOf` samples: 8 for a skin word and 14 for a photo. Since 1.38 it also scores the points where the face's contrast turns, and the two points of the range nearest to the colour and farthest from it (`skinPointsFor`). This script samples each range densely, re-reads the face at every point as Valet does (`_skinVariant`), and compares.
 
 - **Skins:** 288 in all: 60 words (10 depths × 3 undertones × 2 hairs) and 228 photos.
 - **Colours:** all 82 in the library.
@@ -54,7 +56,51 @@ Every proof also checks that its hypotheses can hold together, so none is vacuou
 
 ```bash
 node verify/skinrange.js [--json file]           # Valet against the dense range; exits 1 if any tier differs
-node verify/skinrange.js --proposal[=grid|aimed] # the same for the fix proposed in the report (a prototype here only)
+node verify/skinrange.js --proposal[=grid|aimed] # the prototype of the 1.38 fix, run on the code before it
 ```
 
-`skinrange-report.txt` is the output of the first command on Valet 1.38 (167 skin–colour pairs differ, of 23,616; 811 before the aimed points and contrast turns): every one, with the cause at the point that differs.
+`skinrange-report.txt` is the output of the first command on Valet 1.38: every skin and colour that differs, with the cause at the point that differs.
+
+## Which points are in the range
+
+Valet re-reads the face at a point of the range through an 8-bit colour value. `analyseProfile` clips the point to the screen's gamut and rounds it to a hex colour, just as a skin typed in or sampled from a photo would be. Rounding moves a point by a median 0.23 ΔE2000. Where the point lies outside the gamut, as on light skins lightened further, clipping moves it by up to 15.
+
+So a point at the range's edge often lands just outside it once rounded. The first report listed photo points that differed at ΔE2000 7.68 to 7.82 from the skin as read, beyond the 7.6 that defines the photo range. Word points were pushed past the rectangle's edge in the same way, by up to 0.17 in lightness and 2.6° in hue.
+
+**Such points do not belong to the range Valet judges.** Every skin a person can enter is a hex colour, and the range is the skins within ΔE2000 7.6 of the reading (for a photo), or within the lightness and hue steps (for a word). A rounded point beyond that is a skin outside the range.
+
+So `skinrange.js` keeps a dense point only if the skin Valet re-reads there, rounded, is still inside the range. A point on the edge backs off toward the reading in steps of 1% until it is, and the script stops if any point it judges lies outside.
+
+Valet's own points are not filtered. About half of its edge points round to just outside the range, and a few out-of-gamut ones much further. A point of Valet's outside the range can only make it more cautious than the range warrants (a "depends" mark or a note where none is due). This check does not count that, and Valet's behaviour is unchanged.
+
+## Reproduce
+
+The script is the same for both versions. Run on the current code, it gives the 1.38 row. For 1.37, run it from a worktree at the tag `v1.37`, with the current `verify/` copied in:
+
+```bash
+node verify/skinrange.js --json /tmp/skinrange-1.38.json
+```
+
+```bash
+git worktree add --detach /tmp/valet-v1.37 v1.37 && cp -r verify /tmp/valet-v1.37/ && node /tmp/valet-v1.37/verify/skinrange.js --json /tmp/skinrange-1.37.json
+```
+
+```bash
+git worktree remove --force /tmp/valet-v1.37
+```
+
+Each takes about a minute and exits 1, since tiers differ. Skin–colour pairs where Valet's worst or best tier differs from the dense one, of 23,616:
+
+| Valet | Word | Photo | All | Within 0.005 of a tier threshold | Real |
+|---|---|---|---|---|---|
+| 1.37 | 16 | 591 | 607 (1 in 39) | 162 | 445 |
+| 1.38 | 13 | 55 | 68 (1 in 347) | 27 | 41 |
+
+- **Near a threshold.** A pair counts as within 0.005 when every tier that differs is within 0.005 of a tier threshold at the point where it differs: the rounding of a colour value decides it.
+- **Earlier counts.** Before points outside the range were left out, the same check counted 811 for 1.37 (40 word, 771 photo) and 167 for 1.38 (35 word, 132 photo). Most of the difference was photo points beyond ΔE2000 7.6 once rounded.
+
+**Limits**
+
+- **A lower bound.** Dense sampling is still sampling, so a tier that turns between two of its points is missed here too. The true miss rates can only be higher than these.
+- **A photo with a skin word beside it.** A photo whose picked skin word differs from it by more than the photo's error adds the word's rectangle to the range (`wordBesidePhoto`). The photo profiles here have no word picked, so that case is not covered.
+- **Only the skins tested.** The two hairs are the demo's and a dark one, and the eyes are the demo's.
