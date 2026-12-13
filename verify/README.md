@@ -71,7 +71,7 @@ So a point at the range's edge often lands just outside it once rounded. The fir
 
 So `skinrange.js` keeps a dense point only if the skin Valet re-reads there, rounded, is still inside the range. A point on the edge backs off toward the reading in steps of 1% until it is, and the script stops if any point it judges lies outside.
 
-Valet's own points are not filtered. About half of its edge points round to just outside the range, and a few out-of-gamut ones much further. A point of Valet's outside the range can only make it more cautious than the range warrants (a "depends" mark or a note where none is due). This check does not count that, and Valet's behaviour is unchanged.
+Valet's own points are not filtered. Counted over every point Valet scores (the fixed points, the contrast's turns and the aimed points), 46% of photo points and 64% of word points round to outside the range, most of them just outside and a few out-of-gamut ones much further (`rangepoints.js`, below). A point of Valet's outside the range can only make it more cautious than the range warrants (a "depends" mark or a note where none is due). This check does not count that, and Valet's behaviour is unchanged.
 
 ## Reproduce
 
@@ -135,4 +135,29 @@ A profile file is one saved from the You tab. Over the 288 skins of `skins.js` a
 `tests/tier4.js` (in `node tests/run.js`) states "tier 4 only when the chroma rule fails" as a fast-check property on random skins and colours. Until 1.39 it was expected to fail (`EXPECT = 'fails'`). It now holds, and the test fails if it stops holding. A second property checks that `tiers.js` rebuilds Valet's tier.
 
 `skins.js` is the grid of 288 skins that `skinrange.js` and `tier4.js` share.
+
+# The 1.40 audit: tier 4 by vividness alone, the skin's range, and its points
+
+`AUDIT-1.40.md` is the log of an audit of earlier fixes, run on Valet 1.40: what was found, the corrections to earlier statements, a principled fix for each finding, and what it would change. These scripts produce its numbers. None changes Valet: the two preloads, and `skinslope.js`, compile `js/engine.js` in memory, for the script that loads them only.
+
+| File | What it does |
+|---|---|
+| `tier4alone.js`, `tier4alone-preload.js` | Tier 4 coded as "vividness alone fails the colour": the score with every other rule set to pass is under `tier2Score`, or chroma's own score is under `tier2Floor`. Runs itself with and without the preload over the grid, the demo and any profile, compares 13 tier and mark fields, then runs `tests/consistency.js` under the preload. |
+| `skinslope.js` | How fast each colour rule moves as the skin moves within its range, read without rounding to a hex colour: the largest change per ΔE2000 of skin where it moves smoothly, and the jumps (a change that does not shrink with the step, bisected to 1e-6 ΔE2000). |
+| `skinspacing.js` | From those slopes (plus a third), the spacing that finds the worst and best tier to within a tolerance, the number of points it takes for the demo and a profile, and its time with the 82 colours. |
+| `rangepoints.js`, `rangepoints-preload.js` | Valet's own points of the range, rounded: how many lie outside it, and the "depends on your exact skin" marks that exist only because of them, as Valet is, with such points left out, and with them rounded inward. |
+
+```bash
+node verify/tier4alone.js [--profile file.json ...]     # about 2.5 min; exits 1 if any tier or mark differs
+node verify/skinslope.js [--bases N] [--step d]          # 24 points per skin by default; the audit used 200, at 0.05 and 0.01
+node verify/skinspacing.js [--profile file.json] [--tol t ...]
+node verify/rangepoints.js [--profile file.json ...]     # about 40 s
+```
+
+On 1.40 (details and examples in `AUDIT-1.40.md`):
+
+- **Tier 4.** No tier or mark differs from 1.39's rule on 23,780 pairs, and `tests/consistency.js` passes, P5 and P7 included. The first clause cannot fire while `tier2Score` ≤ 1 − `colourWeights.chroma` (0.75).
+- **Slopes.** The contrast rule moves up to 0.38 per ΔE2000 of skin, merge 0.15, the score 0.115; temperature, chroma and redness do not move. Jumps: the simultaneous-contrast notes, the white exception (`whiteAboveL`, `columnL`) and CIEDE2000's hue discontinuity.
+- **Spacing.** To within 0.05 of a tier threshold: 2,960 points (0.8 s) for a skin word, about 3.2 million (21 min) for the demo's photo. The range is a finite set of hex colours, 571 for a skin word and 51,738 for the demo's photo, and scoring them all takes 0.1 s and 9 s.
+- **Range points.** Rounded inward, 120 of 3,228 "depends" marks on the grid go, none is gained.
 
