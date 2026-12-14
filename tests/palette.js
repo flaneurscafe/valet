@@ -20,6 +20,8 @@ const same = (where, mine, page) => { n++; if (JSON.stringify(mine) !== JSON.str
 
 Object.keys(rec).forEach(name => {
   const r = rec[name], st = r.state, pg = r.page;
+  // a photo's range judged whole, as the page has it once its background check is done (tools/palette.py waits for it)
+  E.exactSkin.settle(E.seasonProfile(st));
   const a = E.analyseProfile(E.seasonProfile(st));
   // every colour's tier and score, and its mark against the study (the swatch's title and class)
   const fit = ST.fitMarks(st.study, a, nameOf);

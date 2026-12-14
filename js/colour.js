@@ -57,6 +57,14 @@
   /* Out-of-gamut results are clipped per channel, which is good enough for the small
      shifts Valet uses this for (shading a skin tone, drawing lips). */
   function labToHex(lab) { return rgbToHex(xyzToLin(labToXyz(lab)).map(linearToSrgb)); }
+  /* The same before rounding (1.41): the sRGB values 0 to 255 a Lab colour comes to, clipped as labToHex clips
+     them, which round to its hex colour. A hex colour is the cell of values within half a step of it. */
+  function labToRgbF(lab) {
+    return xyzToLin(labToXyz(lab)).map(function (v) {
+      v = Math.max(0, Math.min(1, v));
+      return 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
+    });
+  }
 
   function labToLch(lab) {
     const C = Math.hypot(lab[1], lab[2]);
@@ -188,7 +196,7 @@
 
   window.VC = {
     srgbToLinear: srgbToLinear, linearToSrgb: linearToSrgb,
-    hexToRgb: hexToRgb, rgbToHex: rgbToHex, rgbToLab: rgbToLab, hexToLab: hexToLab, labToHex: labToHex,
+    hexToRgb: hexToRgb, rgbToHex: rgbToHex, rgbToLab: rgbToLab, hexToLab: hexToLab, labToHex: labToHex, labToRgbF: labToRgbF,
     labToLch: labToLch, rgbToOklch: rgbToOklch, oklchToRgb: oklchToRgb, deltaE2000: deltaE2000,
     whiteBalance: whiteBalance, whiteProblem: whiteProblem, hueTemperature: hueTemperature
   };

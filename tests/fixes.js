@@ -23,6 +23,8 @@ const analyses = {};
 rec.cases.forEach(cs => {
   cases++;
   const state = Object.assign(clone(rec.state), { season: cs.season });
+  // a photo's range judged whole, as the page has it once its background check is done (tools/fixes.py waits for it)
+  if (!analyses[cs.season]) E.exactSkin.settle(E.seasonProfile(state));
   const a = analyses[cs.season] || (analyses[cs.season] = E.analyseProfile(E.seasonProfile(state)));
   const src = rec.outfits[cs.i], o = O.normOutfit(clone(src));
   const checks = E.checkOutfit(O.engineOutfit(o, state, nameOf), a);

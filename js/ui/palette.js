@@ -87,6 +87,7 @@
     const atFace = scored.filter(function (s) { return s.tier <= 2; }).length, nDay = scored.filter(function (s) { return s.checkDaylight; }).length;
     // how settled it is, first (1.27): safe, a test settles it, or your exact skin (study.js, settledLine)
     let html = '<p class="pal-sum">' + (V.state.season !== 'winter' ? '<strong>' + V.state.season.charAt(0).toUpperCase() + V.state.season.slice(1) + '.</strong> ' : '') + esc(ST.settledLine(scored)) +
+      (V.skinChecking && V.analysis && V.skinChecking === V.analysis.skinKey ? ' <span class="pal-checking">Checking your exact skin… Valet is judging every colour against each skin your photo could be, in the background: the marks may change in a few seconds.</span>' : '') +
       ' ' + (scored.length - atFace) + ' of the ' + scored.length + ' named colours belong below the belt or in small doses. Colours alike on cloth are shown as one.</p>';
     if (palView === 'tier') {
       html += [1, 2, 3, 4].map(function (t) {

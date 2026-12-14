@@ -33,7 +33,7 @@
     // as often as it crosses it out (How it works, section 10)
     const closeSoft = function (k) { return !!best[k].s.closeOnly; };
     // A clash fails only if it holds across the whole range of your skin, as Valet allows for how it was
-    // read (analyseProfile, skinRangeOf; 1.27). One that holds only somewhere in that range depends on your
+    // read (analyseProfile, skinRangeOf; 1.27; since 1.41 at every hex colour of it, exactSkin). One that holds only somewhere in that range depends on your
     // exact skin and is a note. Until 1.27 a skin typed in made every clash a note and a skin from a photo with
     // white paper made every clash count, but a photo reads skin less reliably than words (section 2), so
     // the source no longer decides: the range does, the same for both.

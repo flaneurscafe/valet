@@ -14,7 +14,7 @@ const FILE = path.join(__dirname, 'regression.json');
 let seed = 20261120; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; const pick = a => a[Math.floor(rnd() * a.length)];
 const hexes = D.colours.map(c => c.hex);
 const A = [D.demo, Object.assign({}, D.demo, { season: 'summer', redness: 'marked', underEye: 'deep' }),
-  { samples: { skin: '#5b3a29', hair: '#1c1614', eyes: '#2a1c14' }, manual: { skin: true, hair: true, eyes: true }, named: {}, hairStyle: 'none' }].map(p => E.analyseProfile(p));
+  { samples: { skin: '#5b3a29', hair: '#1c1614', eyes: '#2a1c14' }, manual: { skin: true, hair: true, eyes: true }, named: {}, hairStyle: 'none' }].map(p => { E.exactSkin.settle(p); return E.analyseProfile(p); });   // a photo's range judged whole (1.41), as on the page
 function outfit() {
   const o = {};
   G.POSITIONS.forEach(pos => {

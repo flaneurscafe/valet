@@ -22,5 +22,9 @@ window.VENGINE.ORDER.forEach(n => {
 const files = fs.readdirSync(path.join(__dirname, '..', 'js', 'checks')).filter(f => f.endsWith('.js'));
 files.forEach(f => { if (window.VENGINE.ORDER.indexOf(f.replace(/\.js$/, '')) < 0) problems.push('js/checks/' + f + ' is not in the engine\'s ORDER, so it never runs'); });
 srcs.forEach(s => { if (!fs.existsSync(path.join(__dirname, '..', s))) problems.push(s + ' is in index.html but does not exist'); });
+// the background check of a photo's range (1.41) loads its own scripts: each must exist and come before engine.js in the page
+const worker = fs.readFileSync(path.join(__dirname, '..', 'js', 'skinworker.js'), 'utf8').match(/\[((?:'[a-z]+',? ?)+)\]\.map/);
+if (!worker) problems.push('js/skinworker.js: its list of scripts was not found');
+else worker[1].match(/[a-z]+/g).forEach(n => { const f = 'js/' + n + '.js'; if (at(f) < 0) problems.push('js/skinworker.js loads ' + f + ', which the page does not'); else if (at(f) > eng) problems.push('js/skinworker.js loads ' + f + ', which comes after engine.js'); });
 if (problems.length) { console.log('scripts: ' + problems.length + ' problem(s)'); problems.forEach(p => console.log('  ' + p)); process.exit(1); }
-console.log('scripts: index.html loads all ' + srcs.length + ' scripts, the ' + files.length + ' checks in order');
+console.log('scripts: index.html loads all ' + srcs.length + ' scripts, the ' + files.length + ' checks in order; the background check of a photo\'s range loads ' + worker[1].match(/[a-z]+/g).length + ' of them');

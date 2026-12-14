@@ -207,7 +207,8 @@ profiles.forEach(pr => {
   const valetPts = pr.kind === 'word'
     ? [-1, 0, 1].flatMap(i => [-1, 0, 1].map(j => [i, j])).filter(([i, j]) => i || j).map(([i, j]) => wordPoint(skin, i * skinDoubtL(skin[0]), j * P.skinToneDoubt))
     : null;
-  if (valetPts) {
+  // since 1.41 a word's range is judged at every hex colour of it (engine.js, exactSkin) and keeps no points
+  if (valetPts && a.skinRange.length) {
     // the variant profiles keep no lab of their own, so compare what Valet read at each: its skin
     // (since 1.38 skinRange goes on with the points where the contrast turns; the first 8 are skinRangeOf's)
     const theirs = a.skinRange.slice(0, 8).map(v => v.lab.skin), mine = valetPts.map(v => VC.hexToLab(VC.labToHex([clamp(v.lab[0], 0, 100), v.lab[1], v.lab[2]])));

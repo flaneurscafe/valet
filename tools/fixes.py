@@ -21,7 +21,19 @@ import asyncio, json, os, pathlib, sys
 from playwright.async_api import async_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PAGE = (ROOT / 'index.html').as_uri()
+
+# Served over http, not opened as a file (1.41): a photo's range is judged whole by a background worker
+# (js/skinworker.js), which a browser does not start for a page opened from a file. The record is the page as
+# it stands once that check is done.
+def serve(root):
+    import functools, http.server, threading
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a): pass
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(root)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
+PAGE = serve(ROOT)
+SETTLED = "!window.VAPP.skinChecking"
 RECORD = ROOT / 'tests' / 'fixes.json'
 N, SEASONS = int(os.environ.get('FIXN', 60)), ['winter', 'summer', 'autumn']   # FIXN=… for a quicker partial run
 
@@ -51,6 +63,8 @@ RUN = r"""async ([o, season]) => {
   const canon = x => JSON.stringify(x, Object.keys(x).sort());
   // the season changes the colouring: worked out once per case; each fix then starts from a fresh copy
   if (V.state.season !== season) { V.state.season = season; V.update(); }
+  // a photo's range judged whole in the background (1.41): wait for it
+  for (let i = 0; i < 1200 && V.skinChecking; i++) await new Promise(r => setTimeout(r, 100));
   const set = () => { V.state.outfit = O.normOutfit(JSON.parse(src)); window.VWARD.render(); };
   set();
   const rows = [...document.querySelectorAll('#ovChecks li[data-ci]')].map(li => ({ ci: +li.dataset.ci,
@@ -84,6 +98,7 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(PAGE); await pg.wait_for_timeout(600)
         await pg.evaluate("document.querySelector('#welcomeDemo').click()"); await pg.wait_for_timeout(600)
+        await pg.wait_for_function(SETTLED, timeout=120000)
         await pg.evaluate("document.querySelector('.tabs [data-tab=outfit]').click()"); await pg.wait_for_timeout(300)
         outfits = await pg.evaluate(MAKE, N)
         # the profile the fixes are worked out for (the demo), as the page holds it, for tests/fixes.js

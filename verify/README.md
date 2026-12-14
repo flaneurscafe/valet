@@ -161,3 +161,27 @@ On 1.40 (details and examples in `AUDIT-1.40.md`):
 - **Spacing.** To within 0.05 of a tier threshold: 2,960 points (0.8 s) for a skin word, about 3.2 million (21 min) for the demo's photo. The range is a finite set of hex colours, 571 for a skin word and 51,738 for the demo's photo, and scoring them all takes 0.1 s and 9 s.
 - **Range points.** Rounded inward, 120 of 3,228 "depends" marks on the grid go, none is gained.
 
+
+# verify/skinall.js: the skin's range judged whole (1.41)
+
+Since 1.41 Valet judges every colour against every hex colour of the skin's range (`js/engine.js`, `exactSkin`): a word's on the page, a photo's in a background worker (`js/skinworker.js`). The range is defined as every hex colour some skin in it would be entered as: a hex colour stands for its cell of sRGB values (those within half a step of it, which round to it), and it is in the range when its cell reaches into the range, not only when its own value lies in it. A skin beyond the screen's gamut is entered clipped, so a cell on the gamut's edge (a channel at 0 or 255) reaches out to every colour that clips into it.
+
+How Valet decides it, and how `skinall.js` decides it another way:
+
+| Range | Valet (`wordCells`, `photoCells`) | `skinall.js` |
+|---|---|---|
+| A word's (a surface: lightness by undertone) | Triangles of sRGB values, each under an eighth of a step, tested against each cell by the separating-axis test | A 2400 × 600 grid of the surface: the cells the samples fall in (surely in), and those within half a step plus the grid's spacing (possibly in) |
+| A photo's (a solid: within ΔE2000 `photoSkinErr` of the reading) | A cell is in when its nearest point is within the radius: centre and corners first; near the edge, a search from the nearest corner and from the nearest point of a 4 × 4 × 4 lattice (8 points reaching out on the gamut's edge) | The nearest point sought on a 9 × 9 × 9 lattice (12 points reaching out on the gamut's edge) and by a search from its eight nearest points |
+
+Both use the same definition; `tests/skinexact.js` fails if Valet's list misses a colour the check finds surely in, holds one outside what the check allows, or gives other marks than the whole range (on random skin words, and on the demo and a deep photo). A photo's cell whose nearest point is within 0.002 of the radius may be listed either way at the precision of either search; those are counted.
+
+```bash
+node verify/skinall.js [--shard i/n] [--profile file.json ...] [--json out.json]   # the grid: about 7 h of one core; 8 shards take about an hour
+```
+
+On 1.41, the 288 skins of `verify/skins.js`, the demo and a profile (23,780 skins and colours):
+
+- **The lists.** The two agree on every colour of every range. A word's range is 378 to 1,156 colours (median 822); a photo's 28,314 to 101,789 (median 62,441); the demo's 60,934. For words, measured on the 48 skin words and a profile (48,392 colours) against the 2400 × 600 grid: no sampled colour is missing, and no listed colour lies more than 0.007 of a step beyond the surface, the grid's spacing included.
+- **The marks.** Valet's worst and best tier, and best in a small piece at the neck, equal those over the whole range for every pair; in 2 the mark turns on a colour within 0.002 of a photo's radius, which Valet leaves out.
+- **Against 1.40.** Its points gave another worst or best tier for 419 of 23,616 pairs (51 of 4,920 on skin words, 368 of 18,696 on photos), about 1 in 56. "Depends on your exact skin": 402 → 416 marks on words, 2,826 → 2,994 on photos. A clash that suits somewhere in the range (a note, not a failure): 315 → 331 and 1,668 → 1,708.
+- **Getting there.** A first version of Valet's photo search started only from the nearest corner, and missed 2 colours near grey, where CIEDE2000's hue term bends the distance inside a cell; a first version of both measured distances clipped to the screen, and so left out the colours that a skin beyond the gamut is entered as. Both are fixed in what 1.41 ships.

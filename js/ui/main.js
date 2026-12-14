@@ -64,7 +64,7 @@
      palette is rebuilt from it with the current rules, and any colour whose tier differs from the
      saved palette is listed. A file with a palette but no colouring gets its colouring from the
      palette, as set by hand. */
-  const VERSION = '1.40';
+  const VERSION = '1.41';
   function paletteFor(season) {
     const a = E.analyseProfile(E.seasonProfile(V.state, season)); if (!a) return null;
     const r1 = function (x) { return Math.round(x * 10) / 10; };
@@ -182,8 +182,40 @@
   }
 
   /* ---------- Update cycle ---------- */
+  /* A photo's skin range judged whole (1.41): js/skinworker.js reads the face at every hex colour of the range in
+     the background, once per profile (engine.js, exactSkin: kept by the skin's hex and the rest of the profile it
+     is read with). Until it is done, and in a browser that cannot run it, the points of the range stand in, and
+     the Palette says the check is running. The last four results are kept in the browser for this version. */
+  const EXACT_STORE = 'valet.exactSkin';
+  let skinWorker = null;
+  V.skinChecking = null;
+  function keptExact() {
+    try { const x = JSON.parse(localStorage.getItem(EXACT_STORE)); return x && x.version === VERSION && Array.isArray(x.entries) ? x.entries : []; } catch (e) { return []; }
+  }
+  function checkExactSkin() {
+    const a = V.analysis;
+    if (!a || !E.exactSkin.pending(a)) return;
+    const key = a.skinKey, kept = keptExact().find(function (x) { return x[0] === key; });
+    if (kept) { E.exactSkin.set(key, kept[1]); return; }
+    if (V.skinChecking === key || V.skinCheckFailed === key) return;
+    if (skinWorker) skinWorker.terminate();
+    const stop = function () { if (skinWorker) skinWorker.terminate(); skinWorker = null; V.skinChecking = null; };
+    try { skinWorker = new Worker('js/skinworker.js?v=' + VERSION); } catch (e) { stop(); V.skinCheckFailed = key; return; }
+    V.skinChecking = key;
+    skinWorker.onmessage = function (ev) {
+      E.exactSkin.set(ev.data.key, ev.data.tiers);
+      try {
+        localStorage.setItem(EXACT_STORE, JSON.stringify({ version: VERSION, entries: [[ev.data.key, ev.data.tiers]].concat(keptExact().filter(function (x) { return x[0] !== ev.data.key; })).slice(0, 4) }));
+      } catch (e) { /* storage unavailable */ }
+      stop();
+      update(true);
+    };
+    skinWorker.onerror = function () { stop(); V.skinCheckFailed = key; update(true); };
+    skinWorker.postMessage({ key: key, profile: JSON.parse(key) });
+  }
   function update(keepSamplers) {
     V.analysis = E.analyseProfile(E.seasonProfile(V.state));
+    checkExactSkin();
     warmPairs();
     renderSeason();
     save();

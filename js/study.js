@@ -236,12 +236,12 @@
   }
   /* Which way the skin would have to differ for a colour to drop (lighter, darker, pinker, more golden). */
   function skinSide(s, a) {
-    if (!a || !a.skinRange) return 'different';
-    const v = E.skinPointsFor(s.hex, a).filter(function (x) { return E.scoreColour(s.hex, x).tier === s.tierSkin; }), sk = a.lab.skin, words = [];
-    if (!v.length) return 'different';
-    if (v.some(function (x) { return x.lab.skin[0] > sk[0] + 1; })) words.push('lighter');
-    if (v.some(function (x) { return x.lab.skin[0] < sk[0] - 1; })) words.push('darker');
-    if (!words.length || v.some(function (x) { return Math.abs(x.lab.skin[0] - sk[0]) <= 1; })) words.push('different in colour');
+    // the sides of the skin where the worst tier falls, as scoreColour found them over the range (skinWhere)
+    const w = s.skinWhere || 0, words = [];
+    if (!a || !a.skinRange || !w) return 'different';
+    if (w & 1) words.push('lighter');
+    if (w & 2) words.push('darker');
+    if (!words.length || w & 4) words.push('different in colour');
     return words.join(' or ');
   }
   /* How settled the palette is (1.27): the line at the top of the Palette and the card. Of the colours at the

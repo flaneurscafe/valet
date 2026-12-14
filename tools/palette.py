@@ -19,7 +19,19 @@ import asyncio, json, pathlib, re, sys
 from playwright.async_api import async_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PAGE = (ROOT / 'index.html').as_uri()
+
+# Served over http, not opened as a file (1.41): a photo's range is judged whole by a background worker
+# (js/skinworker.js), which a browser does not start for a page opened from a file. The record is the page as
+# it stands once that check is done.
+def serve(root):
+    import functools, http.server, threading
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a): pass
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(root)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
+PAGE = serve(ROOT)
+SETTLED = "!window.VAPP.skinChecking"
 RECORD = ROOT / 'tests' / 'palette.json'
 
 # the colourings: changes to the demo profile
@@ -96,6 +108,7 @@ async def main():
             await pg.evaluate("document.querySelector('#welcomeDemo').click()"); await pg.wait_for_timeout(500)
             await pg.evaluate("document.querySelector('.tabs [data-tab=colour]').click()"); await pg.wait_for_timeout(300)
             await pg.evaluate(SET, prof); await pg.wait_for_timeout(300)
+            await pg.wait_for_function(SETTLED, timeout=120000)
             rec[name] = {'profile': prof, 'state': await pg.evaluate("(() => { const s = JSON.parse(JSON.stringify(window.VAPP.state)); delete s.outfit; delete s.wardrobe; delete s.garments; return s; })()"), 'page': await pg.evaluate(READ)}
             await pg.close()
         await b.close()
