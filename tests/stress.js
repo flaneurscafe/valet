@@ -34,7 +34,9 @@ function randomOutfit(){
 }
 const problems={}; const bad=(k,msg)=>{ (problems[k]=problems[k]||[]).length<3 && problems[k].push(msg); problems[k].n=(problems[k].n||0)+1; };
 let n=0, checksTotal=0;
-for (let i=0;i<6000;i++){
+// before a commit the first 600 outfits of the same seeded run, at release all 6,000 (tests/size.js)
+const SIZE=require('./size'), N_OUT=SIZE.n(600,6000);
+for (let i=0;i<N_OUT;i++){
   const o=randomOutfit(), a=pick(aList); let checks, v;
   try { checks=E.checkOutfit(o,a); v=E.verdict(checks); E.skinClashes(o,a); } catch(e){ bad('EXCEPTION', e.message+' | '+(e.stack||'').split('\n')[1]); continue; }
   n++; checksTotal+=checks.length;
@@ -50,4 +52,4 @@ for (let i=0;i<6000;i++){
 }
 console.log('outfits checked:', n, '| checks:', checksTotal);
 for (const [k,v] of Object.entries(problems)) { console.log('\n##', k, '×'+v.n); v.forEach(m=>console.log('  -', m)); }
-if (!Object.keys(problems).length) console.log('stress: no problems found'); else process.exit(1);
+if (!Object.keys(problems).length) console.log('stress: no problems found ('+n+' outfits'+SIZE.note([[N_OUT,6000,'outfits']])+')'); else process.exit(1);

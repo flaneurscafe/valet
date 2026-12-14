@@ -25,7 +25,9 @@ const profile = o => ({ samples: { white: null, skin: lch(o.sL, Math.max(8, 28 -
   manual: { skin: true, hair: true, eyes: true }, named: {}, useWhite: true, hairStyle: o.hs, grey: 0, season: 'winter', redness: o.red, underEye: 'none',
   undertone: o.ut, clarity: o.cl, paleTest: null, eyeName: o.ey, measurements: {} });
 const colourings = [];
-for (let i = 0; i < 250; i++) {
+// before a commit the first 25 colourings of the same seeded set, at release all 250 (tests/size.js)
+const SIZE = require('./size'), N_COL = SIZE.n(25, 250);
+for (let i = 0; i < N_COL; i++) {
   const p = profile({ sL: 25 + rnd() * 67, sh: 50 + rnd() * 14, hL: 6 + rnd() * 80, hs: pick(['none', 'short', 'short', 'long']), ey: pick(EYES),
     ut: pick([null, null, 'cool', 'warm', 'neutral']), cl: pick([null, null, 'soft', 'clear', 'neither']), red: pick(['none', 'none', 'mild', 'marked']) });
   colourings.push({ p, a: E.analyseProfile(p) });
@@ -76,5 +78,5 @@ const NAMES = { V1: 'the classics never fail', V2: 'three colours that fight nev
   V4: 'a colour marked "depends" is said to depend, and blocks "Good outfit" only where a test could fail it', V5: 'clear mistakes are caught', V6: '"One fix away" promises only that nothing fails' };
 const broken = Object.keys(fails);
 broken.forEach(k => { console.log('✗ ' + k + ' ' + NAMES[k] + ': ' + fails[k].length + ' case(s), e.g.'); fails[k].slice(0, 3).forEach(x => console.log('    ' + x)); });
-console.log(broken.length ? 'verdicts: ' + broken.length + ' of 6 promises broken' : 'verdicts: the Dresser keeps its 6 promises (' + colourings.length + ' colourings, ' + n + ' checks)');
+console.log(broken.length ? 'verdicts: ' + broken.length + ' of 6 promises broken' : 'verdicts: the Dresser keeps its 6 promises (' + colourings.length + ' colourings, ' + n + ' checks' + SIZE.note([[N_COL, 250, 'colourings']]) + ')');
 process.exit(broken.length ? 1 : 0);

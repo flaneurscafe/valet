@@ -24,4 +24,4 @@ edit('index.html', function (s) {
   s = s.replace(/Version \d+(?:\.\d+)+\./, function () { n++; return 'Version ' + v + '.'; });
   return s;
 });
-console.log('Valet ' + v + ': ' + n + ' places set. Run node tests/run.js, and add an entry to the revision notes.');
+console.log('Valet ' + v + ': ' + n + ' places set. Run node tests/run.js, and add an entry to the revision notes; once committed, run node tests/run.js --release on the commit before tagging it (MAINTAINING.md, section 7).');

@@ -12,6 +12,8 @@
 global.window = {};
 require('./load')(['colour', 'vision', 'patterns', 'data', 'garments', 'rules', 'engine', 'suggest', 'outfit', 'study']);
 const E = window.VENGINE, D = window.VDATA, VC = window.VC, PAR = window.VRULES.PARAMS;
+// before a commit the start of each set, at release all of it (tests/size.js)
+const SIZE = require('./size'), N_ALL = SIZE.n(60, 600), N_RANGE = SIZE.n(6, 150), N_RAMP = SIZE.n(12, 120);
 const lch = (L, C, h) => VC.labToHex([L, C * Math.cos(h * Math.PI / 180), C * Math.sin(h * Math.PI / 180)]);
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const pick = a => a[Math.floor(rnd() * a.length)];
 const EYES = D.features.eyes.map(e => e.id), lib = D.colours;
@@ -52,7 +54,7 @@ const rotLch = (hex, dL, dh) => { const l = VC.labToLch(VC.hexToLab(hex)), L = M
 // the offset along one direction of Lab that is ΔE2000 7.6 from the reading, found here, not taken from the engine
 const at76 = (hex, dir) => { const l = VC.hexToLab(hex); let lo = 0, hi = 40; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (VC.deltaE2000(l, [l[0] + dir[0] * m, l[1] + dir[1] * m, l[2] + dir[2] * m]) < 7.6) lo = m; else hi = m; } return dir.map(x => x * lo); };
 const safeAt = (a) => lib.filter(c => { const s = E.scoreColour(c.hex, a); return s.tier <= 2 && !marked(s); });
-base.forEach(o => {
+base.slice(0, N_ALL).forEach(o => {
   const a = A(o);
   lib.forEach(c => {
     n++;
@@ -99,8 +101,8 @@ base.forEach(o => {
   const aL = A(with_(o, { hL: Math.min(95, o.hL + 3) }));
   if (aL.contrast < a.contrast) lib.forEach(c => { const s = E.scoreColour(c.hex, a); if (s.tier <= 2 && !marked(s) && T(c.hex, aL) > 2) bad('P10', c.name + ' tier ' + s.tier + ' → ' + T(c.hex, aL) + ' (' + say(o) + ')'); });
 });
-// P11 to P14 on the first 150 colourings (each judges every colour against a range of skins)
-base.slice(0, 150).forEach(o => {
+// P11 to P14 on the first 150 colourings (6 before a commit) (each judges every colour against a range of skins)
+base.slice(0, N_RANGE).forEach(o => {
   const p = profile(o), a = E.analyseProfile(p), safe = safeAt(a);
   // P11: the skin word a step off in lightness (5 on light skin, 8 on deep), the tone a step off, and the corners
   const dl = PAR.skinDoubtL.light + (PAR.skinDoubtL.deep - PAR.skinDoubtL.light) * Math.max(0, Math.min(1, (PAR.skinDoubtL.lightL - a.lab.skin[0]) / (PAR.skinDoubtL.lightL - PAR.skinDoubtL.deepL)));
@@ -131,7 +133,7 @@ base.slice(0, 150).forEach(o => {
   });
 });
 // P4: along a ramp of chroma at fixed hue and lightness; a change within 0.01 of a threshold is the hex's rounding
-base.slice(0, 120).forEach(o => {
+base.slice(0, N_RAMP).forEach(o => {
   const a = A(o);
   for (let L = 20; L <= 90; L += 10) for (let h = 0; h < 360; h += 30) {
     let prev = null;
@@ -148,4 +150,4 @@ base.slice(0, 120).forEach(o => {
 let failed = 0;
 Object.keys(P).forEach(k => { const f = fails[k] || []; if (f.length) { failed++; console.log('✗ ' + k + ' ' + P[k] + ': ' + f.length + ' cases, e.g.\n    ' + f.slice(0, 3).join('\n    ')); } else if (process.env.VERBOSE) console.log('✓ ' + k + ' ' + P[k]); });
 if (failed) { console.log('consistency: ' + failed + ' of ' + Object.keys(P).length + ' properties broken'); process.exit(1); }
-console.log('consistency: the colour rules agree (' + Object.keys(P).length + ' properties, ' + base.length + ' colourings, ' + n + ' colour judgements)');
+console.log('consistency: the colour rules agree (' + Object.keys(P).length + ' properties, ' + N_ALL + ' colourings, ' + n + ' colour judgements' + SIZE.note([[N_ALL, 600, 'colourings'], [N_RANGE, 150, 'colourings against a range of skins (P11 to P14)'], [N_RAMP, 120, 'colourings along ramps']]) + ')');

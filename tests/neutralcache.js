@@ -10,7 +10,9 @@
         in capitals, under random neutralSnapDE and freeC (the kept answers must follow each change);
      2. when the library changes (a colour added, then taken away again) the kept answers follow it;
      3. for scoreColour, whole, on random colourings (a skin typed in, judged at every hex colour of its range)
-        and the demo (a photo), under the thresholds as set.
+        and the demo (a photo), under the thresholds as set;
+     4. the promise the kept answers rest on, that the library is never edited in place, is enforced in every
+        run (tests/load.js): an edit in place, even one undone, and a library replaced and not put back fail.
    fast-check is not part of Valet: install it once with (cd verify && npm install). Without it the test is
    skipped. */
 'use strict';
@@ -53,13 +55,14 @@ check('wardrobeNeutral and freeColour under random thresholds', fc.property(fc.a
   } finally { PARAMS.neutralSnapDE = SNAP; PARAMS.freeC = FREE; }
 }));
 
-// 2. the library changes: a colour added (a neutral or not), then taken away
+// 2. the library changes: a colour added (a neutral or not), then taken away. The library is never edited in
+//    place (tests/load.js freezes it): a changed library is a new array on VDATA, which is how the engine sees it
 check('the kept answers follow the library', fc.property(colour, fc.boolean(), fc.integer({ min: -3, max: 3 }), (h, neutral, dr) => {
   const x = VC.hexToRgb(h), near = VC.rgbToHex([Math.max(0, Math.min(255, x[0] + dr)), x[1], x[2]]);
   const before = both(h);
-  lib.push({ name: 'Test colour', hex: near, family: neutral ? 'Neutral' : 'Test' });
+  D.colours = lib.concat([{ name: 'Test colour', hex: near, family: neutral ? 'Neutral' : 'Test' }]);
   let ok;
-  try { ok = JSON.stringify(both(h)) === JSON.stringify(fresh(() => both(h))); } finally { lib.pop(); }
+  try { ok = JSON.stringify(both(h)) === JSON.stringify(fresh(() => both(h))); } finally { D.colours = lib; }
   return ok && JSON.stringify(both(h)) === JSON.stringify(before) && JSON.stringify(before) === JSON.stringify(fresh(() => both(h)));
 }));
 
@@ -79,5 +82,23 @@ check('scoreColour with kept and fresh answers', fc.property(profile, fc.array(c
   return kept === now;
 })), Number(process.env.FC_RUNS_SCORE || 40));
 
+// 4. the library is never edited in place (tests/load.js): an edit throws at once, a library replaced and not
+//    put back fails the run at exit, and one put back passes. Each in a Node of its own, as a test file runs.
+const { spawnSync } = require('child_process');
+const LOAD = JSON.stringify(path.join(__dirname, 'load'));
+const guardCases = [
+  ['a colour edited in place', "D.colours[0].family = 'Test';", false],
+  ['a colour edited and put back', "const f = D.colours[3].family; D.colours[3].family = 'Test'; D.colours[3].family = f;", false],
+  ['a colour swapped in the array and put back', "const c = D.colours[0]; D.colours[0] = Object.assign({}, c, { family: 'Test' }); D.colours[0] = c;", false],
+  ['a colour added in place', "D.colours.push({ name: 'Test', hex: '#123456', family: 'Neutral' });", false],
+  ['the library replaced and not put back', "D.colours = D.colours.concat([{ name: 'Test', hex: '#123456', family: 'Neutral' }]);", false],
+  ['the library replaced and not put back, the run ending with exit 0', "D.colours = D.colours.concat([]); process.exit(0);", false],
+  ['the library replaced, then put back', "const l = D.colours; D.colours = l.concat([{ name: 'Test', hex: '#123456', family: 'Neutral' }]); D.colours = l;", true],
+  ['the library read only', "D.colours.forEach(c => c.hex.toLowerCase());", true]];
+guardCases.forEach(([what, code, passes]) => {
+  const r = spawnSync(process.execPath, ['-e', "'use strict'; global.window = {}; require(" + LOAD + ")(['colour', 'data']); const D = window.VDATA; " + code], { encoding: 'utf8' });
+  if ((r.status === 0) !== passes) fails.push('the library guard (tests/load.js): ' + what + ' should ' + (passes ? 'pass' : 'fail') + ', but exits ' + r.status + ' ' + (r.stdout + r.stderr).trim().split('\n')[0]);
+});
+
 if (fails.length) { fails.forEach(f => console.log('✗ ' + f)); console.log('neutralcache: ' + fails.length + ' propert' + (fails.length > 1 ? 'ies' : 'y') + ' broken'); process.exit(1); }
-console.log('neutralcache: the kept neutral answers equal the fresh ones (fast-check, seed ' + seed + '; ' + numRuns + ' runs of colours under random thresholds, ' + numRuns + ' of a changed library, ' + scored + ' whole scores)');
+console.log('neutralcache: the kept neutral answers equal the fresh ones (fast-check, seed ' + seed + '; ' + numRuns + ' runs of colours under random thresholds, ' + numRuns + ' of a changed library, ' + scored + ' whole scores; the library guard catches ' + guardCases.filter(g => !g[2]).length + ' kinds of edit and passes ' + guardCases.filter(g => g[2]).length + ' uses)');

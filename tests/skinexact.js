@@ -24,7 +24,7 @@ for (const from of ['fast-check', path.join(__dirname, '..', 'verify', 'node_mod
 if (!global.window) global.window = {};
 const V = require(path.join(__dirname, '..', 'verify', 'skinall.js'));
 const E = window.VENGINE, D = window.VDATA, VC = window.VC, PARAMS = E.PARAMS;
-const seed = process.env.FC_SEED ? Number(process.env.FC_SEED) : 20261213, numRuns = Number(process.env.FC_RUNS_EXACT || 24);
+const seed = process.env.FC_SEED ? Number(process.env.FC_SEED) : 20261213, numRuns = Number(process.env.FC_RUNS_EXACT || require('./size').n(3, 24));   // skin words: the first 3 of the same seeded 24 before a commit, all at release (tests/size.js)
 const fails = [];
 const hexOfLch = (L, C, h) => VC.labToHex([L, C * Math.cos(h * Math.PI / 180), C * Math.sin(h * Math.PI / 180)]);
 const depths = D.features.skin.depths, tones = D.features.skin.tones;
@@ -63,4 +63,4 @@ const photos = [['the demo', D.demo], ['a deep skin', deep]];
 let cells = 0, edge = 0;
 photos.forEach(([n, pr]) => { const x = agrees(pr, n); cells += x.r.cells; edge += x.r.edge; });
 if (fails.length) { console.log('skinexact: ' + fails.length + ' problem(s)'); fails.forEach(f => console.log('  ' + f)); process.exit(1); }
-console.log('skinexact: the range judged whole agrees with verify/skinall.js (' + (fc ? words + ' skin words, fast-check, seed ' + seed + ', ' + settledPairs + ' of ' + pairs + ' marks settled by the grid; ' : 'words SKIPPED, no fast-check; ') + '3 profiles read from their key; 2 photos, ' + cells + ' colours, ' + edge + ' within 0.002 of the radius listed one way by Valet and the other by the check)');
+console.log('skinexact: the range judged whole agrees with verify/skinall.js (' + (fc ? words + ' skin words, fast-check, seed ' + seed + ', ' + settledPairs + ' of ' + pairs + ' marks settled by the grid; ' : 'words SKIPPED, no fast-check; ') + '3 profiles read from their key; 2 photos, ' + cells + ' colours, ' + edge + ' within 0.002 of the radius listed one way by Valet and the other by the check' + (fc && !process.env.FC_RUNS_EXACT ? require('./size').note([[numRuns, 24, 'skin words']]) : '') + ')');

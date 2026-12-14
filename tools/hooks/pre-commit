@@ -6,6 +6,8 @@
 # Skip it once, knowingly:                        git commit --no-verify
 # Without Node.js on this computer it warns and lets the commit through, rather than blocking every commit.
 # It does not run the browser checks (tools/smoke.py, flows.py, fixes.py): MAINTAINING.md says when to.
+# Nor the release run, node tests/run.js --release (every file at full size, about 25 minutes): that runs on the
+# release commit before tagging, and tools/hooks/pre-push refuses a v* tag on a commit it has not passed.
 cd "$(git rev-parse --show-toplevel)" || exit 1
 # A git window (not a terminal) may not see Node: look where it is usually installed.
 for d in /usr/local/bin /usr/bin /opt/homebrew/bin "$HOME/.volta/bin" "$HOME/.local/bin" /snap/bin $(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | sort -V | tail -n 1); do
@@ -16,7 +18,7 @@ if ! command -v node > /dev/null 2>&1; then
   echo "pre-commit: install Node.js (or make it findable) for the hook to check anything."
   exit 0
 fi
-echo "pre-commit: node tests/run.js (about a minute)"
+echo "pre-commit: node tests/run.js (the pre-commit set: about ten minutes; the slowest files check the start of their seeded sets, all of it in the release run, node tests/run.js --release)"
 if ! node tests/run.js > /tmp/valet-precommit.log 2>&1; then
   tail -n 30 /tmp/valet-precommit.log
   echo "pre-commit: the tests failed, so the commit was refused (whole log: /tmp/valet-precommit.log)"
