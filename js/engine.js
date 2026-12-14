@@ -1072,15 +1072,58 @@
     if (s.gainDaylight) w.push(s.noLean ? 'the warm-against-cool comparison, if it comes out ' + (s.tierCool <= 2 ? 'cool' : 'warm') : 'the warm-against-cool comparison, if it comes out against the lean read from your eyes');
     return w;
   }
-  function freeColour(hex) { return wardrobeNeutral(hex) || okc(hex)[1] < PARAMS.freeC; }
+  /* Kept per colour (after 1.41, a speed-up that changes no result). Whether a colour is a neutral (wardrobeNeutral) or free (freeColour) depends
+     only on the colour, the library and two thresholds, yet scoreColour asks again at every skin colour of the
+     range (since 1.41 a word's 600 to 1,150), each time matching a colour outside the library against every
+     library colour by CIEDE2000. The answers are kept by hex with the thresholds they were read under
+     (neutralSnapDE, freeC) and the library they were read from (the same array, the same length), and all
+     thrown away when any of those changes; the library's Lab is read once per library. Nothing in Valet edits
+     a library colour in place (call neutralCache.clear() after doing so). With neutralCache.enabled false every
+     answer is worked out afresh, as before: tests/neutralcache.js checks that the two always agree. */
+  const NC = { enabled: true, lib: null, n: -1, snap: NaN, freeC: NaN, lower: null, labs: null, wn: new Map(), free: new Map() };
+  function ncReady() {
+    const lib = window.VDATA.colours;
+    if (NC.lib !== lib || NC.n !== lib.length) {
+      NC.lib = lib; NC.n = lib.length;
+      NC.lower = lib.map(function (c) { return c.hex.toLowerCase(); });
+      NC.labs = lib.map(function (c) { return VC.hexToLab(c.hex); });
+      NC.wn.clear(); NC.free.clear();
+    }
+    if (NC.snap !== PARAMS.neutralSnapDE || NC.freeC !== PARAMS.freeC) {
+      NC.snap = PARAMS.neutralSnapDE; NC.freeC = PARAMS.freeC;
+      NC.wn.clear(); NC.free.clear();
+    }
+    if (NC.wn.size > 200000) NC.wn.clear();
+    if (NC.free.size > 200000) NC.free.clear();
+  }
+  const neutralCache = {
+    get enabled() { return NC.enabled; },
+    set enabled(v) { NC.enabled = !!v; },   // off only bypasses the kept answers: on again, they are still checked against the thresholds and library
+    clear: function () { NC.lib = null; }
+  };
+  function freeColour(hex) {
+    if (!NC.enabled) return wardrobeNeutralNow(hex, null) || okc(hex)[1] < PARAMS.freeC;
+    ncReady();
+    let f = NC.free.get(hex);
+    if (f === undefined) { f = wardrobeNeutral(hex) || okc(hex)[1] < PARAMS.freeC; NC.free.set(hex, f); }
+    return f;
+  }
   function wardrobeNeutral(hex) {
+    if (!NC.enabled) return wardrobeNeutralNow(hex, null);
+    ncReady();
+    let w = NC.wn.get(hex);
+    if (w === undefined) { w = wardrobeNeutralNow(hex, NC); NC.wn.set(hex, w); }
+    return w;
+  }
+  // the answer worked out afresh; with the kept library (nc) its lowercase codes and Lab are read, not recomputed
+  function wardrobeNeutralNow(hex, nc) {
     const h = hex.toLowerCase(), lib = window.VDATA.colours;
-    let hit = lib.find(function (c) { return c.hex.toLowerCase() === h; });
+    let hit = nc ? lib[nc.lower.indexOf(h)] : lib.find(function (c) { return c.hex.toLowerCase() === h; });
     // the nearest library colour within neutralSnapDE is that colour: a picker nudged a step, or a colour
     // sampled from a photo that has drifted a little, keeps its name (and whether it is a neutral)
     if (!hit) {
       const lab = VC.hexToLab(hex); let d = PARAMS.neutralSnapDE;
-      lib.forEach(function (c) { const e = VC.deltaE2000(lab, VC.hexToLab(c.hex)); if (e < d) { d = e; hit = c; } });
+      lib.forEach(function (c, i) { const e = VC.deltaE2000(lab, nc ? nc.labs[i] : VC.hexToLab(c.hex)); if (e < d) { d = e; hit = c; } });
     }
     if (hit) return hit.family === 'Neutral';
     const c = okc(hex);
@@ -1446,7 +1489,7 @@
     // the helpers the files in js/checks/ share with this one
     kit: { SMALL_AT_NECK: SMALL_AT_NECK, freeColour: freeColour, dependsWhy: dependsWhy, dependsFails: dependsFails, ceilingFor: ceilingFor, VC: VC, G: G, PARAMS: PARAMS, FACE: FACE, SLOTS: SLOTS, P: P, SCALE_TEXT: SCALE_TEXT, round: round, look: look, seenColours: seenColours, bestAtFace: bestAtFace, skinReasons: skinReasons, stepOver: stepOver, scoreCached: scoreCached, okc: okc, wardrobeNeutral: wardrobeNeutral, hueDist: hueDist, samePattern: samePattern, suitWorn: suitWorn, colourName: colourName, framesOf: framesOf, frameWeight: frameWeight, frameTemp: frameTemp, watchRange: watchRange, isNeutral: isNeutral, tempWeigh: tempWeigh, tempSays: tempSays, outfitRange: outfitRange },
     analyseProfile: analyseProfile, bodyRatios: bodyRatios, scoreColour: scoreColour,
-    freeColour: freeColour, ceilingFor: ceilingFor, dependsAtFace: dependsAtFace, dependsOnTest: dependsOnTest, dependsOnSkin: dependsOnSkin, skinPointsFor: skinPointsFor, exactSkin: exactSkin, dependsWhy: dependsWhy, dependsFails: dependsFails, gainsWith: gainsWith, RULES: RULES, PARAMS: PARAMS, stepOver: stepOver, seenColours: seenColours, bestAtFace: bestAtFace, ruleOf: ruleOf, kindOf: kindOf, wardrobeNeutral: wardrobeNeutral, checkOutfit: checkOutfit, verdict: verdict, penalty: penalty, SECTIONS: SECTIONS, sectionOf: sectionOf, watchRange: watchRange, summary: summary, look: look, SLOTS: SLOTS, FACE: FACE, TIER_TEXT: TIER_TEXT, corrected: corrected, HAIR: HAIR, UNDERTONES: UNDERTONES, CLARITIES: CLARITIES, PALE_TESTS: PALE_TESTS, paleProbe: paleProbe,
+    freeColour: freeColour, neutralCache: neutralCache, ceilingFor: ceilingFor, dependsAtFace: dependsAtFace, dependsOnTest: dependsOnTest, dependsOnSkin: dependsOnSkin, skinPointsFor: skinPointsFor, exactSkin: exactSkin, dependsWhy: dependsWhy, dependsFails: dependsFails, gainsWith: gainsWith, RULES: RULES, PARAMS: PARAMS, stepOver: stepOver, seenColours: seenColours, bestAtFace: bestAtFace, ruleOf: ruleOf, kindOf: kindOf, wardrobeNeutral: wardrobeNeutral, checkOutfit: checkOutfit, verdict: verdict, penalty: penalty, SECTIONS: SECTIONS, sectionOf: sectionOf, watchRange: watchRange, summary: summary, look: look, SLOTS: SLOTS, FACE: FACE, TIER_TEXT: TIER_TEXT, corrected: corrected, HAIR: HAIR, UNDERTONES: UNDERTONES, CLARITIES: CLARITIES, PALE_TESTS: PALE_TESTS, paleProbe: paleProbe,
     okc: okc, hueDist: hueDist, scoreCached: scoreCached, round: round, G: G,
     echoes: echoes, outfitRange: outfitRange, tempWeigh: tempWeigh, tempSays: tempSays, hairShown: hairShown, frameWeight: frameWeight, frameTemp: frameTemp, framesOf: framesOf, skinClashes: skinClashes, skinReasons: skinReasons, seasonProfile: seasonProfile, TAN: TAN, SEASONS4: SEASONS4, SKIN_OF: SKIN_OF
   };
