@@ -73,6 +73,8 @@ So `skinrange.js` keeps a dense point only if the skin Valet re-reads there, rou
 
 Valet's own points are not filtered. Counted over every point Valet scores (the fixed points, the contrast's turns and the aimed points), 46% of photo points and 64% of word points round to outside the range, most of them just outside and a few out-of-gamut ones much further (`rangepoints.js`, below). A point of Valet's outside the range can only make it more cautious than the range warrants (a "depends" mark or a note where none is due). This check does not count that, and Valet's behaviour is unchanged.
 
+**Corrected after 1.41 (`AUDIT-1.40.md`, C11).** This section judges a hex colour in the range by its own value. Since 1.41 the range is every hex colour some skin in it would be entered as: a hex colour is in when its cell (the sRGB values that round to it) reaches into the range, and a skin beyond the gamut counts as the colour it is clipped to (`skinall.js`, below). A point in the range lies in the cell of the hex colour it rounds to, so under that definition no point Valet scored lies outside: 0 of 12,099 word points and 0 of 45,744 photo points on 1.40, the grid, the demo and a profile together (`rangepoints-cells.js`). The 46% and 64% above measured the old definition. The dense points of `skinrange.js` are still kept by the old one, so the counts in the next section are counts against it.
+
 ## Reproduce
 
 The script is the same for both versions. Run on the current code, it gives the 1.38 row. For 1.37, run it from a worktree at the tag `v1.37`, with the current `verify/` copied in:
@@ -95,6 +97,8 @@ Each takes about a minute and exits 1, since tiers differ. Skin–colour pairs w
 |---|---|---|---|---|---|
 | 1.37 | 16 | 591 | 607 (1 in 39) | 162 | 445 |
 | 1.38 | 13 | 55 | 68 (1 in 347) | 27 | 41 |
+
+These counts, 607 → 68, compare Valet with dense points kept by the old definition of the range (a hex colour's own value; previous section). Against the whole range as defined since 1.41 (every hex colour whose cell reaches into it), 1.40 gives another worst or best tier in 419 of 23,616 pairs, about 1 in 56 (`skinall.js`, below).
 
 - **Missing marks.** The report also counts the pairs where a "depends on your exact skin" mark was due and is missing: Valet's worst tier is the tier as read, and the dense worst is worse. That is 330 pairs for 1.37 and 15 for 1.38.
 - **Near a threshold.** A pair counts as within 0.005 when every tier that differs is within 0.005 of a tier threshold at the point where it differs: the rounding of a colour value decides it.
@@ -145,6 +149,7 @@ A profile file is one saved from the You tab. Over the 288 skins of `skins.js` a
 | `tier4alone.js`, `tier4alone-preload.js` | Tier 4 coded as "vividness alone fails the colour": the score with every other rule set to pass is under `tier2Score`, or chroma's own score is under `tier2Floor`. Runs itself with and without the preload over the grid, the demo and any profile, compares 13 tier and mark fields, then runs `tests/consistency.js` under the preload. |
 | `skinslope.js` | How fast each colour rule moves as the skin moves within its range, read without rounding to a hex colour: the largest change per ΔE2000 of skin where it moves smoothly, and the jumps (a change that does not shrink with the step, bisected to 1e-6 ΔE2000). |
 | `skinspacing.js` | From those slopes (plus a third), the spacing that finds the worst and best tier to within a tolerance, the number of points it takes for the demo and a profile, and its time with the 82 colours. |
+| `rangepoints-cells.js` | Added after 1.41 (C11): 1.40's points, read in a worktree at `v1.40` through `rangepoints-preload.js`, judged by the range's definition since 1.41; and the marks that rounding inward took away, against 1.41's whole range. |
 | `rangepoints.js`, `rangepoints-preload.js` | Valet's own points of the range, rounded: how many lie outside it, and the "depends on your exact skin" marks that exist only because of them, as Valet is, with such points left out, and with them rounded inward. |
 
 ```bash
@@ -154,12 +159,24 @@ node verify/skinspacing.js [--profile file.json] [--tol t ...]
 node verify/rangepoints.js [--profile file.json ...]     # about 40 s
 ```
 
+```bash
+git worktree add --detach /tmp/valet-v1.40 v1.40
+```
+
+```bash
+node verify/rangepoints-cells.js --old /tmp/valet-v1.40 [--profile file.json ...]     # 20 to 30 minutes
+```
+
+```bash
+git worktree remove --force /tmp/valet-v1.40
+```
+
 On 1.40 (details and examples in `AUDIT-1.40.md`):
 
 - **Tier 4.** No tier or mark differs from 1.39's rule on 23,780 pairs, and `tests/consistency.js` passes, P5 and P7 included. The first clause cannot fire while `tier2Score` ≤ 1 − `colourWeights.chroma` (0.75).
 - **Slopes.** The contrast rule moves up to 0.38 per ΔE2000 of skin, merge 0.15, the score 0.115; temperature, chroma and redness do not move. Jumps: the simultaneous-contrast notes, the white exception (`whiteAboveL`, `columnL`) and CIEDE2000's hue discontinuity.
-- **Spacing.** To within 0.05 of a tier threshold: 2,960 points (0.8 s) for a skin word, about 3.2 million (21 min) for the demo's photo. The range is a finite set of hex colours, 571 for a skin word and 51,738 for the demo's photo, and scoring them all takes 0.1 s and 9 s.
-- **Range points.** Rounded inward, 120 of 3,228 "depends" marks on the grid go, none is gained.
+- **Spacing.** To within 0.05 of a tier threshold: 2,960 points (0.8 s) for a skin word, about 3.2 million (21 min) for the demo's photo. The range is a finite set of hex colours, 571 for a skin word and 51,738 for the demo's photo (counted by their own values; by their cells, as since 1.41, 582 and 60,934: C11), and scoring them all takes 0.1 s and 9 s.
+- **Range points.** Rounded inward, 120 of 3,228 "depends" marks on the grid go, none is gained. **Corrected (C11):** under the range's definition since 1.41 none of these points lies outside the range, and 1.41's whole range keeps all 120 marks: they are due.
 
 
 # verify/skinall.js: the skin's range judged whole (1.41)

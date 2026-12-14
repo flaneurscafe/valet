@@ -19,7 +19,7 @@ if (args[0] === '--dump') {
     const a = E.analyseProfile(pr.profile);
     D.colours.forEach(c => { const s = E.scoreColour(c.hex, a); rows.push([pr.name, pr.kind, c.name, s.tier, s.tierSkin, s.tierSkinBest, E.dependsOnSkin(s) ? 1 : 0, s.checkSkin ? 1 : 0]); });
   });
-  fs.writeSync(1, JSON.stringify({ rows, points: globalThis.__rangePoints }));
+  fs.writeSync(1, JSON.stringify({ rows, points: globalThis.__rangePoints || { photo: 0, photoOut: 0, word: 0, wordOut: 0, moved: 0, gaveUp: 0 }, exact: !!E.exactSkin }));
   process.exit(0);
 }
 const files = []; for (let i = 0; i < args.length; i++) if (args[i] === '--profile') files.push(args[++i]);
@@ -27,7 +27,13 @@ const run = mode => JSON.parse(cp.execFileSync(process.execPath, ['-r', path.joi
   { env: Object.assign({}, process.env, { RANGE_MODE: mode }), maxBuffer: 1 << 28 }).toString());
 const t0 = Date.now(), R = { none: run('none'), drop: run('drop'), inward: run('inward') };
 const p = R.none.points;
-console.log('Valet\'s points scored: photo ' + p.photo + ', of them outside once rounded ' + p.photoOut + ' (' + (100 * p.photoOut / p.photo).toFixed(1) + '%); word ' + p.word + ', outside ' + p.wordOut + ' (' + (100 * p.wordOut / p.word).toFixed(1) + '%)  [' + ((Date.now() - t0) / 1000).toFixed(0) + 's for three runs]');
+// since 1.41 a skin word is judged over every hex colour of its range (engine.js, exactSkin) and has no points to
+// count, and a photo's points stand in only until its range has been judged whole (this script does not judge it)
+const exact = R.none.exact;
+console.log('Valet\'s points scored: photo ' + p.photo + ', of them outside once rounded ' + p.photoOut + ' (' + (100 * p.photoOut / p.photo).toFixed(1) + '%)' +
+  (exact ? ' by a hex colour\'s own value; by its cell, the range\'s definition since 1.41, none (AUDIT-1.40.md, C11). Since 1.41 these points stand in only until a photo\'s range is judged whole' : '') + '; word ' +
+  (p.word ? p.word + ', outside ' + p.wordOut + ' (' + (100 * p.wordOut / p.word).toFixed(1) + '%)' : exact ? 'none: since 1.41 a skin word is judged over every hex colour of its range and has no fixed points' : '0') +
+  '  [' + ((Date.now() - t0) / 1000).toFixed(0) + 's for three runs]');
 console.log('rounding inward: ' + R.inward.points.moved + ' points backed off inside, ' + R.inward.points.gaveUp + ' read as the skin itself (still outside half-way)');
 const col = { tier: 3, tierSkin: 4, tierSkinBest: 5, depends: 6, checkSkin: 7 };
 function compare(mode) {

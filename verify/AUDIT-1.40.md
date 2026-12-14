@@ -27,6 +27,7 @@ Each correction says what was claimed, where, what is true, and what is affected
 | C10 | The 41 misses split 22 (failed farthest search), 12 (white exception), 7 (precision); gaps of 1.5–3 ΔE2000 | My audit report (item 2) | Recounted: **18, 12 and 11**. The 6 very-fair-word best-tier pairs differ by only 0.1–0.3 ΔE2000, so they belong to precision. The failed searches fall short by **1.0–5.5 ΔE2000**. | Corrected here |
 | C8 | "Catching them all would mean searching the range exhaustively for each colour, which is too slow for the page" | The page, `#c-skin-points` | The range is a finite set of hex colours. A skin word has **571** (your profile), all scored with 82 colours in **0.1 s**. A photo (the demo) has **51,738**, scored in **9 s**. Exhaustive checking is affordable for words, and for photos in a background worker. | Wording, item 2 |
 | C9 | The page's miss rate, "about 1 skin and colour in 350" | The page, `#c-skin-points` | Still true on 1.40: 68 of 23,616 (1 in 347), the same as 1.38. Of these, 27 are within 0.005 of a tier threshold and **41 are substantive**. | No change |
+| C11 | Items 2 and 3, and C6, C8 and C9, judge "in the range" by a hex colour's own value: in when its value lies within the radius (a photo) or the rectangle (a word) | This audit (items 2b, 2c and 3; C6, C8, C9); `verify/README.md` | Since 1.41 the range is every hex colour some skin in it would be entered as: a hex colour is in when its **cell** (the sRGB values that round to it) reaches into the range, and a skin beyond the gamut counts as the colour it is clipped to (`js/engine.js`, `exactSkin`; `verify/skinall.js`). Under that definition: **none of 1.40's points lies outside the range**: 0 of the 12,099 word points scored and 0 of the 45,744 photo points that item 3 counted (on the grid 2,075 and 41,492 distinct hex colours, 0 outside) (`verify/rangepoints-cells.js`). A point in the range lies in the cell of the hex colour it rounds to, so that cell reaches the range; a point beyond the gamut is entered as the colour it is clipped to, which the definition counts too. So the 46% and 64% of item 3 and C6 measured the old definition, not points outside the range, and **"rounded inward, 120 of 3,228 marks go" no longer holds**: all 120 marks rounding inward took away on 1.40 (30 word, 90 photo) are kept by 1.41's whole range, so they were due. The range sizes of item 2b and C8 were counted the old way: under the new definition your profile has **582** hex colours (571) and the demo **60,934** (51,738). The pair counts **607 → 68** (`verify/README.md`; 1.37 and 1.38) and C9's 68 of 23,616 on 1.40, with the 41 substantive misses of item 2c, compare Valet with dense points kept under the old definition; against the whole range under the new one, 1.40 gives another worst or best tier in **419 of 23,616** pairs, about 1 in 56 (1.41's commit and How it works). Item 3's totals count the grid and the two named profiles together: 12,099 word points are the grid's 11,892 and your profile's 207, and 45,744 photo points the grid's 45,552 and the demo's 192 (a first draft of this correction gave the grid's figures alone as if they were the totals). The engine is not the cause: `js/`, `tests/load.js` and `verify/skins.js` are the same at the tag `v1.40` and at this audit's commit, and counted profile by profile the 228 grid photos and the demo score the same number of points on 1.40 and on 1.41 (the points that stand in until a photo's range is judged whole), each counted two ways, by item 3's counter and by `rangepoints-cells.js`'s, which agree on all 290 profiles. | Item 3, C6, C8 and C9 corrected here and in `verify/README.md`; Valet fixed in 1.41 |
 
 ---
 
@@ -103,6 +104,8 @@ node verify/skinspacing.js --profile path/to/profile.json
 - your profile: 571 hex colours, 0.1 s;
 - the demo: 51,738 hex colours, 9 s.
 
+(Counted by each hex colour's own value. Counted by its cell, as Valet does since 1.41, they are 582 and 60,934: C11.)
+
 This is exact, needs no tolerance, and also covers the jumps.
 
 **Two caveats.** The photo point counts treat the solid as an ellipsoid, so they are approximate. The jumps listed in 2a are not covered by any spacing.
@@ -113,7 +116,7 @@ This is exact, needs no tolerance, and also covers the jumps.
 node verify/skinrange.js --json skinrange.json
 ```
 
-This takes about 1 minute. It finds 68 pairs that differ, of which 27 are within 0.005 of a tier threshold, leaving 41. By rule: merge 40, contrast 1. Each was diagnosed by scoring Valet's own points, the aimed ones included, against the dense point that differs.
+This takes about 1 minute. (Its dense points are kept by the old definition of the range, a hex colour's own value: C11.) It finds 68 pairs that differ, of which 27 are within 0.005 of a tier threshold, leaving 41. By rule: merge 40, contrast 1. Each was diagnosed by scoring Valet's own points, the aimed ones included, against the dense point that differs.
 
 | Cause | Pairs | Which | Where in the range | Why the aimed points missed |
 |---|---|---|---|---|
@@ -157,6 +160,8 @@ This takes about 40 seconds.
 **The figure that answers "only because of them" is the inward one: 120.** Dropping overstates it, because in 506 of its 626 cases a point just inside the range gives the same mark.
 
 **Fix:** round inward. If the words go exhaustive (2c, step 1), every word point is a hex colour inside the range by construction.
+
+**Corrected (C11):** this item judged a point outside the range by its hex colour's own value. Under the definition since 1.41, a hex colour whose cell reaches into the range, none of 1.40's points lies outside it, and all 120 marks rounding inward took away are due: 1.41's whole range keeps every one. The fix below is withdrawn; 1.41 judged the whole range instead.
 
 **What it would change:**
 - 120 grid marks lost, none gained;
@@ -274,9 +279,10 @@ All of these change nothing in Valet. The two preloads change the engine only in
 | `verify/skinslope.js` | Item 2a |
 | `verify/skinspacing.js` | Item 2b |
 | `verify/rangepoints.js`, `verify/rangepoints-preload.js` | Item 3 |
+| `verify/rangepoints-cells.js` | C11, added after 1.41: 1.40's points under the range's definition since 1.41 |
 | `verify/AUDIT-1.40.md` | This log |
 
 **Not yet done:**
-- the exhaustive check of 2b as a script in `verify/`;
+- the exhaustive check of 2b as a script in `verify/` (done in 1.41: `verify/skinall.js`);
 - the replay of `photoSkinErr` at 10.2;
 - any of the proposed fixes.
