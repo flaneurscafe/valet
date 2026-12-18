@@ -18,3 +18,43 @@ Part A's register of every threshold has not been built yet. Findings to enter w
   - With chocolate loafers (L* 23.6) the step is 36.5, and the outfit gains the note "A strong step at the ankle, from the trousers to the shoes, ends the leg line early."
   - The essay *A theory of style* quotes these numbers (21 and about 36) and calls 35 the author's own working line.
 - **If it moves into `PARAMS`:** it needs the letter **W**, and a sentence in How it works (`r-lines`) that names the value and says it is a working value. That move is a behaviour-neutral refactor, but the page text changes, so it goes with a release note.
+
+## The summer skin estimate, TAN (found 2026-12-18, on 1.43)
+
+- **Where:** `js/engine.js:49`, `const TAN = [-2.7, 0.9, 0.3]`, used by `tanned()` (line 52) and `seasonProfile()` (lines 54–84). It has been there since the first public version (`e2e2a39`).
+- **What it does:** when no summer skin is set, Valet estimates one. It adds one fixed CIELAB offset (L* −2.7, a* +0.9, b* +0.3) to the winter skin of every depth. Autumn takes the skin halfway between the two.
+- **Letter:** none. The comment (lines 40–48) cites the study. Only the autumn half is lettered, and as "(B)" although it is a working value: the comment itself says "no study gives autumn's figure".
+- **The source and its population** (Jiang et al. 2022, *Vision Research* 192:107976, accepted version at eprints.whiterose.ac.uk/187764; pages are the accepted version's):
+  - **Participants:** 103 first-year students at the University of Science and Technology Liaoning in Anshan, China (p. 4). Sex and age are not reported.
+  - **Exposure:** two weeks of outdoor military training at the end of August or early September (p. 3).
+  - **Measurement:** a Konica Minolta CM-2600d, D65 and 2° observer, at the forehead, cheek, neck and back of the hand. They measured the day before and the day after (p. 4).
+  - **Skin types:** sorted by ITA, the measurements fall in no very light skin, 3 light, 52 intermediate, 220 tan and 92 dark (Table 5, p. 14).
+- **Correction to the code comment:** it says the offset is the mean change "on the face and neck". It is in fact the mean of Table 2 (p. 10) over all four sites, the back of the hand included:
+  - all four sites: L* −2.675, a* +0.875, b* +0.300, which rounds to TAN;
+  - face and neck only: L* −2.67, a* +0.83, b* +0.30.
+- **Beyond the population:** the study has no very light skin, and 3 light colour readings. Valet applies the offset to every skin, from very fair to very deep. The demo lies outside it: the winter skin TAN is applied to (the photo's `#e7c3b6` corrected by the white paper to `#e5c3ba`) is L* 81.4, ITA 74°, "very light". "Depends on your exact skin" is counted as on the page (`engine.js:1092`: tier 1–2 at the skin read, worse than 2 somewhere in the range).
+- **No extra doubt, and less doubt than winter for a photo profile** (measured on 1.43):
+  - An estimated summer or autumn skin is stored as a colour set by hand (`p.manual.skin = true`, line 78). So `skinFromPhoto()` is false, and the skin is judged with a skin word's range, whatever the winter skin came from. The same holds for "Hardly tan" (`su.mode === 'same'`).
+  - On the demo, a photo profile, the range is 130,091 hex colours in winter. It is 461 in an estimated summer, 456 in autumn and 445 for "Hardly tan".
+  - "Depends on your exact skin" marks on the demo's 82 colours: winter 22 (range judged whole), estimated summer 11, autumn 8. Summer judged with the photo radius around the same tanned skin: 28.
+  - The estimate's own error has no doubt of its own anywhere.
+- **Other sources checked:**
+  - Amano et al. 2020 (*PLoS ONE* 15(12):e0233816): 60 White volunteers aged 18–39. It gives only a pooled inner-to-outer forearm difference, ΔE 6.03 (SD 2.64), with no ΔL*, Δa*, Δb* and no breakdown by skin type. Its natural-tan dates and place are not reported.
+  - Schmalwieser et al. 2024 (*Photochem. Photobiol. Sci.* 23:493–502): 20 women of Fitzpatrick types I–III (70% type II) near Vienna, 48°N, aged 20–60 (p. 494). They were measured in February and in May and June (p. 495). It gives figures per body site, with a mean shift over all sites of L* −2.0 and b* +0.7 (p. 497), and no breakdown by skin type (p. 499).
+  - No peer-reviewed source was found that gives the CIELAB change from tanning by baseline skin type, from light to dark skin.
+  - Jiang's own split (Tables 6–7, pp. 15–16; all four sites pooled) covers only intermediate to dark skin:
+
+    | ITA category | ΔL* | Δa* | Δb* |
+    |---|---|---|---|
+    | intermediate | −2.7 | +1.2 | +0.9 |
+    | tan | −2.7 | +0.9 | +0.2 |
+    | dark | −2.4 | +0.7 | +0.1 |
+
+## The Summer skin control (found 2026-12-18, on 1.43)
+
+- **Where:** the You tab, its Summer skin control (`js/ui/you.js`).
+- **The finding:**
+  - "My own" is a disabled button that serves as a status light, explained only by a tooltip.
+  - The real ways to set a summer skin, a depth chip or a summer photo, live elsewhere on the tab.
+  - The control doesn't show what the choice does to the skin: no winter and summer swatches, no words for the change.
+- No fix proposed here; the redesign is a separate release.
