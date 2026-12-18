@@ -43,7 +43,7 @@ const P = {
   P9: 'tier 1 holds only free colours (the colour rule\'s neutrals)',
   P10: 'a colour shown as safe stays at the face when the hair or brows read 3 points lighter',
   P11: 'a colour shown as safe stays at the face for a skin word a step lighter or darker, or a tone a step pinker or more golden',
-  P12: 'a colour shown as safe from a photo stays at the face when the whole photo is off by ΔE2000 7.6 along any axis of Lab or between them',
+  P12: 'a colour shown as safe from a photo stays at the face when the whole photo is off by ΔE2000 10.2 (7.6 until 1.42) along any axis of Lab or between them',
   P13: 'a palette keeps what an outfit needs (two safe base neutrals and one more safe colour), and no more than half of its face colours depend on the exact skin',
   P14: 'with no warm or cool lean yet, a colour shown as safe stays at the face whichever way the comparison comes out'
 };
@@ -51,8 +51,8 @@ const shiftLab = (hex, d) => { const l = VC.hexToLab(hex); return VC.labToHex([M
 // the skin ladder's chroma at a lightness, read from data.js here: a step in lightness carries the ladder's change of chroma
 const ladderC = L => { const d = D.features.skin.depths; if (L >= d[0].L) return d[0].C; for (let i = 1; i < d.length; i++) if (L >= d[i].L) return d[i].C + (d[i - 1].C - d[i].C) * (L - d[i].L) / (d[i - 1].L - d[i].L); return d[d.length - 1].C; };
 const rotLch = (hex, dL, dh) => { const l = VC.labToLch(VC.hexToLab(hex)), L = Math.max(1, Math.min(99, l[0] + dL)); return lch(L, Math.max(0, l[1] + ladderC(L) - ladderC(l[0])), l[2] + dh); };
-// the offset along one direction of Lab that is ΔE2000 7.6 from the reading, found here, not taken from the engine
-const at76 = (hex, dir) => { const l = VC.hexToLab(hex); let lo = 0, hi = 40; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (VC.deltaE2000(l, [l[0] + dir[0] * m, l[1] + dir[1] * m, l[2] + dir[2] * m]) < 7.6) lo = m; else hi = m; } return dir.map(x => x * lo); };
+// the offset along one direction of Lab that is ΔE2000 10.2 from the reading (the photo range since 1.42), found here, not taken from the engine
+const atErr = (hex, dir) => { const l = VC.hexToLab(hex); let lo = 0, hi = 40; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (VC.deltaE2000(l, [l[0] + dir[0] * m, l[1] + dir[1] * m, l[2] + dir[2] * m]) < 10.2) lo = m; else hi = m; } return dir.map(x => x * lo); };
 const safeAt = (a) => lib.filter(c => { const s = E.scoreColour(c.hex, a); return s.tier <= 2 && !marked(s); });
 base.slice(0, N_ALL).forEach(o => {
   const a = A(o);
@@ -116,7 +116,7 @@ base.slice(0, N_RANGE).forEach(o => {
   const q = 1 / Math.sqrt(3), dirs = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
   [-q, q].forEach(x => [-q, q].forEach(y => [-q, q].forEach(z => dirs.push([x, y, z]))));   // and the corners between the axes
   dirs.forEach(dir => {
-    const d = at76(ph.samples.skin, dir);
+    const d = atErr(ph.samples.skin, dir);
     const a2 = E.analyseProfile(Object.assign({}, ph, { samples: Object.assign({}, ph.samples, { skin: shiftLab(ph.samples.skin, d), hair: shiftLab(ph.samples.hair, d) }) }));
     safeP.forEach(c => { if (T(c.hex, a2) > 2) bad('P12', c.name + ' leaves the face with the photo off by ' + d.map(x => x.toFixed(1)).join('/') + ' (' + say(o) + ')'); });
   });

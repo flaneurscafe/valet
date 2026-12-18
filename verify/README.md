@@ -202,3 +202,40 @@ On 1.41, the 288 skins of `verify/skins.js`, the demo and a profile (23,780 skin
 - **The marks.** Valet's worst and best tier, and best in a small piece at the neck, equal those over the whole range for every pair; in 2 the mark turns on a colour within 0.002 of a photo's radius, which Valet leaves out.
 - **Against 1.40.** Its points gave another worst or best tier for 419 of 23,616 pairs (51 of 4,920 on skin words, 368 of 18,696 on photos), about 1 in 56. "Depends on your exact skin": 402 → 416 marks on words, 2,826 → 2,994 on photos. A clash that suits somewhere in the range (a note, not a failure): 315 → 331 and 1,668 → 1,708.
 - **Getting there.** A first version of Valet's photo search started only from the nearest corner, and missed 2 colours near grey, where CIEDE2000's hue term bends the distance inside a cell; a first version of both measured distances clipped to the screen, and so left out the colours that a skin beyond the gamut is entered as. Both are fixed in what 1.41 ships.
+
+# verify/photoradius.js: the photo range's radius (1.42)
+
+Until 1.42 a photo's range was ΔE2000 7.6, the median absolute error of two phone apps in a laboratory set-up, each person's reading the average of three photos (Niakan et al. 2025, Table 1, p. 606: 7.59 and 7.65). Half the readings there erred by more. Since 1.42 it is 10.2, the upper quartile (10.20 and 10.26), which about three quarters of readings there fall within; the highest were 12.26 and 12.80. A single photo at home, without the chin holder, the ring light and the three photos averaged, likely errs more. The error is measured (A), taking its upper quartile is Valet's choice, so `photoSkinErr` is a working value (W).
+
+`photoradius.js` judges every photo profile of the grid (228), the demo and any profile given, settled as the page settles it (the whole range), at each radius, and counts "depends on your exact skin" (tier 1 or 2 as read, worse somewhere in the range), a clash that suits somewhere in the range (tier 3 as read, tier 1 or 2 somewhere), and what changes. It sets the radius in memory for its own processes and changes nothing in Valet.
+
+```bash
+node verify/photoradius.js [--radii 7.6,10.2] [--jobs n] [--profile file.json ...] [--json out.json]   # about 34 min on 12 cores
+```
+
+Measured before 1.42 shipped, on 1.41's engine with the radius set in memory:
+
+| | ΔE2000 7.6 (1.41) | ΔE2000 10.2 (1.42) |
+|---|---|---|
+| A photo's range, hex colours (grid) | 28,314–101,789, median 62,441 | 65,911–248,161, median 148,148 |
+| The demo's range | 60,934 | 130,091 |
+| "Depends on your exact skin", grid (18,696 photo skins and colours) | 2,994 | 4,315 (+1,321, none lost; on all 228 skins) |
+| A clash that suits somewhere, grid | 1,708 | 1,848 (+140, none lost) |
+| "Depends", the demo (82 colours) | 15 | 22: taupe, mid grey, light blue, duck egg, gold, mauve and heather gain it |
+| Judged whole on one core in Node, 12 processes at once (grid) | 5.0–65.6 s, median 26.1 | 11.0–153.0 s, median 59.6 |
+| The same, the demo | 14.9 s | 29.5 s |
+
+At 7.6 the counts are 1.41's own (2,994 and 1,708, above), which checks the script against `skinall.js`. A profile whose skin comes from a word is not touched by the radius. A word picked beside a photo is added to the range only when it differs from the photo by more than the radius, so at 10.2 fewer are.
+
+In a browser (Chromium, a 12-core computer, idle, two runs each), the background check took 7.0 and 6.9 s on the demo at 7.6 and 14.4 and 14.3 s at 10.2; on the grid's smallest, median and largest ranges 3.1–3.3, 6.3–6.4 and 10.2–10.5 s at 7.6, and 7.2–7.3, 15.6 and 25.4–25.9 s at 10.2.
+
+## `skinall.js` at 10.2, and CIEDE2000's jump
+
+`node verify/skinall.js --shard i/12` on all 290 profiles at 10.2 (the grid's 288, the demo and the owner's profile, read at run time): 6,013 s of wall time on 12 processes. It found no wrong marks and no colour outside the range, and 6 of the 23,780 marks turn on a cell within 0.002 of the radius, where Valet leaves the cell out (2 at 7.6). It also found that Valet's list missed 9 cells on two light photo skins (#ebd9d2: 8; #e9dad0: 1; each counted for both hairs, 18). A lattice of 41 points a side in each cell confirms them: the nearest points are 10.09 to 10.19 from the reading. These are pale blue-greys whose hue is opposite the skin's. There CIEDE2000's hue difference passes 180° and the distance drops by about 0.3. Valet's search for the nearest point follows the distance downhill from a corner or a lattice point, so it could not reach the far side of the drop. At 7.6 no range reached that far. No mark changed, since the marks over the whole range were Valet's.
+
+The fix: `photoCells` asks whether a cell straddles the half-plane opposite the skin's hue. The jump does not depend on CIEDE2000's chroma correction, which scales a and b of both colours alike. A cell that straddles it is searched on each side, from a lattice of 8 points a side. Checked without another skinall run:
+- Valet's list before the fix matches skinall's count on all 115 photo ranges (the grid's 114 skins and the demo);
+- the fix only adds cells;
+- after it, every list holds exactly as many cells as skinall's colours within the radius. So the lists are now the same.
+
+This took 393 s before and 403 s after (+2.6%), on one core per range in Node, 12 processes at once. In the browser after the fix: 14.4 and 14.3 s on the demo, and 7.1, 15.5–15.7 and 25.2–25.3 s on the three grid ranges, unchanged. `tests/skinexact.js` part 4 checks the 8 cells of #ebd9d2. After the fix the regression, palette and fixes records replay unchanged.

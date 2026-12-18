@@ -13,7 +13,10 @@
      2. the worker reads only the profile's key: the face read from the key alone is the face read from the profile;
      3. two photos (the demo, and a deep skin), settled as the page settles them: the same, against the check's
         lattice and search; only a cell within 0.002 of the radius may be listed one way by Valet and the other
-        by the check, and those are counted.
+        by the check, and those are counted;
+     4. across CIEDE2000's jump (since 1.42): on a light skin whose range reaches the hue opposite its own, the
+        cells within the radius only just across the jump, where the distance drops by about 0.3, are in Valet's
+        list; each is checked by a lattice of 41 points a side. Until the fix the search could not cross it.
    fast-check is not part of Valet: install it once with (cd verify && npm install). Without it part 1 is skipped. */
 'use strict';
 const path = require('path');
@@ -62,5 +65,17 @@ const deep = { samples: { white: null, skin: hexOfLch(32, 16, PARAMS.neutralHue 
 const photos = [['the demo', D.demo], ['a deep skin', deep]];
 let cells = 0, edge = 0;
 photos.forEach(([n, pr]) => { const x = agrees(pr, n); cells += x.r.cells; edge += x.r.edge; });
+// 4. across the jump: the 8 cells verify/skinall.js found missing at radius 10.2 on this test-grid skin
+const light = { samples: { white: null, skin: '#ebd9d2', hair: D.demo.samples.hair, eyes: D.demo.samples.eyes }, manual: {}, named: {}, useWhite: false, hairStyle: 'short' };
+const jumpCells = ['#dee3e5', '#dfe4e6', '#e0e5e7', '#e1e6e8', '#d4d9db', '#d3d8da', '#d2d7d9', '#d1d6d8'];
+{
+  const lab = E.analyseProfile(light).skinAim.regions.find(r => r.kind === 'photo').lab, listed = new Set(E.exactSkin.cells(light));
+  jumpCells.forEach(h => {
+    const c = VC.hexToRgb(h), N = 40; let m = Infinity;
+    for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) for (let k = 0; k <= N; k++) m = Math.min(m, VC.deltaE2000(lab, VC.rgbToLab([c[0] - 0.5 + i / N, c[1] - 0.5 + j / N, c[2] - 0.5 + k / N])));
+    if (!(m < PARAMS.photoSkinErr)) fails.push('the jump: ' + h + ' no longer within the radius (' + m.toFixed(3) + '); the test needs other cells');
+    else if (!listed.has(h)) fails.push('the jump: ' + h + ' is within ' + m.toFixed(3) + ' of the reading but missing from Valet\'s list');
+  });
+}
 if (fails.length) { console.log('skinexact: ' + fails.length + ' problem(s)'); fails.forEach(f => console.log('  ' + f)); process.exit(1); }
-console.log('skinexact: the range judged whole agrees with verify/skinall.js (' + (fc ? words + ' skin words, fast-check, seed ' + seed + ', ' + settledPairs + ' of ' + pairs + ' marks settled by the grid; ' : 'words SKIPPED, no fast-check; ') + '3 profiles read from their key; 2 photos, ' + cells + ' colours, ' + edge + ' within 0.002 of the radius listed one way by Valet and the other by the check' + (fc && !process.env.FC_RUNS_EXACT ? require('./size').note([[numRuns, 24, 'skin words']]) : '') + ')');
+console.log('skinexact: the range judged whole agrees with verify/skinall.js (' + (fc ? words + ' skin words, fast-check, seed ' + seed + ', ' + settledPairs + ' of ' + pairs + ' marks settled by the grid; ' : 'words SKIPPED, no fast-check; ') + '3 profiles read from their key; 2 photos, ' + cells + ' colours, ' + edge + ' within 0.002 of the radius listed one way by Valet and the other by the check; ' + jumpCells.length + ' cells across CIEDE2000\'s jump listed' + (fc && !process.env.FC_RUNS_EXACT ? require('./size').note([[numRuns, 24, 'skin words']]) : '') + ')');

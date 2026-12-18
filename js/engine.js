@@ -311,8 +311,10 @@
      steps are twice as wide and the match weaker), with the change of chroma the skin ladder has over that step, and the undertone one step either way (PARAMS.skinToneDoubt: the
      7° between pink, neutral and golden, plus a degree for rounding), with the corners. Symmetric: people describe themselves darker
      than their inner arm measures, but they judge from face and hands (p. 1172), which is the skin Valet needs.
-     A photo: its absolute error, even in a laboratory set-up, was about ΔE2000 7.6 (Niakan et al. 2025, p. 602),
-     so the range is that far in each direction of lightness, red-green and yellow-blue, and in the eight directions between them. The error moves the
+     A photo: its absolute error, even in a laboratory set-up with three photos averaged, had a median of ΔE2000
+     7.6 and an upper quartile of 10.2 (Niakan et al. 2025, Table 1, p. 606); since 1.42 the range is the upper
+     quartile (PARAMS.photoSkinErr), which about three quarters of readings there fall within. It reaches that far
+     in each direction of lightness, red-green and yellow-blue, and in the eight directions between them. The error moves the
      whole picture, the features sampled with the skin, so the contrast the photo measured stands, except where
      the shift runs into white or black and clips. If a skin word was
      also picked and differs, its range is added: the range widens rather than trusting the photo. */
@@ -484,9 +486,12 @@
        gamut's edge reaches out to every colour that clips into it, and distances are measured unclipped.
        Checked against verify/skinall.js (a lattice of each cell near the edge, and a search from its eight
        nearest points) on all 228 photo skins of the test grid and the demo: the two lists agree on every cell.
+       At the radius of 1.42 a light skin's range reaches the hue opposite its own, where CIEDE2000 jumps (the hue
+       difference passes 180°) and the distance drops by about 0.3; a cell straddling that half-plane is searched
+       on each side of it (straddles), without which 9 cells of 2 test skins were missed.
      Until 1.41 Valet judged each colour at points of the range (skinRangeOf, contrastTurns, aimedPoints),
      which gave another worst or best tier for about 1 skin and colour in 56. A word's range, a few hundred to
-     about a thousand colours, is judged whole on the page; a photo's, some 30,000 to 100,000, in the background
+     about a thousand colours, is judged whole on the page; a photo's, some 66,000 to 248,000 since 1.42 (28,000 to 102,000 before), in the background
      (js/skinworker.js), the points standing in until it is done. */
   // the separating-axis test: whether a triangle of sRGB values meets the cell around the integer point c
   function triMeetsCell(t, c) {
@@ -543,6 +548,23 @@
       if (!corners.has(k)) corners.set(k, de([x / 2, y / 2, z / 2]));
       return corners.get(k);
     };
+    // which side of the skin's opposite hue a colour lies on: 1 or -1 in the half-plane of a and b opposite the
+    // skin's, where CIEDE2000's hue difference passes 180° and the distance jumps; 0 elsewhere. The jump does not
+    // depend on CIEDE2000's chroma correction, which scales a and b of both colours alike
+    const sa = skin[1], sb = skin[2];
+    const side = function (x) {
+      const q = VC.rgbToLab(x);
+      if (q[1] * sa + q[2] * sb >= 0) return 0;
+      return sa * q[2] - sb * q[1] >= 0 ? 1 : -1;
+    };
+    const straddles = function (c) {
+      let pos = false, neg = false;
+      for (let i = 0; i < 9; i++) {
+        const x = i === 8 ? c : [c[0] + (i & 1 ? 0.5 : -0.5), c[1] + (i & 2 ? 0.5 : -0.5), c[2] + (i & 4 ? 0.5 : -0.5)], sd = side(x);
+        if (sd > 0) pos = true; else if (sd < 0) neg = true;
+      }
+      return pos && neg;
+    };
     const inside = function (c) {
       if (de(c) < rad) return true;
       let mn = Infinity, mx = -Infinity, at = null;
@@ -553,7 +575,24 @@
       }
       if (mn < rad) return true;
       const edge = c.some(function (v) { return v === 0 || v === 255; });
-      if (!edge && mn - rad > mx - mn) return false;
+      // CIEDE2000 jumps where a colour's hue is opposite the skin's (its hue difference passes 180°): a cell that
+      // straddles that half-plane is searched on each side of it, from a finer lattice, since the nearest point
+      // may lie just across the jump, where no search from the other side can reach (since 1.42)
+      if (straddles(c)) {
+        const tk = c.map(function (v) {
+          if (v === 0) return [0.5, 0, -0.5, -2, -8, -32, -128];
+          if (v === 255) return [254.5, 255, 255.5, 257, 263, 287, 383];
+          return [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return v - 0.5 + i / 7; });
+        });
+        const lo = c.map(function (v) { return v === 0 ? -255 : v - 0.5; }), hi = c.map(function (v) { return v === 255 ? 510 : v + 0.5; });
+        const step = c.map(function (v) { return v === 0 || v === 255 ? 8 : 1 / 16; });
+        for (let s = -1; s <= 1; s += 2) {
+          const f = function (x) { const sd = side(x); return sd === -s ? Infinity : de(x); };
+          let b = null, bv = Infinity;
+          tk[0].forEach(function (x0) { tk[1].forEach(function (x1) { tk[2].forEach(function (x2) { const x = [x0, x1, x2], v = f(x); if (v < bv) { bv = v; b = x; } }); }); });
+          if (b && (bv < rad || f(patternSearch(f, b, lo, hi, step)) < rad)) return true;
+        }
+      } else if (!edge && mn - rad > mx - mn) return false;
       // near grey, CIEDE2000's hue term bends the distance within a cell, so the search starts from the nearest
       // corner and from the nearest point of a lattice of the cell (4 points a side; on the gamut's edge, 8
       // reaching outwards to 128 steps beyond it)
