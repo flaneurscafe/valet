@@ -9,7 +9,7 @@
                                   tools/hooks/pre-push refuses to push a v* tag on any commit not recorded there. */
 'use strict';
 const { execFileSync, spawn } = require('child_process'), path = require('path'), fs = require('fs'), os = require('os');
-const FILES = ['version.js', 'scripts.js', 'units.js', 'outfit.js', 'closet.js', 'rules.js', 'why.js', 'boundaries.js', 'margin.js', 'tier4.js', 'vivid.js', 'neutralcache.js', 'skinexact.js', 'scenarios.js', 'canon.js', 'stress.js', 'regression.js', 'taste.js', 'shared.js', 'continuity.js', 'agree.js', 'consistency.js', 'verdicts.js', 'fitcheck.js', 'palette.js', 'fixes.js'];
+const FILES = ['version.js', 'scripts.js', 'units.js', 'outfit.js', 'closet.js', 'rules.js', 'why.js', 'boundaries.js', 'margin.js', 'tier4.js', 'tier4weights.js', 'vivid.js', 'neutralcache.js', 'skinexact.js', 'scenarios.js', 'canon.js', 'stress.js', 'regression.js', 'taste.js', 'shared.js', 'continuity.js', 'agree.js', 'consistency.js', 'verdicts.js', 'fitcheck.js', 'palette.js', 'fixes.js'];
 const release = process.argv.indexOf('--release') >= 0;
 const ROOT = path.join(__dirname, '..');
 const git = args => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();

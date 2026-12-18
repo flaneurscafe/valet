@@ -934,7 +934,12 @@
       // merge rule) was called too vivid: 406 of 1,270 tier-4 colours over verify/'s 288 skins (verify/tier4.js).
       // Only the chroma's own score decides, so a reading that makes another rule fail (more redness, a
       // confirmed lean) never moves a colour from tier 4 to 3 (tests/consistency.js, P5 and P7).
-      return ch < PARAMS.tier2Floor ? 4 : 3;
+      // Since 1.43 it is coded as "vividness alone fails the colour": tier 4 when the colour would miss tier 2
+      // even with every other rule passing (contrast, merge and temperature at 1, no penalty), or when the
+      // chroma rule's own score is under tier 2's floor. With the weights adding up to 1 and tier2Score at most
+      // 1 - colourWeights.chroma, the first clause never fires and the tier is 1.42's for every input
+      // (verify/tier4proof.py proves it with Z3; tests/tier4weights.js keeps the weights to it).
+      return clamp(CW.contrast + CW.merge + CW.temp + CW.chroma * ch, 0, 1) < PARAMS.tier2Score || ch < PARAMS.tier2Floor ? 4 : 3;
     };
     // The tier with one rule's score replaced, for the marks of the daylight tests not yet done.
     const tierWith = function (rule, v, extra) {

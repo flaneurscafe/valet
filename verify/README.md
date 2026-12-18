@@ -239,3 +239,20 @@ The fix: `photoCells` asks whether a cell straddles the half-plane opposite the 
 - after it, every list holds exactly as many cells as skinall's colours within the radius. So the lists are now the same.
 
 This took 393 s before and 403 s after (+2.6%), on one core per range in Node, 12 processes at once. In the browser after the fix: 14.4 and 14.3 s on the demo, and 7.1, 15.5–15.7 and 25.2–25.3 s on the three grid ranges, unchanged. `tests/skinexact.js` part 4 checks the 8 cells of #ebd9d2. After the fix the regression, palette and fixes records replay unchanged.
+
+# verify/tier4proof.py: tier 4 coded as "vividness alone fails" (1.43)
+
+Since 1.43, `tierOf` gives tier 4 in two cases. One is when the colour would miss tier 2 even with every other rule passing: contrast, merge and temperature at 1, and no penalty. The other is when the chroma rule's own score is under `tier2Floor`. Until 1.43 only the second case counted. `tierOf` sees only the score, the weakest rule, the chroma score and whether the colour is free. Every chroma score it receives comes from `chromaScore`, which returns a value in [0, 1]. So Z3 can decide the claim for every input at once, including every colour and skin of `tests/tier4.js`'s range. Listing that range would take about 10^12 pairs at its 0.01 steps.
+
+```bash
+verify/.venv/bin/python verify/tier4proof.py      # 0.1 s
+```
+
+1. **Today's PARAMS: proved.** Both codings give the same tier for every input.
+2. **Any thresholds: proved**, as long as the four weights are non-negative and add up to 1, and `tier2Score` is at most 1 − `colourWeights.chroma`.
+3. **`tier2Score` at 0.9: a counterexample** (chroma 0.45, score 0). This shows the bound is needed.
+4. **The contrast weight at 0.05, so the weights add up to 0.75: a counterexample**, even though `tier2Score` is still within 1 − chroma. This shows the sum is needed too. At contrast 0.1 there is no counterexample: the new clause then fires only below a chroma score of 0.28, where the floor rule already gives tier 4.
+
+**Measured as a cross-check:** `node verify/tier4alone.js --dump` was run on 1.42 and on 1.43, over the grid's 288 skins, the demo and the owner's profile. It compared 13 tier and mark fields over 23,780 pairs (871 of them tier 4) and found 0 differences.
+
+**The test that keeps it so:** `tests/tier4weights.js`, in `node tests/run.js`, checks both conditions on PARAMS. Its mutation check breaks each condition in turn. Each break must be caught, and must change at least one tier on the demo and two other skins against the floor rule (`verify/tiers.js`): 9 tiers change at `tier2Score` 0.9, and 1 at contrast 0.05. `verify/tier4alone.js` and its preload were the prototype. Since 1.43 the preload no longer finds 1.42's line in `js/engine.js`.
