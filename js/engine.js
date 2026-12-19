@@ -640,7 +640,9 @@
   const SKIN_KEY = ['samples', 'manual', 'named', 'season', 'clarity', 'eyeName', 'grey', 'hairStyle', 'paleTest', 'redness', 'skinWhite', 'tanFrom', 'underEye', 'undertone', 'useWhite'];
   function skinKey(profile) {
     const o = {};
-    SKIN_KEY.forEach(function (k) { if (profile[k] !== undefined && profile[k] !== null) o[k] = profile[k]; });
+    // skinWhite null is kept: it means the skin needs no correction, where leaving it out means the first
+    // photo's paper (whiteFor), and the background reads the face from the key (1.44)
+    SKIN_KEY.forEach(function (k) { if (profile[k] !== undefined && (profile[k] !== null || k === 'skinWhite')) o[k] = profile[k]; });
     return JSON.stringify(o);
   }
   // which side of the skin as read a face is: lighter (1), darker (2), or within a step of its lightness (4)

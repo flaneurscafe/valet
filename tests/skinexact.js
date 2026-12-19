@@ -10,7 +10,8 @@
      1. on random skin words (fast-check): Valet's list holds every colour the range surely reaches and none it
         cannot, and every colour's worst and best tier, and best in a small piece at the neck, are those over the
         whole range (where the grid settles them: nearly always);
-     2. the worker reads only the profile's key: the face read from the key alone is the face read from the profile;
+     2. the worker reads only the profile's key: the face read from the key alone is the face read from the profile,
+        including a summer photo with no paper of its own (skinWhite null, 1.44), with a mutation check;
      3. two photos (the demo, and a deep skin), settled as the page settles them: the same, against the check's
         lattice and search; only a cell within 0.002 of the radius may be listed one way by Valet and the other
         by the check, and those are counted;
@@ -53,13 +54,24 @@ if (fc) {
     fc.assert(fc.property(word, pr => { words++; const x = agrees(pr, 'word ' + pr.samples.skin); x.r.rows.forEach(y => { pairs++; if (y.S.join() === y.R.join()) settledPairs++; }); return x.ok; }), { seed, numRuns });
   } catch (e) { fails.push('words: ' + String(e.message).split('\n').slice(0, 3).join(' ')); }
 }
-// 2. the key holds everything the face is read from
+// 2. the key holds everything the face is read from. ownSummer: a summer photo with no sheet of paper of its own, so
+// skinWhite null (no correction), where a missing skinWhite means the winter photo's paper (whiteFor); until 1.44
+// the key left the null out and the background judged the range around #d7b3a7 instead of #d9b3a3
+const ownSummer = Object.assign({}, D.demo, { season: 'summer', summer: { mode: 'own', samples: { skin: '#d9b3a3' } } });
 const strip = a => JSON.stringify(Object.assign({}, a, { skinRange: null, skinAim: null, skinKey: null }));
 [D.demo, Object.assign({}, D.demo, { season: 'summer', redness: 'marked', underEye: 'deep', clarity: 'soft', paleTest: 'blends' }),
-  { samples: { skin: '#5b3a29', hair: '#1c1614', eyes: '#2a1c14' }, manual: { skin: true, hair: true, eyes: true }, named: {}, hairStyle: 'none', outfit: { x: 1 }, wardrobe: [1] }].forEach((pr, i) => {
+  { samples: { skin: '#5b3a29', hair: '#1c1614', eyes: '#2a1c14' }, manual: { skin: true, hair: true, eyes: true }, named: {}, hairStyle: 'none', outfit: { x: 1 }, wardrobe: [1] },
+  ownSummer].forEach((pr, i) => {
   const p = E.seasonProfile(pr);
   if (strip(E.analyseProfile(JSON.parse(E.exactSkin.key(p)))) !== strip(E.analyseProfile(p))) fails.push('profile ' + i + ': the face read from its key differs from the face read from the profile');
 });
+// the mutation check: the key as it was until 1.44, which left out skinWhite when null, must fail on the own summer photo
+{
+  const p = E.seasonProfile(ownSummer), old = JSON.parse(E.exactSkin.key(p));
+  if (old.skinWhite !== null) fails.push('the own summer photo no longer has skinWhite null; part 2 needs another case');
+  delete old.skinWhite;
+  if (strip(E.analyseProfile(old)) === strip(E.analyseProfile(p))) fails.push('the mutation check: the key without its null skinWhite still gives the same face; part 2 would not catch it');
+}
 // 3. photos, settled
 const deep = { samples: { white: null, skin: hexOfLch(32, 16, PARAMS.neutralHue + 4), hair: '#0e0c0b', eyes: '#2a1c14' }, manual: {}, named: {}, useWhite: false, hairStyle: 'short' };
 const photos = [['the demo', D.demo], ['a deep skin', deep]];
@@ -78,4 +90,4 @@ const jumpCells = ['#dee3e5', '#dfe4e6', '#e0e5e7', '#e1e6e8', '#d4d9db', '#d3d8
   });
 }
 if (fails.length) { console.log('skinexact: ' + fails.length + ' problem(s)'); fails.forEach(f => console.log('  ' + f)); process.exit(1); }
-console.log('skinexact: the range judged whole agrees with verify/skinall.js (' + (fc ? words + ' skin words, fast-check, seed ' + seed + ', ' + settledPairs + ' of ' + pairs + ' marks settled by the grid; ' : 'words SKIPPED, no fast-check; ') + '3 profiles read from their key; 2 photos, ' + cells + ' colours, ' + edge + ' within 0.002 of the radius listed one way by Valet and the other by the check; ' + jumpCells.length + ' cells across CIEDE2000\'s jump listed' + (fc && !process.env.FC_RUNS_EXACT ? require('./size').note([[numRuns, 24, 'skin words']]) : '') + ')');
+console.log('skinexact: the range judged whole agrees with verify/skinall.js (' + (fc ? words + ' skin words, fast-check, seed ' + seed + ', ' + settledPairs + ' of ' + pairs + ' marks settled by the grid; ' : 'words SKIPPED, no fast-check; ') + '4 profiles read from their key (the mutation check fails as it should); 2 photos, ' + cells + ' colours, ' + edge + ' within 0.002 of the radius listed one way by Valet and the other by the check; ' + jumpCells.length + ' cells across CIEDE2000\'s jump listed' + (fc && !process.env.FC_RUNS_EXACT ? require('./size').note([[numRuns, 24, 'skin words']]) : '') + ')');

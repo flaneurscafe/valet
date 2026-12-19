@@ -256,3 +256,25 @@ verify/.venv/bin/python verify/tier4proof.py      # 0.1 s
 **Measured as a cross-check:** `node verify/tier4alone.js --dump` was run on 1.42 and on 1.43, over the grid's 288 skins, the demo and the owner's profile. It compared 13 tier and mark fields over 23,780 pairs (871 of them tier 4) and found 0 differences.
 
 **The test that keeps it so:** `tests/tier4weights.js`, in `node tests/run.js`, checks both conditions on PARAMS. Its mutation check breaks each condition in turn. Each break must be caught, and must change at least one tier on the demo and two other skins against the floor rule (`verify/tiers.js`): 9 tiers change at `tier2Score` 0.9, and 1 at contrast 0.05. `verify/tier4alone.js` and its preload were the prototype. Since 1.43 the preload no longer finds 1.42's line in `js/engine.js`.
+
+# verify/skinkey.js: the skin's key keeps a null skinWhite (1.44)
+
+The page's background reads the face from the skin's key alone (`js/ui/main.js`, `profile: JSON.parse(key)`). Until 1.44 `skinKey` left out every null field. A summer photo taken without its own sheet of paper has `skinWhite: null`, meaning no correction; left out, it read as a missing `skinWhite`, meaning the first photo's paper (`whiteFor`). The background then judged the range around another face than the page's. Found by `tests/skinexact.js` part 2 while making the season-doubt change (1.45); recorded in `verify/REGISTER-PENDING.md`. Since 1.44 the key keeps `skinWhite` when null; nothing else in it changes.
+
+```bash
+node verify/skinkey.js [--profile file.json]     # 56 s on one core
+```
+
+On 1.44, against the key as it was (the same key with a null `skinWhite` taken out):
+
+| profiles | cases | key changed | face from the old key differs |
+|---|---|---|---|
+| the grid's 288, the demo, the owner's profile | each season as the profile stands; summer and autumn with the estimate and with "same as winter" (8 cases) | 0 | 0 |
+| the grid's 228 photos and the demo, each given a summer photo of its own (its winter reading) with no paper | summer | 229 | 1 (the demo) |
+| the same | autumn | 229 | 0 |
+
+- No profile of the grid, the demo as it ships or the owner's profile has a summer photo of its own, and on 1.43 an estimate or "same as winter" kept the winter `skinWhite`. So nothing changes on them.
+- The grid's photos have no paper, so the paper left out changes nothing there; only the demo has one. Autumn halfway between two skins is a colour set by hand, so it is not corrected either way.
+- **The demo with a summer photo of its own, `#d9b3a3`, no paper:** the page reads `#d9b3a3`, the old key `#d7b3a7`. Of 82 colours, "depends on your exact skin" 21 from the old key and 20 from the page's: light blue (tier 1) had a worst tier of 3 over the old key's range and 2 over the page's. A clash that suits somewhere is 13 either way, and the best tier at the neck changes for none.
+- **The test:** `tests/skinexact.js` part 2 adds this profile, and fails on the 1.43 engine ("the face read from its key differs"). Its mutation check takes the null `skinWhite` out of the key and must then see another face.
+- **The records on 1.44:** `tools/palette.py` (the page shows all 7 colourings exactly as recorded) and `tools/fixes.py` (180 cases, 1,454 fixes, 999 presses exactly as recorded) both exit 0 without `--update`; the regression's 800 outfits are unchanged. No record is re-made.
