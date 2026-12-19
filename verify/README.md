@@ -278,3 +278,119 @@ On 1.44, against the key as it was (the same key with a null `skinWhite` taken o
 - **The demo with a summer photo of its own, `#d9b3a3`, no paper:** the page reads `#d9b3a3`, the old key `#d7b3a7`. Of 82 colours, "depends on your exact skin" 21 from the old key and 20 from the page's: light blue (tier 1) had a worst tier of 3 over the old key's range and 2 over the page's. A clash that suits somewhere is 13 either way, and the best tier at the neck changes for none.
 - **The test:** `tests/skinexact.js` part 2 adds this profile, and fails on the 1.43 engine ("the face read from its key differs"). Its mutation check takes the null `skinWhite` out of the key and must then see another face.
 - **The records on 1.44:** `tools/palette.py` (the page shows all 7 colourings exactly as recorded) and `tools/fixes.py` (180 cases, 1,454 fixes, 999 presses exactly as recorded) both exit 0 without `--update`; the regression's 800 outfits are unchanged. No record is re-made.
+
+# verify/seasondoubt.js and verify/seasonoutfits.js: a worked-out summer skin keeps winter's doubt (1.45)
+
+Until 1.45, `seasonProfile` stored a summer or autumn skin worked out from winter as a colour set by hand. That covers the estimate (a light tan, autumn's half) and "same as winter". So a photo profile's summer was judged with a word's range: on the demo, 461 hex colours in summer against 130,091 in winter.
+
+Since 1.45:
+- "Same as winter" is the winter profile itself, with only the season and `tanFrom` changed.
+- An estimate is judged as the winter skin is: a photo's range around the estimate (keeping a word picked beside the photo), or a word's range.
+- Autumn halfway to the person's own summer skin is judged as a photo if either skin was read from one.
+- TAN keeps its values.
+
+```bash
+git archive v1.44 | tar -x -C <dir>
+node verify/seasondoubt.js --root <dir> --json a.json [--profile file.json]                 # 22.7 min on 12 processes
+node verify/seasondoubt.js --json b.json --against a.json [--profile file.json]             # 104.2 min on 12 processes
+node verify/seasonoutfits.js --root <dir> --json c.json [--profile file.json]               # 0.5 min
+node verify/seasonoutfits.js --json d.json --against c.json [--profile file.json]           # 4.1 min
+node verify/seasonneck.js a.json b.json                                                     # under 1 s
+git show v1.44:tests/fixes.json > old.json && node verify/fixesdiff.js old.json tests/fixes.json
+```
+
+`verify/seasondoubt.js` judges five cases for every profile: summer and autumn with the estimate and with "same as winter", and winter itself. It compares each with the older tree, and "same as winter" with this tree's winter, row by row.
+
+**Measured on 19 December, against a v1.44 tree** (none of the earlier figures against 1.43 is carried over). Profiles: the grid of `verify/skins.js` (228 photo skins and 60 word skins), the demo, and the owner's profile, read at run time only. Each photo range was judged whole, as the page's background does. The photo grid, 228 skins × 82 colours = 18,696 rows:
+
+| case | "depends on your exact skin" | clash that suits somewhere | best at the neck changed |
+|---|---|---|---|
+| summer, estimate | 1,570 → 4,230 (+2,660 −0) | 1,260 → 1,776 (+516 −0) | 972 |
+| autumn, estimate | 1,598 → 4,273 (+2,675 −0) | 1,244 → 1,784 (+540 −0) | 1,010 |
+| summer or autumn, same as winter | 1,560 → 4,315 (+2,755 −0) | 1,258 → 1,848 (+590 −0) | 1,078 |
+| winter itself | 4,315 → 4,315 | 1,848 → 1,848 | 0 |
+
+- **Judged as:** in all four cases the 228 photo skins went from a word's range to a photo's. The median range was 868–891 hex colours on 1.44 and is 148,148–151,036 on 1.45.
+- **None lost, no tier as read changed,** in any group or case.
+- **"Same as winter" equals winter itself, row by row.** On 1.45, in summer and in autumn:
+  - the photo grid: 0 of 18,696 rows differ, with 4,315 and 1,848, winter's counts;
+  - the word grid: 0 of 4,920 rows differ (416 and 331);
+  - the demo: 0 of 82 (22 and 10);
+  - the owner's profile: 0 of 82 (4 and 8).
+- **No change at all:** the 60 word skins in every case, and the owner's profile (its skin picked by name, judged as a word): 5, 4, 4 and 4 "depends" marks in the four cases, as on 1.44.
+- **The demo** (a photo with paper), 82 colours:
+
+  | case | "depends" | clash that suits somewhere | best at the neck changed |
+  |---|---|---|---|
+  | summer, estimate | 11 → 28 | 3 → 6 | 5 |
+  | autumn, estimate | 8 → 25 | 6 → 9 | 5 |
+  | summer or autumn, same as winter | 7 → 22 | 8 → 10 | 4 |
+
+These are the same figures that were measured against 1.43 before the split. 1.44 changed nothing in these cases (`verify/skinkey.js`), so that was expected; it was measured again, not assumed.
+
+**What "best at the neck changed" counts** (`verify/seasonneck.js`, from the two outputs above).
+- **The unit is a row:** one profile and one library colour, as in the other columns. The value is the best tier that colour gets in a tie, scarf or pocket square anywhere in the skin's range (`scoreColour`, `tierAccentBest`). It is not a colour shown as best, an order or a score.
+- **Why it changes when no tier as read does:** the tier as read comes from the skin as read, which 1.45 leaves alone. The best tier at the neck is the best over the range, and 1.45 judges a worked-out skin over a photo's range, about 150,000 hex colours instead of about 900. A best over a much larger set can only stay the same or get better.
+- **Every change is an improvement:** 972, 1,010 and 1,078 better, 0 worse.
+  - Summer with the estimate: 3 → 2 in 256 rows, 2 → 1 in 456, 3 → 1 in 260.
+  - Each of these rows is also a row whose best tier over the range changed, the same way.
+  - In 516, 540 and 590 of them the best tier crosses into tier 1 or 2. These are the rows that gained the note "a clash that suits somewhere" (+516, +540, +590).
+- **Three examples from the grid.** Each was checked on both trees by putting the colour in the Palette study's Accent place, with the range judged whole:
+  - photo `#402c23` (L* 20), demo hair; summer, estimate; Chocolate: tier 3 as read and at the neck; best at the neck 3 → 2;
+  - photo `#f0cbaf` (L* 84), demo hair; summer, same as winter; Sand: 3 → 1;
+  - photo `#c79d85` (L* 68), dark hair; summer, same as winter; Greige: 2 → 1.
+- **Only the face check reads it** (`js/checks/skin.js`, `skinSoft`), and only for a piece at the neck whose tier there as read is 3 or 4. That clash is a note, not a failure, when the best tier at the neck is 1 or 2.
+  - Of the changed rows, 24, 26 and 32 are tier 1 or 2 at the neck as read, where the face check never asks.
+  - All the others (948, 984 and 1,046) were already notes for closeness to the skin, and 6 in autumn for heaviness.
+  - No failure becomes a note, so no score and no verdict moves. On the demo, the same holds for 5, 5 and 4 rows.
+- **On the Palette tab nothing shows it.**
+  - The colour lists and their marks use the tier as read and the worst tier ("depends on your exact skin").
+  - The study's Accent place runs the face check, but in the study that check gives the same sentence, the same score (0.6) and the same "Works" for the three examples on both trees.
+- **In the Dresser, only the wording of a tie or scarf can change**, never the verdict or the score.
+  - The face check prefers "It depends on your exact skin…" to "Close to your skin alone is a note…" when a clashing tie or scarf suits somewhere in the range. On 1.44 the closeness sentence showed; on 1.45 the exact-skin one does.
+  - Seen on the first example and on the demo with a salmon tie in summer: score 0.6 and "Works" on both trees.
+  - `verify/seasonoutfits.js` compares verdicts and scores, not wording.
+- **Intended:** it is the same widening as the other two columns, and winter itself already gives these tiers: "same as winter" equals winter row for row, this column included.
+
+**Dresser:** the 800 regression outfits (`verify/seasonoutfits.js`, the generator of `tests/regression.js`), judged with each range settled whole:
+- **The demo:** no verdict changes in any of the four cases. Only the face check moves: from 1 to 0.9 on the same 40 outfits in each case. No other check's score moves. The wording of a face check can change (see "best at the neck" above); the script does not compare wording.
+- **The owner's profile:** no verdict and no check score changes in any case.
+
+**The test:** `tests/seasondoubt.js`.
+- With "same as winter", every tier and mark in summer and autumn equals winter's.
+  - **All 290 profiles at release size** (`VALET_RELEASE=1`, with the owner's profile): 0 differences, in 199 s on one core. Of that, 137 s went on the three ranges judged whole.
+  - **Before a commit:** the demo and the first 60 grid profiles of a seeded order, 17 s.
+  - **At release:** all 288 grid profiles and the demo.
+- **The ranges judged whole, at release:** the demo, the only photo with a sheet of paper (the grid's 228 have none), and the lightest and deepest grid photos (L* 92 and 20), both without paper. These are the ends of the lightness ladder, where the ranges differ most in shape. A range judged whole took 22, 14 and 12 s on these three, about 2.4 min for three seasons; all 229 photos would take about 2.5 hours. `--all` judges every photo range whole.
+- An estimate is judged as its winter skin: from a photo when winter's was read from one, with a range of the same kinds of region.
+- **The mutation check** puts 1.44's handling back (a worked-out skin counted as set by hand, its word dropped). Both checks must then fail on the first ten photo skins: 520 and 20 differences.
+
+**The page, in a browser** (Chromium, the demo):
+- In Summer and in Autumn the skin is judged from the photo. The Palette shows "Checking your exact skin…" until the background is done, then the marks.
+- The opening line's count of colours at the face that depend on the exact skin went from 14 to 15 in Autumn as the check finished.
+- Counted over all 82 colours from the page's own analysis and background result: 28 in Summer and 25 in Autumn, as measured in Node.
+- No console errors.
+
+**The page records, compared, then re-made on 1.45** with the Playwright tools. Each tool's own exit code and counts were read.
+- **Compared first, without `--update`; both exited 1:**
+  - `tools/palette.py`: 18 parts differ, 9 in the demo's summer and 9 in its autumn (tiers, core, pairs, pair lists, trios, pairs by face, pairs with the study, card, profile). Nothing differs in the demo's winter or the other six colourings.
+  - `tools/fixes.py`: 118 of 180 cases differ. The tool prints only the first ten, all summer. The full list comes from the re-made record against the committed one, case by case: 59 summer, 59 autumn, 0 winter, with the seeded outfits and the profile unchanged.
+- **Re-made with `--update`; both exited 0:**
+  - `palette.py`: 7 colourings written. Only the demo's summer and autumn differ from 1.44's record.
+  - `fixes.py`: 60 outfits, 180 cases, 1,451 fixes (1,454 on 1.44) and 999 presses.
+  - Both records are byte for byte the ones made on the 1.43 base before the split.
+- **The fixes, 1,454 → 1,451** (`verify/fixesdiff.js`, every case of both records):
+  - Winter: 491 → 491, nothing changes.
+  - Summer: 506 → 504. Autumn: 457 → 456.
+  - The net −3 is not three fixes taken away. 145 fix buttons left and 142 came.
+  - **120 checks (61 summer, 59 autumn) offer the same garments in another colour.** Every colour that left is taupe (97) or white (48), and the colours that came are mostly chocolate, charcoal and black.
+  - **The cause:** on the demo, white and taupe now depend on the exact skin in summer and autumn: tier 1 as read, worst tier 3 over the range (2 and 1 on 1.44). Winter already has them that way. At the face the suggestions put a colour that depends after the ones that hold either way (`js/suggest.js`, 1.29). A fix offers the first of the top six suggestions that fits the garment (`js/dress.js`), so white and taupe are no longer reached.
+  - **Four checks of outfit 56, and one of outfit 0, change their list in each of summer and autumn:**
+    - Outfit 56, a peach t-shirt with a dusty pink bow tie and a stone field jacket. On 1.44 it offered "Try White t-shirt" under the face check, the light-dark step and the colour-family count. White is no longer in the t-shirt's top six, and none of the six that are fits a t-shirt ("care"), so no t-shirt colour is offered. That is 3 fixes lost in summer and 3 in autumn. Taupe gives way to chocolate for the bow tie and the field jacket.
+    - In autumn the face check also covers the field jacket, so "Try Chocolate field jacket" takes the second place the t-shirt left (1 fix gained).
+    - Winter already offers exactly these fixes for outfit 56.
+    - Outfit 0, the temperature check (tan boater, lavender scarf): "Try White boater" becomes "Try Charcoal boater". "Try Sky blue scarf" is added in summer and autumn (2 gained): with sage, white, taupe and mid grey out of the scarf's top six, sky blue enters it, and it fits a scarf.
+    - Net: −6 + 3 = −3.
+  - **Observation, not a 1.45 finding:** a fitting colour that depends on the exact skin is never offered when the six colours ahead of it do not fit the garment, as for this t-shirt. Winter already does this for outfit 56. Recorded in HANDOFF to look at with the Dresser.
+- **Times:** 5.7 min (palette) and 42.4 min (fixes) with the grid measurement running on every core; 129 s and 931 s in the runs before the split, made under unrecorded load.
+- **The pre-commit set after the explanations above** (README, appendix, two verify scripts): every part passed, typecheck exit 0, `seasondoubt.js` 16 s. It took 19.6 min (1,175 s), against 9.0 min earlier the same day. The machine was busy with other work: load average 37 over 5 minutes and 47 over 15, on 12 cores. This is outside MAINTAINING's "about 7–10 minutes", which is left as written for the owner to decide.

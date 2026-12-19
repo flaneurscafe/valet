@@ -45,7 +45,12 @@
      A tan peaks in August and has faded by late winter (Lock-Andersen and Wulf 1997; Olivarius et
      al.; the Austrian farming families, 2025), so spring keeps the winter skin and autumn takes
      the skin halfway between winter and summer. The half is a working value (B): no study gives
-     autumn's figure. SKIN_OF says which skin each season uses. */
+     autumn's figure. SKIN_OF says which skin each season uses.
+     Since 1.45 a skin worked out from another keeps the doubt of the skin it comes from, never a
+     narrower one: "same as winter" is the winter skin itself, and an estimate (a light tan, or autumn's
+     half) is judged as the winter skin is, with a photo's range when that was read from a photo
+     (keeping any word picked beside it) and a word's otherwise. Before, every such skin counted as set
+     by hand and had a word's range, far narrower than a photo's. */
   const TAN = [-2.7, 0.9, 0.3];
   const SEASONS4 = window.VGARM.SEASONS4;   // garments.js: the one list of seasons
   const SKIN_OF = { winter: 'winter', spring: 'winter', summer: 'summer', autumn: 'autumn' };
@@ -67,18 +72,24 @@
       if (season === 'autumn') {
         const w = corrected(st, 'skin'), s2 = corrected(p, 'skin');
         if (w && s2) {
-          p.samples.skin = halfway(w, s2); p.manual.skin = true; delete p.named.skin; p.skinWhite = null;
+          // judged as a photo if either skin was read from one (its word kept), as set by hand otherwise
+          const from = skinFromPhoto(st) ? st : skinFromPhoto(p) ? p : null;
+          p.samples.skin = halfway(w, s2); p.skinWhite = null; p.manual.skin = !from;
+          if (from && from.named && from.named.skin) p.named.skin = from.named.skin; else delete p.named.skin;
           p.tanFrom = { manual: !!(st.manual && st.manual.skin), white: st.samples.white, estimate: true, half: true };
         }
       }
     } else {
       const w = corrected(st, 'skin');
       if (!w) return p;
-      p.samples.skin = su.mode === 'same' ? w : season === 'autumn' ? halfway(w, tanned(w)) : tanned(w);
-      p.manual.skin = true;          // already a true colour; nothing to correct
-      delete p.named.skin;
       // Whether the skin counts as measured follows the winter reading it was derived from.
-      p.tanFrom = { manual: !!(st.manual && st.manual.skin), white: st.samples.white, estimate: su.mode !== 'same', half: season === 'autumn' };
+      const tanFrom = { manual: !!(st.manual && st.manual.skin), white: st.samples.white, estimate: su.mode !== 'same', half: season === 'autumn' };
+      if (su.mode === 'same') return Object.assign({}, st, { season: season, tanFrom: tanFrom });
+      p.samples.skin = season === 'autumn' ? halfway(w, tanned(w)) : tanned(w);   // already a true colour
+      p.skinWhite = null;            // nothing left to correct
+      if (skinFromPhoto(st)) p.manual.skin = false;   // the photo's range, and the word beside it, as in winter
+      else { p.manual.skin = true; delete p.named.skin; }
+      p.tanFrom = tanFrom;
     }
     return p;
   }
