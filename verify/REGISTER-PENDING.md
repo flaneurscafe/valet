@@ -65,3 +65,20 @@ Part A's register of every threshold has not been built yet. Findings to enter w
 - **Effect:** the page's background reads the face from the key (`js/ui/main.js:214`, `profile: JSON.parse(key)`). So it judged such a range around a different skin from the one the page shows and marks.
 - **Measured on v1.43:** the demo with an own summer photo `#d9b3a3` and no summer paper. The page reads `#d9b3a3`; read from the key it is `#d7b3a7`, corrected with winter's paper. Autumn, halfway to that summer skin, is set by hand, so it is not affected.
 - **Found by:** `tests/skinexact.js` (part 2, "the face read from its key"), while making the season-doubt change (now 1.45), which gives the summer estimate `skinWhite: null` as well. Fixed on its own in 1.44, before it.
+
+## The fix buttons cut the suggestions to six before checking the fit (found 2026-12-19, on 1.45)
+
+- **Where:** `js/dress.js:106`, in `fixesFor`: `E.suggest(eo, ctx.a, k, 6).find(… fitK.judge(…).state === 'ok')`. "Try <colour> <garment>" offers the first of the top six suggestions that fits the garment where it is. The six are cut before that filter, so a colour that fits but ranks seventh or lower is never offered. When none of the six fits, the piece gets no colour fix at all.
+- **Outfit 56** of `tests/fixes.json` (peach t-shirt, dusty pink bow tie, stone field jacket): the t-shirt's top six are all "care" in every season (winter: Sky blue, Mint, Petrol, Sage, Loden, Forest; summer and autumn: Sky blue, Mint, Petrol, Loden, Forest, Moss). So checks 0 (face), 1 (step) and 4 (harmony) offer no t-shirt colour, although Powder blue fits in winter and White in summer and autumn. Before 1.45, White was in the summer and autumn six; 1.45 made it depend on the demo's exact skin there, as in winter, and the suggestions put such colours later.
+- **How many, measured on 1.45** (`node verify/fixfinder.js --all`, the 60 outfits of `tests/fixes.json` in three seasons, the demo's photo range judged whole):
+
+  | season | pieces the colour step looks at | a fitting colour in the six | none of the six fits, but another colour does | no colour fits |
+  |---|---|---|---|---|
+  | winter | 255 | 193 | 7 pieces, 7 checks, 5 outfits | 55 |
+  | summer | 241 | 194 | 7 pieces, 7 checks, 5 outfits | 40 |
+  | autumn | 253 | 192 | 6 pieces, 6 checks, 4 outfits | 55 |
+
+  In all, 20 checks in 6 outfits: 0 (scarf, winter), 5 (shoes, all three), 14 (trousers, all three), 18 (hat, summer), 29 (tie, all three), 56 (t-shirt, three checks in each season).
+- **Related, same pattern, not measured:** `js/ui/dresser-editor.js:139` (the editor's suggestions: 14, then drops "out", then 8; a long run of "out" leaves fewer than 8) and `js/ui/dresser.js:172` (the clash list's "best" is `suggest(…, 1)[0]`, with no fit check).
+- **Found while** explaining the 1.45 change to `tests/fixes.json` (1,454 → 1,451 fixes). `verify/fixfinder.js` follows `fixesFor`'s returns before its colour step and counts every piece that step looks at; `--json` writes the fixes in the record's shape for `verify/fixesdiff.js`. Replayed on 1.45 it equals the record (0 differences in all three seasons).
+- **Proposed fix, a release of its own:** filter by fit first, then take the first: `suggest` takes an optional `keep(q)`, applied in its pick loop before the diversity check, and `fixesFor` asks for `suggest(eo, a, k, 6, fits)[0]`. Measured on a copy of 1.45 with that change, `fixesdiff` against 1.45: the same 20 checks change and no other; fixes 491 → 497 in winter, 504 → 511 in summer, 456 → 461 in autumn (1,451 → 1,469). Outfit 56 gains Powder blue (winter) or White (summer, autumn) t-shirt in checks 0, 1 and 4; in winter and autumn its check 0 then drops "Try Chocolate field jacket", since two fixes is the limit and the t-shirt comes first. Outfit 0 winter check 5 gains "Try Sky blue scarf"; 5 gains "Try Marine oxford"; 14 "Try White trousers"; 29 "Try Apricot bow tie"; 18 summer "Try Mustard trilby" (the best-ranked hat colour that fits, not the first in the library). `tests/fixes.json` would be re-made (`tools/fixes.py`).
