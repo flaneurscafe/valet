@@ -58,3 +58,10 @@ Part A's register of every threshold has not been built yet. Findings to enter w
   - The real ways to set a summer skin, a depth chip or a summer photo, live elsewhere on the tab.
   - The control doesn't show what the choice does to the skin: no winter and summer swatches, no words for the change.
 - No fix proposed here; the redesign is a separate release.
+
+## A summer photo without its own paper is judged in the background with winter's paper (found 2026-12-19, on 1.43)
+
+- **Where:** `skinKey` (`js/engine.js`, the SKIN_KEY loop) leaves out every field that is null. A summer skin sampled from a photo with no summer sheet of paper has `skinWhite: null` (`seasonProfile`). That means "no correction", whereas a missing field means "use the first photo's paper" (`whiteFor`).
+- **Effect:** the page's background reads the face from the key (`js/ui/main.js:214`, `profile: JSON.parse(key)`). So it judged such a range around a different skin from the one the page shows and marks.
+- **Measured on v1.43:** the demo with an own summer photo `#d9b3a3` and no summer paper. The page reads `#d9b3a3`; read from the key it is `#d7b3a7`, corrected with winter's paper. Autumn, halfway to that summer skin, is set by hand, so it is not affected.
+- **Found by:** `tests/skinexact.js` (part 2, "the face read from its key"), while making the season-doubt change (now 1.45), which gives the summer estimate `skinWhite: null` as well. Fixed on its own in 1.44, before it.
