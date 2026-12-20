@@ -11,11 +11,12 @@
    - the best tier in a small piece at the neck.
    Run once per tree and compare: node verify/seasondoubt.js --root <a v1.44 tree> --json a.json, then
    node verify/seasondoubt.js --json b.json --against a.json. A v1.44 tree: git archive v1.44 | tar -x -C <dir>.
-   Options: --jobs n, --profile file.json (read, never written or copied). Changes nothing in Valet. */
+   Options: --jobs n, --profile file.json (read, never written or copied), --estimate (only the two estimate cases;
+   1.46 changed only the tan the estimate adds). Changes nothing in Valet. */
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os'), cp = require('child_process');
 const args = process.argv.slice(2), files = [];
-let root = path.join(__dirname, '..'), jobs = Math.max(1, os.cpus().length), jsonOut = null, against = null, child = null;
+let root = path.join(__dirname, '..'), jobs = Math.max(1, os.cpus().length), jsonOut = null, against = null, child = null, estimateOnly = false;
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--root') root = path.resolve(args[++i]);
   else if (args[i] === '--jobs') jobs = Number(args[++i]);
@@ -23,6 +24,7 @@ for (let i = 0; i < args.length; i++) {
   else if (args[i] === '--json') jsonOut = args[++i];
   else if (args[i] === '--against') against = args[++i];
   else if (args[i] === '--child') child = args[++i].split('/').map(Number);
+  else if (args[i] === '--estimate') estimateOnly = true;
 }
 if (!global.window) global.window = {};
 require(path.join(root, 'tests', 'load'))(['colour', 'vision', 'patterns', 'data', 'garments', 'rules', 'engine']);
@@ -35,7 +37,7 @@ function profiles() {
     .concat([{ name: 'demo', kind: 'demo', profile: D.demo }])
     .concat(files.map((f, i) => ({ name: 'profile ' + (i + 1), kind: 'file', profile: JSON.parse(fs.readFileSync(f, 'utf8')) })));
 }
-const CASES = [['summer', 'estimate'], ['autumn', 'estimate'], ['summer', 'same'], ['autumn', 'same'], ['winter', 'same']];   // the last: winter itself, for the equality check
+const CASES = [['summer', 'estimate'], ['autumn', 'estimate'], ['summer', 'same'], ['autumn', 'same'], ['winter', 'same']].slice(0, estimateOnly ? 2 : 5);   // the last: winter itself, for the equality check; --estimate: the first two only (1.46: only the estimate changes)
 
 function judge(st, season, mode) {
   const p = E.seasonProfile(Object.assign({}, st, { summer: { mode: mode, samples: {}, manual: {}, named: {} } }), season);
@@ -60,18 +62,19 @@ if (child) {
 } else {
   const t0 = Date.now(), all = profiles(), n = Math.min(jobs, all.length);
   const shards = [...Array(n)].map((_, k) => new Promise((ok, no) => {
-    const a = [__filename, '--child', k + '/' + n, '--root', root];
+    const a = [__filename, '--child', k + '/' + n, '--root', root].concat(estimateOnly ? ['--estimate'] : []);
     files.forEach(f => a.push('--profile', f));
     const p = cp.spawn(process.execPath, a, { stdio: ['ignore', 'pipe', 'inherit'] });
     let s = ''; p.stdout.on('data', d => { s += d; });
     p.on('close', code => code === 0 ? ok(JSON.parse(s)) : no(new Error('shard ' + k + ' exited ' + code)));
   }));
   Promise.all(shards).then(parts => {
-    const res = { version, profiles: [].concat(...parts).sort((x, y) => x.i - y.i) };
+    const res = { version, cases: CASES.map(c => c.join(' ')), profiles: [].concat(...parts).sort((x, y) => x.i - y.i) };
     console.log('seasondoubt: Valet ' + version + ', ' + res.profiles.length + ' profiles × ' + CASES.length + ' cases × ' + D.colours.length + ' colours; ' + ((Date.now() - t0) / 60000).toFixed(1) + ' min on ' + n + ' processes');
     if (jsonOut) fs.writeFileSync(jsonOut, JSON.stringify(res));
     if (!against) return;
     const old = JSON.parse(fs.readFileSync(against, 'utf8'));
+    if ((old.cases || ['summer estimate', 'autumn estimate', 'summer same', 'autumn same', 'winter same']).slice(0, CASES.length).join() !== CASES.map(c => c.join(' ')).join()) { console.error('the two runs judged different cases'); process.exit(1); }
     const dep = r => r[0] <= 2 && r[1] > 2, note = r => r[0] >= 3 && r[2] <= 2;
     const groups = [['grid, words', p => p.kind === 'word'], ['grid, photos', p => p.kind === 'photo'], ['demo', p => p.kind === 'demo'], ['your profile', p => p.kind === 'file']];
     console.log('against Valet ' + old.version + ':');

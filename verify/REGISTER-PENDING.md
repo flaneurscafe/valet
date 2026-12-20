@@ -21,6 +21,8 @@ Part A's register of every threshold has not been built yet. Findings to enter w
 
 ## The summer skin estimate, TAN (found 2026-12-18, on 1.43)
 
+- **Status, 1.46:** the mean is now the forehead and cheek of Table 2 (L* −2.55, a* +0.70, b* +0.40), in `PARAMS.tan` (`js/rules.js`), lettered A. The code comment, the help text and How it works name the sites and the population and say the figure is used beyond it on lighter skin. Still open: the estimate's own error (the tan's spread, 1.47). The lines below describe 1.43 as found.
+
 - **Where:** `js/engine.js:49`, `const TAN = [-2.7, 0.9, 0.3]`, used by `tanned()` (line 52) and `seasonProfile()` (lines 54–84). It has been there since the first public version (`e2e2a39`).
 - **What it does:** when no summer skin is set, Valet estimates one. It adds one fixed CIELAB offset (L* −2.7, a* +0.9, b* +0.3) to the winter skin of every depth. Autumn takes the skin halfway between the two.
 - **Letter:** none. The comment (lines 40–48) cites the study. Only the autumn half is lettered, and as "(B)" although it is a working value: the comment itself says "no study gives autumn's figure".

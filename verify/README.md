@@ -394,3 +394,48 @@ These are the same figures that were measured against 1.43 before the split. 1.4
   - **Observation, not a 1.45 finding:** a fitting colour that depends on the exact skin is never offered when the six colours ahead of it do not fit the garment, as for this t-shirt. Winter already does this for outfit 56. Recorded in HANDOFF to look at with the Dresser.
 - **Times:** 5.7 min (palette) and 42.4 min (fixes) with the grid measurement running on every core; 129 s and 931 s in the runs before the split, made under unrecorded load.
 - **The pre-commit set after the explanations above** (README, appendix, two verify scripts): every part passed, typecheck exit 0, `seasondoubt.js` 16 s. It took 19.6 min (1,175 s), against 9.0 min earlier the same day. The machine was busy with other work: load average 37 over 5 minutes and 47 over 15, on 12 cores. This is outside MAINTAINING's "about 7–10 minutes", which is left as written for the owner to decide.
+
+# verify/seasondoubt.js --estimate: the summer estimate's tan, forehead and cheek (1.46)
+
+Until 1.46 the estimated summer skin added the mean change of Jiang et al. 2022 over all four sites they measured, the back of the hand included: L* −2.7, a* +0.9, b* +0.3 (`TAN` in `js/engine.js`). The comment called it the change "on the face and neck". Since 1.46 it is the mean over the forehead and cheek (Table 2, p. 10, the two sites averaged): L* −2.55, a* +0.70, b* +0.40. It is `PARAMS.tan` in `js/rules.js`, lettered A: measured, for that population.
+- It is still one point: no spread of the tan yet (that is 1.47).
+- The comment, the help text and How it works now name the sites and the population (103 students in Anshan, China, no very light skin and 3 light readings), and say that on lighter skin the figure is used beyond it.
+- "Same as winter", a summer skin of one's own, and winter and spring are not touched. Autumn moves by half as much.
+
+```bash
+git archive v1.45 | tar -x -C <dir>
+node verify/seasondoubt.js --estimate --root <dir> --jobs 3 --json a.json [--profile file.json]   # 116.6 min on 3 processes
+node verify/seasondoubt.js --estimate --jobs 3 --json b.json [--profile file.json]                # 105.2 min on 3 processes
+node verify/seasonoutfits.js --root <dir> --json c.json [--profile file.json]
+node verify/seasonoutfits.js --json d.json --against c.json [--profile file.json]                 # 1.6 min
+```
+
+`--estimate` judges only the two cases the tan reaches, summer and autumn with the estimate. The two runs were compared row by row (a short script over the two JSON files, kept outside the repository). `--against` refuses two runs that judged different cases.
+
+**Measured on 20 December, against a v1.45 tree.** Both runs exit 0, 290 profiles × 2 cases × 82 colours. Each photo range was judged whole, as the page's background does.
+
+| group, case | tier as read changed | "depends on your exact skin" | clash that suits somewhere | best at the neck changed | profiles with any change |
+|---|---|---|---|---|---|
+| 228 photo skins, summer | 100 | 4,230 → 4,236 (+76 −70) | 1,776 → 1,786 (+42 −32) | 8 | 107 |
+| 228 photo skins, autumn | 16 | 4,273 → 4,287 (+36 −22) | 1,784 → 1,790 (+12 −6) | 8 | 44 |
+| 60 word skins, summer | 25 | 414 → 411 (+14 −17) | 333 → 338 (+15 −10) | 12 | 32 |
+| 60 word skins, autumn | 2 | 388 → 388 (+2 −2) | 355 → 353 (+0 −2) | 0 | 4 |
+
+- **Why the tier as read changes now** (1.45 changed none): the tan itself moves the skin as read. The new tan is 0.15 L* lighter, 0.20 a* less red and 0.10 b* more yellow than the old one; on the demo that turns the summer skin's hue 2.4° toward yellow (below).
+- **The demo:** the estimated summer skin goes from `#dfbbb2` to `#dfbcb2` (hue 39.2° → 41.6°). The autumn skin rounds to `#e2bfb6` on both trees, so autumn does not change at all. In summer, of 82 colours (tier as read / worst / best / best at the neck):
+  - Stone, Oatmeal and Beige: 2/3/1/1 → 3/3/1/1;
+  - Apricot: 2/3/2/2 → 3/3/2/2;
+  - Ivory: 1/3/1/1 → 2/3/1/1;
+  - Mustard: 2/2/2/2 → 2/3/2/2 (now depends on the exact skin);
+  - "depends on your exact skin" 28 → 25, a clash that suits somewhere 6 → 10. Ochre and every other colour are unchanged.
+- **The owner's profile** (its skin picked by name, read at run time only): 0 rows change in either case.
+- **Dresser** (`verify/seasonoutfits.js`, the 800 regression outfits): only the demo in summer with the estimate changes. The verdict or its counts change on 88 outfits:
+  - the verdict itself on 4: Works → One fix away on 2, One fix away → Start again on 2;
+  - the same verdict with more failures or warnings on 84;
+  - checks moved: face on 91 (0.9 → 0.6 on 82, 1 → 0.6 on 6, 0.8 → 0.6 on 2, 0.6 → 0.9 on 1), a clash note (0.45) on 26, budget on 1, step on 1.
+  - These follow the colours above: stone, oatmeal, beige and ivory near the face are a tier worse in summer.
+  - The demo in autumn, "same as winter", and the owner's profile in every case: 0 of 800.
+- **The records:** re-made on 1.46 after a compare run without `--update` showed what moved; both exit 0.
+  - `tools/palette.py`: 15 of the 7 colourings' parts differed, all from the tan. These were the demo's summer tiers, notes, core colours, pairs and card. The Winter and summer box of every profile card quotes the tan ("2.7 L* darker" → "2.5"; 2.8 → 2.5 on the deep skin), and on the demo "6 colours change tier" → 3.
+  - `tools/fixes.py` (180 cases, 999 presses): 15 cases differed, all in summer. `verify/fixesdiff.js`: fixes 1,451 → 1,452, summer 504 → 505, winter and autumn unchanged. 25 checks with fixes differ, in 12 outfits. Some are the same fix under a check that moved one place, as checks above it came or went; the face check (the card's first row) now offers a fix in 9 outfits where it offered none, and in outfit 54 it still fails but no longer offers sky blue. Colours offered less: chocolate 5, moss 3, charcoal 2, sky blue 1; more: chocolate 7, charcoal 2, cornflower, sky blue and marine 1 each.
+  - Times: 2.1 min (palette) and 15.6 min (fixes) for the compare run; the re-made fixes record took about 35 min beside a full machine.

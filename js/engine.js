@@ -39,9 +39,14 @@
 
   /* The four seasons. Skin is the one feature that changes with the time of year. Winter is the
      base profile. Summer uses its own skin if one is set; otherwise it is estimated from winter:
-     either the same (for people who hardly tan) or a light tan, the mean change measured on the
-     face and neck after two weeks of outdoor sun in late summer (Jiang et al. 2022): L* -2.7,
-     a* +0.9, b* +0.3. A longer or deeper tan should be set by name.
+     either the same (for people who hardly tan) or a light tan (A): the mean change measured on the
+     forehead and cheek after two weeks of outdoor sun in late summer (Jiang et al. 2022, Table 2,
+     p. 10, the two sites averaged): L* -2.55, a* +0.70, b* +0.40. Until 1.46 it was the mean over all
+     four sites, the back of the hand included (-2.7, +0.9, +0.3), and the comment said face and neck.
+     The study measured 103 first-year students in Anshan, China, after two weeks of outdoor training
+     at the end of August or early September; no very light skin and 3 light readings among them
+     (Table 5, p. 14), so on lighter skin the figure is used beyond its population. A longer or deeper
+     tan should be set by name.
      A tan peaks in August and has faded by late winter (Lock-Andersen and Wulf 1997; Olivarius et
      al.; the Austrian farming families, 2025), so spring keeps the winter skin and autumn takes
      the skin halfway between winter and summer. The half is a working value (B): no study gives
@@ -51,7 +56,7 @@
      half) is judged as the winter skin is, with a photo's range when that was read from a photo
      (keeping any word picked beside it) and a word's otherwise. Before, every such skin counted as set
      by hand and had a word's range, far narrower than a photo's. */
-  const TAN = [-2.7, 0.9, 0.3];
+  const TAN = window.VRULES.PARAMS.tan;   // A  forehead and cheek, Jiang et al. 2022 (js/rules.js; 1.46)
   const SEASONS4 = window.VGARM.SEASONS4;   // garments.js: the one list of seasons
   const SKIN_OF = { winter: 'winter', spring: 'winter', summer: 'summer', autumn: 'autumn' };
   function tanned(hex) { const l = VC.hexToLab(hex); return VC.labToHex([l[0] + TAN[0], l[1] + TAN[1], l[2] + TAN[2]]); }

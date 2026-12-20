@@ -13,13 +13,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Valet — dressing from theory</title>
 <meta name="description" content="Valet: a browser tool that works out which colours suit you from colour science and tailoring theory, and charts an outfit's lightness against your own colouring. Nothing leaves your browser.">
-<link rel="stylesheet" href="css/valet.css?v=1.45">
+<link rel="stylesheet" href="css/valet.css?v=1.46">
 </head>
 <body>
 <header class="masthead">
   <div class="brand">
     <h1>Valet</h1>
-    <p class="tagline">Dressing from theory, not from cases <button type="button" class="ver" id="verTag" title="What Valet is and how to use it">v1.45</button></p>
+    <p class="tagline">Dressing from theory, not from cases <button type="button" class="ver" id="verTag" title="What Valet is and how to use it">v1.46</button></p>
   </div>
   <div class="season-bar"><span class="flabel" id="seasonLabel">Season</span>
     <div class="seg" id="season" role="radiogroup" aria-labelledby="seasonLabel">
@@ -503,7 +503,7 @@
           <p><span class="badge A">A</span> <span class="badge B">B</span> Skin is the one part of your colouring that changes through the year. Sun makes it darker and a little redder. The best measurement Valet could find followed 103 students through two weeks of outdoor sun in late summer: on the forehead, cheek and neck, lightness fell by 2.5 to 2.9 L*, red rose by up to about 1 a*, yellow hardly moved, and the hue angle shifted by under 2.5° toward red <span class="cite">[<a href="#ref-18">18</a>]</span>. The students were young adults in north-east China, outdoors for military training, so the size of a tan on other skins and in other sun may differ; the direction is the robust part. That is the A part: the direction and size of a light tan.</p>
           <p>So Valet keeps two skins, and works out the seasons between them. Winter is your base profile. Summer is one of three:</p>
           <ul>
-            <li><strong>An estimate</strong>, the default: your winter skin with the measured two-week change applied. It is a light tan. If you tan more, it underestimates.</li>
+            <li><strong>An estimate</strong>, the default: your winter skin with the measured two-week change applied, the students' average on the forehead and cheek (L* −2.55, a* +0.70, b* +0.40). It is a light tan. If you tan more, it underestimates. The students had no very light skin and only 3 light readings among them, so on light skin the estimate goes beyond what was measured.</li>
             <li><strong>Same as winter</strong>, for people who hardly tan.</li>
             <li><strong>Your own</strong>: the depth you reach by late summer, picked by name, or skin sampled from a summer photo with its own sheet of white paper. Hair and eyes keep the correction from your first photo.</li>
           </ul>
@@ -951,6 +951,7 @@
             <li>Until 1.42 a photo's range reached ΔE2000 7.6, the median error of phone apps in a laboratory set-up, so half the readings there erred by more. It now reaches 10.2, their upper quartile: about three quarters of readings there fall within it, and a single photo at home likely errs more. On the 228 photo skins of the test grid, "depends on your exact skin" went from 2,994 to 4,315 of 18,696 marks and a clash that suits somewhere in the range from 1,708 to 1,848; none was lost. On the demo, taupe, mid grey, light blue, duck egg, gold, mauve and heather gained the mark. A photo's range is about 2.4 times larger, and its background check takes about twice as long: 7 to 26 seconds instead of 3 to 10 in a browser on a 12-core computer, 14 on the demo instead of 7. Skin words and colours set by hand are unchanged. At the wider radius the range of a light skin reaches the hue opposite its own, where the colour difference Valet uses jumps by about 0.3; the search for a photo's range now looks on both sides of that jump. Without that, 9 colour values of 2 test skins would have been missed, though no mark changed.</li>
             <li>Until 1.44 a summer skin from a photo taken without its own sheet of paper was judged in the background as if corrected by the first photo's paper, because the key the background reads the face from left out "no paper". On the demo with a summer photo of its own, the background judged the range around #d7b3a7 where the page read and showed #d9b3a3, and light blue was marked "depends on your exact skin" though its whole range is no worse than tier 2 (21 marks instead of 20). Since 1.44 the key keeps "no paper". Nothing else changes: no profile of the test grid, the demo as it ships or a saved palette in the test records has a summer photo of its own, and an estimated summer or autumn skin was not affected.</li>
             <li>Until 1.45 a summer or autumn skin worked out from winter, the estimate or "same as winter", counted as a colour set by hand, so it was judged with a word's range even when the winter skin came from a photo: a few hundred colour values where winter had about a hundred and fifty thousand, and fewer marks in summer than in winter for the same skin. Since 1.45 it keeps the winter skin's own doubt (<a href="#h-season-doubt">the four seasons</a>). Measured against 1.44, on the grid's 228 photo skins, of 18,696 colours, summer with the estimate gains 2,660 "depends on your exact skin" marks (1,570 to 4,230) and 516 notes of a clash that suits somewhere (1,260 to 1,776); autumn 2,675 and 540; "same as winter" 2,755 and 590 in both, now exactly winter's 4,315 and 1,848. None is lost, no tier as read changes, and the 60 word skins and a profile with its skin picked by name do not change at all. On the demo: 11 to 28 marks in summer, 8 to 25 in autumn, and 7 to 22 with "same as winter", which is winter's 22; and the face score of 40 of the 800 regression outfits goes from 1 to 0.9, with no verdict changing. A tie or scarf too close to the skin that suits somewhere in the range is still a note, but in the Dresser it now says that it depends on your exact skin rather than that closeness alone is a note. White and taupe now depend on the demo's exact skin in summer and autumn, as they already did in winter, so its fix buttons suggest them less: 1,451 fixes in the 180 recorded cases instead of 1,454, as 145 left and 142 came, mostly the same garment in chocolate, charcoal or black. <code>tests/seasondoubt.js</code> checks that with "same as winter" every tier and mark in summer and autumn equals winter's: on all 290 test profiles, 0 differences.</li>
+            <li>Until 1.46 the estimated summer skin added the students' mean change over all four sites they measured, the back of the hand included (L* −2.7, a* +0.9, b* +0.3), though the code described it as the face and neck. Since 1.46 it is the forehead and cheek alone (L* −2.55, a* +0.70, b* +0.40), lettered A, and the page says that the students had no very light skin (<a href="#h-season">the four seasons</a>). It is still one light tan, with no spread of its own. Measured against 1.45, on the grid's 228 photo skins, of 18,696 colours, the tier as read changes on 100 in summer and 16 in autumn; "depends on your exact skin" goes from 4,230 to 4,236 in summer and from 4,273 to 4,287 in autumn, and notes of a clash that suits somewhere from 1,776 to 1,786 and from 1,784 to 1,790. On the 60 word skins, 25 tiers as read change in summer and 2 in autumn. On the demo, in summer, stone, oatmeal, beige and apricot go from tier 2 to 3 and ivory from 1 to 2, and mustard now depends on the exact skin; its autumn skin rounds to the same colour, so autumn does not change. In the Dresser, 88 of the 800 regression outfits score differently on the demo in summer, 4 of them with another verdict (2 from Works to One fix away, 2 from One fix away to Start again). The fix buttons offer 1,452 fixes in the 180 recorded cases instead of 1,451, all the change in summer.</li>
           </ul>
           <h3>Contrast matching</h3>
           <ul class="changes">
@@ -1259,7 +1260,7 @@
         <summary>What it cannot do</summary>
         <p>A colour reading from a photo is only as good as the light it was taken in. Numbers cannot see one shoulder lower than the other, feel how a cloth hangs, or know how a house cuts its sizes, so the sizes are ranges to take into a fitting room, not a replacement for one. And it covers everyday dress, from casual to evening; the codes of black tie, white tie and morning dress are not checked. How it works, section 1, says more.</p>
       </details>
-      <p class="small muted">Version 1.45. Proportion and Fit are still being refined: their numbers are tailoring rules and survey averages, so treat them as a starting point and trust a garment that fits you.</p>
+      <p class="small muted">Version 1.46. Proportion and Fit are still being refined: their numbers are tailoring rules and survey averages, so treat them as a starting point and trust a garment that fits you.</p>
       <div class="wl-foot" id="welcomeFoot"></div>
       <div class="ov-actions">
         <button type="button" class="btn" id="welcomeStart">Set my colouring</button>
@@ -1271,51 +1272,51 @@
 </div>
 
 <div id="printCard" class="print-card" aria-hidden="true"></div>
-<script src="js/colour.js?v=1.45"></script>
-<script src="js/vision.js?v=1.45"></script>
-<script src="js/patterns.js?v=1.45"></script>
-<script src="js/measure-art.js?v=1.45"></script>
-<script src="js/data.js?v=1.45"></script>
-<script src="js/garments.js?v=1.45"></script>
-<script src="js/rules.js?v=1.45"></script>
-<script src="js/engine.js?v=1.45"></script>
-<script src="js/checks/skin.js?v=1.45"></script>
-<script src="js/checks/contrast.js?v=1.45"></script>
-<script src="js/checks/frame.js?v=1.45"></script>
-<script src="js/checks/colours.js?v=1.45"></script>
-<script src="js/checks/feet.js?v=1.45"></script>
-<script src="js/checks/square.js?v=1.45"></script>
-<script src="js/checks/accents.js?v=1.45"></script>
-<script src="js/checks/pattern.js?v=1.45"></script>
-<script src="js/checks/hat.js?v=1.45"></script>
-<script src="js/checks/whole.js?v=1.45"></script>
-<script src="js/checks/collar.js?v=1.45"></script>
-<script src="js/checks/lines.js?v=1.45"></script>
-<script src="js/checks/accessories.js?v=1.45"></script>
-<script src="js/suggest.js?v=1.45"></script>
-<script src="js/outfit.js?v=1.45"></script>
-<script src="js/dress.js?v=1.45"></script>
-<script src="js/study.js?v=1.45"></script>
-<script src="js/closet.js?v=1.45"></script>
-<script src="js/chart.js?v=1.45"></script>
-<script src="js/body.js?v=1.45"></script>
-<script src="js/proportion.js?v=1.45"></script>
-<script src="js/fit.js?v=1.45"></script>
-<script src="js/ui/why.js?v=1.45"></script>
-<script src="js/ui/photos.js?v=1.45"></script>
-<script src="js/ui/closet.js?v=1.45"></script>
-<script src="js/ui/dresser.js?v=1.45"></script>
-<script src="js/ui/dresser-saved.js?v=1.45"></script>
-<script src="js/ui/dresser-editor.js?v=1.45"></script>
-<script src="js/ui/dresser-acc.js?v=1.45"></script>
-<script src="js/ui/dresser-card.js?v=1.45"></script>
-<script src="js/ui/core.js?v=1.45"></script>
-<script src="js/ui/you.js?v=1.45"></script>
-<script src="js/ui/palette.js?v=1.45"></script>
-<script src="js/ui/chart-host.js?v=1.45"></script>
-<script src="js/ui/fit.js?v=1.45"></script>
-<script src="js/ui/shape.js?v=1.45"></script>
-<script src="js/ui/main.js?v=1.45"></script>
-<script src="js/ui/mobile.js?v=1.45"></script>
+<script src="js/colour.js?v=1.46"></script>
+<script src="js/vision.js?v=1.46"></script>
+<script src="js/patterns.js?v=1.46"></script>
+<script src="js/measure-art.js?v=1.46"></script>
+<script src="js/data.js?v=1.46"></script>
+<script src="js/garments.js?v=1.46"></script>
+<script src="js/rules.js?v=1.46"></script>
+<script src="js/engine.js?v=1.46"></script>
+<script src="js/checks/skin.js?v=1.46"></script>
+<script src="js/checks/contrast.js?v=1.46"></script>
+<script src="js/checks/frame.js?v=1.46"></script>
+<script src="js/checks/colours.js?v=1.46"></script>
+<script src="js/checks/feet.js?v=1.46"></script>
+<script src="js/checks/square.js?v=1.46"></script>
+<script src="js/checks/accents.js?v=1.46"></script>
+<script src="js/checks/pattern.js?v=1.46"></script>
+<script src="js/checks/hat.js?v=1.46"></script>
+<script src="js/checks/whole.js?v=1.46"></script>
+<script src="js/checks/collar.js?v=1.46"></script>
+<script src="js/checks/lines.js?v=1.46"></script>
+<script src="js/checks/accessories.js?v=1.46"></script>
+<script src="js/suggest.js?v=1.46"></script>
+<script src="js/outfit.js?v=1.46"></script>
+<script src="js/dress.js?v=1.46"></script>
+<script src="js/study.js?v=1.46"></script>
+<script src="js/closet.js?v=1.46"></script>
+<script src="js/chart.js?v=1.46"></script>
+<script src="js/body.js?v=1.46"></script>
+<script src="js/proportion.js?v=1.46"></script>
+<script src="js/fit.js?v=1.46"></script>
+<script src="js/ui/why.js?v=1.46"></script>
+<script src="js/ui/photos.js?v=1.46"></script>
+<script src="js/ui/closet.js?v=1.46"></script>
+<script src="js/ui/dresser.js?v=1.46"></script>
+<script src="js/ui/dresser-saved.js?v=1.46"></script>
+<script src="js/ui/dresser-editor.js?v=1.46"></script>
+<script src="js/ui/dresser-acc.js?v=1.46"></script>
+<script src="js/ui/dresser-card.js?v=1.46"></script>
+<script src="js/ui/core.js?v=1.46"></script>
+<script src="js/ui/you.js?v=1.46"></script>
+<script src="js/ui/palette.js?v=1.46"></script>
+<script src="js/ui/chart-host.js?v=1.46"></script>
+<script src="js/ui/fit.js?v=1.46"></script>
+<script src="js/ui/shape.js?v=1.46"></script>
+<script src="js/ui/main.js?v=1.46"></script>
+<script src="js/ui/mobile.js?v=1.46"></script>
 </body>
 </html>
