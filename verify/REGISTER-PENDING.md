@@ -88,12 +88,20 @@ Part A's register of every threshold has not been built yet. Findings to enter w
 ## The Dresser scores a colour at its tier line by the skin as read (found 2026-12-20, on 1.46)
 
 - **What 1.46 showed:** the demo's estimated summer skin moved by one hex step, from `#dfbbb2` to `#dfbcb2`. That is ΔE2000 0.64 (Lab 78.72, 11.48, 9.36 → 78.97, 10.95, 9.72): below the roughly 1 unit usually treated as a just-visible difference, and well inside the photo range of 10.2 around it. Of the 800 regression outfits (`verify/seasonoutfits.js`), 88 changed on the demo in summer, 4 of them in verdict: Works → One fix away on 2, One fix away → Start again on 2. The face check moved on 91: 0.9 → 0.6 on 82, 1 → 0.6 on 6, 0.8 → 0.6 on 2, 0.6 → 0.9 on 1.
+- **The 88 and the 82, reconciled** (the two runs' outputs, outfit by outfit): the 88 are outfits whose verdict or its counts of failures and warnings changed; the 82 are outfits whose face score went from 0.9 to 0.6. They overlap but are not the same set.
+  - **85 of the 88 change through the face check:** 77 with face 0.9 → 0.6, 6 with 1 → 0.6, 1 with 0.8 → 0.6 and 1 with 0.6 → 0.9. In 26 of them a "Colours that fight" failure (`clash`, 0.45, `js/checks/whole.js:190`) also appears. It counts notes from face, temperature, harmony and budget, but not the face's "depends" advice (`depOnly`, 0.9). When that advice becomes a note at 0.6 beside another note, the outfit gains a failure.
+  - **The 4 verdict changes** are all of that kind: outfits 108 and 342 go from Works to One fix away, and 60 and 519 from One fix away to Start again. Each has face 0.9 → 0.6 and a new clash.
+  - **3 of the 88 change through other checks that read the skin as read:**
+    - outfits 140 and 228 lose a statement warning (`budget`, `js/checks/accents.js:64`), which counts tier 2 colours near the face as statements; at tier 3 they no longer count;
+    - outfit 555: the light-dark step to the face (`step`, 1 → 0.65) and the outfit-contrast check (`ocontrast`, gone).
+  - **The other 5 of the 82,** plus 1 with 0.8 → 0.6, move the face score without changing the verdict or its counts: outfits 162, 226, 399, 566, 707 and 742 (5 of them also lose the statement warning).
+  - So face 0.9 → 0.6 is 77 + 5 = 82, and the face moves on 85 + 6 = 91 outfits.
 - **Why:** the face check (`js/checks/skin.js`) sorts each piece near the face by its tier at the skin as read, then uses the range only within that side of the line:
   - tier 1 or 2 as read but worse somewhere in the range: "depends", advice at 0.9 (0.8 where the other reading would fail it), lines 62–68;
   - tier 3 or 4 as read and tier 1 or 2 somewhere in the range: a note at 0.6 (`skinSoft`, line 43), or a failure at 0.3 when another piece is not soft.
   - Stone, oatmeal, beige and apricot lie at the line between tiers 2 and 3 for the demo: tier 2 as read on 1.45 and 3 on 1.46, with a best of 1 or 2 and a worst of 3 over the range on both trees, so the doubt is the same. Only the side the skin as read falls on changed, and with it the score. (Ivory went from tier 1 to 2 as read, on the same side of the line.)
 - **So:** when a colour's tier line lies within the skin's range, a step far smaller than the range's own doubt decides between advice and a note, and can change the verdict.
-- **Not measured yet:** how many verdicts on the grid, the demo and the owner's profile would change if a colour whose tier line lies within the range were scored as "depends", and which other checks also read the skin as read (the owner's step 4, measurement only). The fix comes after the tan box and the second audit's item 3, designed on the final ranges and covering every check involved.
+- **Not measured yet:** how many verdicts on the grid, the demo and the owner's profile would change if a colour whose tier line lies within the range were scored as "depends", and which other checks also read the skin as read (`budget`, `step` and `ocontrast` already show up above, and `clash` through them) (the owner's step 4, measurement only). The fix comes after the tan box and the second audit's item 3, designed on the final ranges and covering every check involved.
 - **Second audit:** added to item 3 (score jumps without a perceptual basis).
 
 ## The `tan` comment's letter A holds only for the study's population (found 2026-12-20, on 1.46)
@@ -101,3 +109,11 @@ Part A's register of every threshold has not been built yet. Findings to enter w
 - **Where:** `js/rules.js`, `PARAMS.tan` (1.46), lettered A, and the comment in `js/engine.js` above `TAN`.
 - **What:** A means measured. The value is measured for Jiang et al. 2022's population: 103 students in Anshan, China, with no very light skin and 3 light readings (Table 5, p. 14). On skins outside it, which includes the demo (L* 81.4, ITA 74°, very light), the same value is used as an assumption, not as a measurement. The comment says it is "used beyond its population" but still letters it A without that limit.
 - **To say:** A for the study's population; outside it, an assumption. The extra doubt for that comes with the tan box (the tan's spread), not with 1.46's point tan.
+
+## The Dresser's routes record, tests/flows.json, has not been re-made since 1.31 (found 2026-12-20, on 1.46)
+
+- **What:** `tools/flows.py` compares the Dresser's routes (dressing a piece, its colour, cloth and pattern, the fixes, saving an outfit, My garments, Saved outfits), on a wide and a phone-sized window, with `tests/flows.json`. On v1.46 it exits 1: 30 steps differ on the two widths. On 1.47 it exits 1 with output identical line for line, so 1.47 changes nothing there.
+- **Why:** the record was last written at 1.31 (`fde91af`, 2026-12-04). `node tests/run.js` does not run `flows.py`, and the release steps (MAINTAINING.md) re-make `palette.json` and `fixes.json` but not `flows.json`. So 15 releases of changed wording and verdicts have built up in it.
+  - Examples, on the demo in Winter: "B agreed practice" is now "B convention" in the check legend.
+  - "Against your skin: everything near the face is tier 1 or 2" is now "Depends on a check: Light blue shirt (your exact skin)", which came from the skin judged as a range.
+- **To decide:** whether `flows.py` joins the release steps; and, before its record is re-made, whether every one of the 30 differences is meant, read one by one as its docstring asks.
