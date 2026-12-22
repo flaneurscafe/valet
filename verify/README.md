@@ -439,3 +439,47 @@ node verify/seasonoutfits.js --json d.json --against c.json [--profile file.json
   - `tools/palette.py`: 15 of the 7 colourings' parts differed, all from the tan. These were the demo's summer tiers, notes, core colours, pairs and card. The Winter and summer box of every profile card quotes the tan ("2.7 L* darker" → "2.5"; 2.8 → 2.5 on the deep skin), and on the demo "6 colours change tier" → 3.
   - `tools/fixes.py` (180 cases, 999 presses): 15 cases differed, all in summer. `verify/fixesdiff.js`: fixes 1,451 → 1,452, summer 504 → 505, winter and autumn unchanged. 25 checks with fixes differ, in 12 outfits. Some are the same fix under a check that moved one place, as checks above it came or went; the face check (the card's first row) now offers a fix in 9 outfits where it offered none, and in outfit 54 it still fails but no longer offers sky blue. Colours offered less: chocolate 5, moss 3, charcoal 2, sky blue 1; more: chocolate 7, charcoal 2, cornflower, sky blue and marine 1 each.
   - Times: 2.1 min (palette) and 15.6 min (fixes) for the compare run; the re-made fixes record took about 35 min beside a full machine.
+
+# tools/smoke.py --summer: the Summer skin control (1.47)
+
+1.47 redesigns the Summer skin control on the You tab, from the mockups of 18 December. It changes no colour, tier, mark or verdict: only the page's words and controls.
+
+**The issues, confirmed on the page at 1.46 before the change** (the demo in Chromium, desktop and phone):
+1. "My own" was a disabled button, a status light explained only by its tooltip. It was the only disabled control on the You tab in Summer.
+2. The ways to set a summer skin, the Depth chips above it and a summer photo, were not linked to it. With the estimate, no Depth chip was marked.
+3. Nothing showed the winter and summer skins or put the change into words.
+4. `js/ui/you.js:62`: in Summer the White reference row read "not set", though an estimate needs no summer paper.
+5. `you.js:67`: in Summer the Depth chips, the Undertone and a photo sample wrote the summer skin, and nothing said so.
+6. `you.js:165–166`: in Summer the Undertone showed Pink picked, while in Winter none was (the demo's undertone is not set).
+7. `you.js:93`: "What this sets. Depth: …" gave `depthLevel`, three bands of its own (light above L* 62, medium above 45, deep), and did not say whose skin. With the Tan chip it said "medium".
+
+Outside the control, left for the interface review: on the Measurements tab's guides, "From a garment" is disabled with only a tooltip (`you.js:424`). In Autumn and Spring, "What this sets" now says whose depth it is, but the rest of those cards is unchanged.
+
+**Since 1.47:**
+- Four choices, all enabled: Hardly tan (`mode: 'same'`), Light tan (`'estimate'`), Deeper tan and From a summer photo (`'own'`, by a depth or a photo). Deeper tan and From a summer photo wait for a depth or a photo. Until then the page says which skin Valet still uses, and nothing is stored.
+- In Summer the Depth chips sit under Deeper tan ("The depth you reach by late August"). The Undertone control is replaced by a line: the summer undertone is the winter one (the name the winter skin is closest to), or a summer photo's own. A deeper tan can no longer be given an undertone other than winter's. The help text already said to keep it.
+- The winter and summer skins side by side, with the change in the chips' names and in L*. On the demo: "Depth Light in both: lightness L* 81 → 79, darker".
+- What is known about the summer skin:
+  - Light tan: "Estimated, not measured", Jiang et al.'s population, and "Valet doesn't yet widen the doubt for this". It is true for 1.46's point tan and **changes when the tan box ships**.
+  - A winter skin above 55° ITA (`PARAMS.tanStudyITA`, B: the ITA° categories of Jiang's Table 5) is told that no one in the study had skin as light; one from 41 to 55° that only 3 readings were.
+  - Hardly tan: the winter skin and its doubt all year. Deeper tan: a word's doubt. A summer photo: a photo's doubt.
+- The summer White reference row says "not needed" unless From a summer photo is chosen.
+- "What this sets" names the depth with the chips' names (the one nearest in L*, as `nearestNamed` does for a photo) and whose skin it is, in every season.
+- How it works (section 3) and the season help text name the four choices.
+
+**The test:** `tools/smoke.py` now checks the control in Summer, on both widths:
+- the four choices, none disabled;
+- Hardly tan and Light tan set their modes;
+- Deeper tan then Tan sets the summer skin to Tan, and "What this sets" says "The depth of your summer skin: Tan";
+- the summer paper reads "not needed" with the light tan, and From a summer photo offers its button;
+- in Winter, "What this sets" names the winter skin.
+
+`--summer` runs only this part. **The mutation check:** on 1.46's page (`git archive v1.46`, `--page <dir>/index.html`) it must fail. It does, exit 1, with 7 problems on each width: the old choices, the disabled "My own", no Light tan, Deeper tan or photo choice, and "Depth: light" in Winter.
+
+**Screenshots and the browser check:** before and after, desktop (1280 × 900) and phone (390 × 844), with 0 console errors or warnings. They were made by a script kept outside the repository.
+
+**The records:** compared on 1.47 without `--update`, so none is re-made:
+- `tools/palette.py`: "the page shows all 7 colourings exactly as recorded", exit 0, in 2.5 min.
+- `tools/fixes.py`: 180 cases, 1,452 fixes and 999 presses exactly as recorded, exit 0, in 16.2 min.
+- `tools/smoke.py` (all of it): exit 0 on both widths.
+- **`tools/flows.py` exits 1, but not because of 1.47.** Its whole walk (170 steps, 85 on each of the two widths) is the same on v1.46 and on 1.47: 0 differences. Against `tests/flows.json` all 170 steps differ, each in the text shown and none in the stored outfit, garments or saved outfits. The record was last made at 1.31 (`fde91af`, 4 December), and no release step runs `flows.py`, so wording and verdicts changed since have built up in it. This is a finding in REGISTER-PENDING. The "30 steps" given there is the tool's print limit, not the count: `flows.py` prints its first 30 differences and then how many more there are.

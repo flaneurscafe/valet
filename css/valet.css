@@ -170,6 +170,16 @@ input[type="color"] { width: 2.4rem; height: 2rem; padding: 0; border: 1px solid
 .seg button:first-child { border-left: 0; }
 .seg button[aria-checked="true"], .seg button[aria-pressed="true"], .seg button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
 .seg button:disabled { opacity: 0.4; cursor: default; }
+/* the Summer skin control (1.47): four choices in two rows, then winter and summer side by side */
+.su-row { display: block; }
+.seg.su-seg { display: grid; grid-template-columns: 1fr 1fr; width: 100%; max-width: 26rem; margin: 0.3rem 0 0.5rem; }
+.seg.su-seg button:nth-child(odd) { border-left: 0; }
+.seg.su-seg button:nth-child(n+3) { border-top: 1px solid var(--rule); }
+.su-change { display: flex; flex-wrap: wrap; gap: 0.6rem 0.9rem; align-items: center; margin: 0.6rem 0 0.4rem; }
+.su-change p { margin: 0; flex: 1 1 14rem; max-width: 24rem; }
+.su-sw { margin: 0; text-align: center; }
+.su-sw i { display: block; width: 3.2rem; height: 3.2rem; border-radius: 50%; border: 1px solid var(--rule); }
+.su-sw figcaption { margin-top: 0.25rem; }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

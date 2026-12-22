@@ -60,6 +60,7 @@ Part A's register of every threshold has not been built yet. Findings to enter w
   - The real ways to set a summer skin, a depth chip or a summer photo, live elsewhere on the tab.
   - The control doesn't show what the choice does to the skin: no winter and summer swatches, no words for the change.
 - No fix proposed here; the redesign is a separate release.
+- **Status, 1.47:** redesigned (four choices, none disabled; the depth chips under Deeper tan; winter and summer side by side; what is known about the summer skin). See `verify/README.md`, "tools/smoke.py --summer".
 
 ## A summer photo without its own paper is judged in the background with winter's paper (found 2026-12-19, on 1.43)
 

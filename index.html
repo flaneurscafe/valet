@@ -13,13 +13,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Valet — dressing from theory</title>
 <meta name="description" content="Valet: a browser tool that works out which colours suit you from colour science and tailoring theory, and charts an outfit's lightness against your own colouring. Nothing leaves your browser.">
-<link rel="stylesheet" href="css/valet.css?v=1.46">
+<link rel="stylesheet" href="css/valet.css?v=1.47">
 </head>
 <body>
 <header class="masthead">
   <div class="brand">
     <h1>Valet</h1>
-    <p class="tagline">Dressing from theory, not from cases <button type="button" class="ver" id="verTag" title="What Valet is and how to use it">v1.46</button></p>
+    <p class="tagline">Dressing from theory, not from cases <button type="button" class="ver" id="verTag" title="What Valet is and how to use it">v1.47</button></p>
   </div>
   <div class="season-bar"><span class="flabel" id="seasonLabel">Season</span>
     <div class="seg" id="season" role="radiogroup" aria-labelledby="seasonLabel">
@@ -501,15 +501,16 @@
 
           <h3 id="h-season">The four seasons</h3>
           <p><span class="badge A">A</span> <span class="badge B">B</span> Skin is the one part of your colouring that changes through the year. Sun makes it darker and a little redder. The best measurement Valet could find followed 103 students through two weeks of outdoor sun in late summer: on the forehead, cheek and neck, lightness fell by 2.5 to 2.9 L*, red rose by up to about 1 a*, yellow hardly moved, and the hue angle shifted by under 2.5° toward red <span class="cite">[<a href="#ref-18">18</a>]</span>. The students were young adults in north-east China, outdoors for military training, so the size of a tan on other skins and in other sun may differ; the direction is the robust part. That is the A part: the direction and size of a light tan.</p>
-          <p>So Valet keeps two skins, and works out the seasons between them. Winter is your base profile. Summer is one of three:</p>
+          <p>So Valet keeps two skins, and works out the seasons between them. Winter is your base profile. Summer is one of four, chosen under Summer skin on the You tab with the season switch on Summer:</p>
           <ul>
-            <li><strong>An estimate</strong>, the default: your winter skin with the measured two-week change applied, the students' average on the forehead and cheek (L* −2.55, a* +0.70, b* +0.40). It is a light tan. If you tan more, it underestimates. The students had no very light skin and only 3 light readings among them, so on light skin the estimate goes beyond what was measured.</li>
-            <li><strong>Same as winter</strong>, for people who hardly tan.</li>
-            <li><strong>Your own</strong>: the depth you reach by late summer, picked by name, or skin sampled from a summer photo with its own sheet of white paper. Hair and eyes keep the correction from your first photo.</li>
+            <li><strong>Light tan</strong>, an estimate and the default: your winter skin with the measured two-week change applied, the students' average on the forehead and cheek (L* −2.55, a* +0.70, b* +0.40). If you tan more, it underestimates. The students had no very light skin (ITA° above 55) and only 3 light readings (41 to 55°) among them, so on light skin the estimate goes beyond what was measured, and the control says so. It is one point, the same change for everyone: Valet does not yet widen the doubt for how far your own tan may differ.</li>
+            <li><strong>Hardly tan</strong>: the same skin as winter, for people who hardly tan.</li>
+            <li><strong>Deeper tan</strong>: the depth you reach by late summer, picked by name. It keeps your winter undertone, the one of the three your winter skin is closest to.</li>
+            <li><strong>From a summer photo</strong>: skin sampled from a summer photo with its own sheet of white paper. It brings its own undertone, the one the photo shows. Hair and eyes keep the correction from your first photo.</li>
           </ul>
           <p id="h-season-mid"><span class="badge A">A</span> <span class="badge B">B</span> <strong>Spring and autumn.</strong> A tan peaks in August and has faded by late winter. Skin measured every month on 36 Danes varied considerably with the season at the forehead and other exposed sites <span class="cite">[<a href="#ref-86">86</a>]</span>; Austrian farming families measured every six to seven weeks were most tanned from late July to early September, with some tan left until late winter, and their foreheads changed less than skin exposed only now and then <span class="cite">[<a href="#ref-87">87</a>]</span>. So <strong>spring</strong> uses your winter skin as it is, and <strong>autumn</strong> the skin halfway between winter and summer. The direction is measured (A); the half is a working value (W), since no study gives a figure for autumn. With "same as winter" for summer, autumn is the same too. These are the seasons of the year, for skin and cloth; they have nothing to do with the "colour seasons" of seasonal colour analysis, which Valet does not use (<a href="#h-seasons">section 16</a>).</p>
           <p id="h-season-doubt"><span class="badge B">B</span> <strong>How sure the summer skin is.</strong> A summer or autumn skin worked out from your winter one, the estimate or "same as winter", is as uncertain as the winter skin it comes from, never less: from a photo, it keeps the photo's range (and the word picked beside it); from a word, a word's range. "Same as winter" is your winter skin itself, so every tier and mark is the winter one. The estimate's own error, how far your tan may differ from the students' average, is not yet added (section 2).</p>
-          <p>Keep your winter undertone when you pick a summer depth. The hue barely moves with a tan, so pink skin stays pink, only darker. Warm or cool comes from your eyes, so it is the same in every season.</p>
+          <p>There is no undertone to choose in summer: a deeper tan keeps the winter one, and a summer photo brings its own. The hue barely moves with a tan, so pink skin stays pink, only darker. Warm or cool comes from your eyes, so it is the same in every season.</p>
           <p>Every rule then runs on the summer skin, and the effects follow from the arithmetic rather than from separate summer rules (B):</p>
           <ul>
             <li><strong>Pale colours separate better.</strong> White, ivory and écru sat close to fair winter skin; against a tan they stand apart, so they often move up a tier. Flusser makes the same observation in words: a tan raises the contrast, so the colours worn can be stepped up in strength <span class="cite">[<a href="#ref-50">50</a>, p. 24]</span>.</li>
@@ -1035,6 +1036,7 @@
             <li>Until 1.24 there was a fourth level of confidence, good, for a photo's skin hue far from neutral; it went with the skin hue.</li>
             <li>Until 1.27 "no lean" read as settled, and the reference profile, with hazel eyes, showed camel, tan and mustard at the face unmarked.</li>
             <li>Until 1.24 Valet read warm or cool from the hue angle of the skin, as colour analysts do. It took several versions to see that this went wrong in three ways (section 3, "Why not the skin's hue").</li>
+            <li>Until 1.47 the Summer skin control on the You tab offered "Estimate a light tan", "Same as winter" and "My own", a disabled button that only showed that a summer skin had been set from the depth chips or a photo elsewhere on the tab. In summer those chips and the undertone silently set the summer skin, the undertone showed one picked although none was, the summer paper read "not set" even when no summer photo was needed, and "What this sets" gave the depth in three bands of its own (light, medium, deep) without saying whose. Since 1.47 the control has four choices that each do what they say, Hardly tan, Light tan, Deeper tan (with the depth chips under it) and From a summer photo, shows the winter and summer skins side by side with the change in the chips' names and in L*, and says what is known about the summer skin. For the light tan that is "Estimated, not measured", that a skin above 55° ITA was outside the study's population (41 to 55°, at its edge), and that Valet does not yet widen the doubt for it (<a href="#h-season">the four seasons</a>). The separate undertone control is gone in summer: a deeper tan keeps the winter undertone, and a summer photo brings its own. "What this sets" now names the depth with the chips' own names and whose skin it is. No colour, tier or verdict changes: only the page's words and controls. <code>tools/smoke.py --summer</code> checks the control, and fails on 1.46's page.</li>
           </ul>
           <h3>Popular rules and what the evidence says</h3>
           <ul class="changes">
@@ -1260,7 +1262,7 @@
         <summary>What it cannot do</summary>
         <p>A colour reading from a photo is only as good as the light it was taken in. Numbers cannot see one shoulder lower than the other, feel how a cloth hangs, or know how a house cuts its sizes, so the sizes are ranges to take into a fitting room, not a replacement for one. And it covers everyday dress, from casual to evening; the codes of black tie, white tie and morning dress are not checked. How it works, section 1, says more.</p>
       </details>
-      <p class="small muted">Version 1.46. Proportion and Fit are still being refined: their numbers are tailoring rules and survey averages, so treat them as a starting point and trust a garment that fits you.</p>
+      <p class="small muted">Version 1.47. Proportion and Fit are still being refined: their numbers are tailoring rules and survey averages, so treat them as a starting point and trust a garment that fits you.</p>
       <div class="wl-foot" id="welcomeFoot"></div>
       <div class="ov-actions">
         <button type="button" class="btn" id="welcomeStart">Set my colouring</button>
@@ -1272,51 +1274,51 @@
 </div>
 
 <div id="printCard" class="print-card" aria-hidden="true"></div>
-<script src="js/colour.js?v=1.46"></script>
-<script src="js/vision.js?v=1.46"></script>
-<script src="js/patterns.js?v=1.46"></script>
-<script src="js/measure-art.js?v=1.46"></script>
-<script src="js/data.js?v=1.46"></script>
-<script src="js/garments.js?v=1.46"></script>
-<script src="js/rules.js?v=1.46"></script>
-<script src="js/engine.js?v=1.46"></script>
-<script src="js/checks/skin.js?v=1.46"></script>
-<script src="js/checks/contrast.js?v=1.46"></script>
-<script src="js/checks/frame.js?v=1.46"></script>
-<script src="js/checks/colours.js?v=1.46"></script>
-<script src="js/checks/feet.js?v=1.46"></script>
-<script src="js/checks/square.js?v=1.46"></script>
-<script src="js/checks/accents.js?v=1.46"></script>
-<script src="js/checks/pattern.js?v=1.46"></script>
-<script src="js/checks/hat.js?v=1.46"></script>
-<script src="js/checks/whole.js?v=1.46"></script>
-<script src="js/checks/collar.js?v=1.46"></script>
-<script src="js/checks/lines.js?v=1.46"></script>
-<script src="js/checks/accessories.js?v=1.46"></script>
-<script src="js/suggest.js?v=1.46"></script>
-<script src="js/outfit.js?v=1.46"></script>
-<script src="js/dress.js?v=1.46"></script>
-<script src="js/study.js?v=1.46"></script>
-<script src="js/closet.js?v=1.46"></script>
-<script src="js/chart.js?v=1.46"></script>
-<script src="js/body.js?v=1.46"></script>
-<script src="js/proportion.js?v=1.46"></script>
-<script src="js/fit.js?v=1.46"></script>
-<script src="js/ui/why.js?v=1.46"></script>
-<script src="js/ui/photos.js?v=1.46"></script>
-<script src="js/ui/closet.js?v=1.46"></script>
-<script src="js/ui/dresser.js?v=1.46"></script>
-<script src="js/ui/dresser-saved.js?v=1.46"></script>
-<script src="js/ui/dresser-editor.js?v=1.46"></script>
-<script src="js/ui/dresser-acc.js?v=1.46"></script>
-<script src="js/ui/dresser-card.js?v=1.46"></script>
-<script src="js/ui/core.js?v=1.46"></script>
-<script src="js/ui/you.js?v=1.46"></script>
-<script src="js/ui/palette.js?v=1.46"></script>
-<script src="js/ui/chart-host.js?v=1.46"></script>
-<script src="js/ui/fit.js?v=1.46"></script>
-<script src="js/ui/shape.js?v=1.46"></script>
-<script src="js/ui/main.js?v=1.46"></script>
-<script src="js/ui/mobile.js?v=1.46"></script>
+<script src="js/colour.js?v=1.47"></script>
+<script src="js/vision.js?v=1.47"></script>
+<script src="js/patterns.js?v=1.47"></script>
+<script src="js/measure-art.js?v=1.47"></script>
+<script src="js/data.js?v=1.47"></script>
+<script src="js/garments.js?v=1.47"></script>
+<script src="js/rules.js?v=1.47"></script>
+<script src="js/engine.js?v=1.47"></script>
+<script src="js/checks/skin.js?v=1.47"></script>
+<script src="js/checks/contrast.js?v=1.47"></script>
+<script src="js/checks/frame.js?v=1.47"></script>
+<script src="js/checks/colours.js?v=1.47"></script>
+<script src="js/checks/feet.js?v=1.47"></script>
+<script src="js/checks/square.js?v=1.47"></script>
+<script src="js/checks/accents.js?v=1.47"></script>
+<script src="js/checks/pattern.js?v=1.47"></script>
+<script src="js/checks/hat.js?v=1.47"></script>
+<script src="js/checks/whole.js?v=1.47"></script>
+<script src="js/checks/collar.js?v=1.47"></script>
+<script src="js/checks/lines.js?v=1.47"></script>
+<script src="js/checks/accessories.js?v=1.47"></script>
+<script src="js/suggest.js?v=1.47"></script>
+<script src="js/outfit.js?v=1.47"></script>
+<script src="js/dress.js?v=1.47"></script>
+<script src="js/study.js?v=1.47"></script>
+<script src="js/closet.js?v=1.47"></script>
+<script src="js/chart.js?v=1.47"></script>
+<script src="js/body.js?v=1.47"></script>
+<script src="js/proportion.js?v=1.47"></script>
+<script src="js/fit.js?v=1.47"></script>
+<script src="js/ui/why.js?v=1.47"></script>
+<script src="js/ui/photos.js?v=1.47"></script>
+<script src="js/ui/closet.js?v=1.47"></script>
+<script src="js/ui/dresser.js?v=1.47"></script>
+<script src="js/ui/dresser-saved.js?v=1.47"></script>
+<script src="js/ui/dresser-editor.js?v=1.47"></script>
+<script src="js/ui/dresser-acc.js?v=1.47"></script>
+<script src="js/ui/dresser-card.js?v=1.47"></script>
+<script src="js/ui/core.js?v=1.47"></script>
+<script src="js/ui/you.js?v=1.47"></script>
+<script src="js/ui/palette.js?v=1.47"></script>
+<script src="js/ui/chart-host.js?v=1.47"></script>
+<script src="js/ui/fit.js?v=1.47"></script>
+<script src="js/ui/shape.js?v=1.47"></script>
+<script src="js/ui/main.js?v=1.47"></script>
+<script src="js/ui/mobile.js?v=1.47"></script>
 </body>
 </html>

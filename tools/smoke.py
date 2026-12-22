@@ -4,20 +4,58 @@
 
 Opens index.html in a headless Chrome, on a wide window and on a phone-sized one, loads the demo
 profile, switches through the four seasons (the skin, the profile card and a season note and its
-fix on the Dresser), opens every tab and presses every visible button in it (except ones that delete, reset,
+fix on the Dresser, and the Summer skin control: its four choices, none disabled, each setting what it says,
+and the depth it names), opens every tab and presses every visible button in it (except ones that delete, reset,
 import, export, print or save), opens and closes the Colours from photos window, then opens Fit
 and presses each garment. Reports any error the page
 writes to the console. Nothing is saved; it uses a fresh browser each time.
 
 Needs Python 3 and Playwright, once:  pip install playwright && python -m playwright install chromium
 Run from the project folder:          python tools/smoke.py
+                                      python tools/smoke.py --summer   (only the Summer skin control)
+                                      python tools/smoke.py --summer --page <dir>/index.html   (another tree's page)
 Exit code 1 if there was an error.
+The mutation check of the Summer skin control (1.47): on 1.46's page it must fail, for its disabled "My own"
+and missing choices:  git archive v1.46 | tar -x -C <dir>, then the last command above.
 """
 import asyncio, pathlib, sys
 from playwright.async_api import async_playwright
 
-PAGE = (pathlib.Path(__file__).resolve().parent.parent / 'index.html').as_uri()
+PAGE = (pathlib.Path(sys.argv[sys.argv.index('--page') + 1]).resolve() if '--page' in sys.argv else pathlib.Path(__file__).resolve().parent.parent / 'index.html').as_uri()
+SUMMER_ONLY = '--summer' in sys.argv
 SKIP = r'/delete|remove|clear|reset|import|export|print|save|photo|undo|start over/i'
+
+# The Summer skin control (1.47): four choices, every one a button that does something (until 1.47 "My own" was
+# disabled, a status light set from elsewhere on the tab); "Deeper tan" holds the depth chips; the depth in "What this
+# sets" is said with the chips' names and whose skin it is; the summer paper is "not needed" with an estimate.
+SUMMER = r"""async () => {
+  const W = ms => new Promise(r => setTimeout(r, ms)), out = [], st = () => window.VAPP.state.summer;
+  document.querySelector('#season button[data-season=summer]').click(); await W(250);
+  document.querySelector('.tabs [data-tab=you]').click(); await W(250);
+  const box = () => document.querySelector('.sampler[data-key=skin]');
+  if (!box().classList.contains('active')) box().querySelector('.s-head').click(); await W(250);
+  const seg = () => box().querySelector('[role=radiogroup][aria-label="Summer skin"]');
+  if (!seg()) return ['summer control: not found'];
+  const bs = [...seg().querySelectorAll('button')], names = bs.map(b => b.textContent.trim());
+  if (names.join('|') !== 'Hardly tan|Light tan|Deeper tan|From a summer photo') out.push('summer control: the choices are ' + names.join(', '));
+  if (bs.some(b => b.disabled)) out.push('summer control: a disabled choice (' + bs.filter(b => b.disabled).map(b => b.textContent.trim()).join(', ') + ')');
+  const pick = k => { const b = seg().querySelector('[data-summer=' + k + ']'); if (!b) { out.push('summer control: no ' + k + ' choice'); return false; } b.click(); return true; };
+  const fx = () => (box().querySelector('[data-fx] .s-effect') || {}).textContent || '';
+  if (pick('same')) { await W(300); if (st().mode !== 'same') out.push('Hardly tan: mode ' + st().mode); }
+  if (pick('light')) { await W(300); if (st().mode !== 'estimate') out.push('Light tan: mode ' + st().mode);
+    const wsrc = document.querySelector('.sampler[data-key=white] .s-src'); if (!wsrc || wsrc.textContent !== 'not needed') out.push('Light tan: the summer paper says ' + (wsrc && wsrc.textContent));
+    if (!/^What this sets\. The depth of your summer skin: (Very fair|Fair|Light|Light medium|Medium|Tan|Brown|Deep brown|Deep|Very deep),/.test(fx())) out.push('Light tan: What this sets says ' + fx().slice(0, 80));
+    if (!/Estimated, not measured/.test(box().textContent)) out.push('Light tan: no "Estimated, not measured"'); }
+  if (pick('deeper')) { await W(300);
+    const tan = box().querySelector('[data-pick=tan]'); if (!tan) out.push('Deeper tan: no depth chips'); else { tan.click(); await W(400);
+      if (st().mode !== 'own' || !st().named.skin || st().named.skin.id !== 'tan') out.push('Deeper tan, Tan: summer ' + JSON.stringify({ mode: st().mode, named: st().named }));
+      if (!/The depth of your summer skin: Tan,/.test(fx())) out.push('Deeper tan, Tan: What this sets says ' + fx().slice(0, 80)); } }
+  if (pick('photo')) { await W(300); if (!box().querySelector('[data-summer-photo]')) out.push('From a summer photo: no button to choose one'); }
+  pick('light'); await W(300);
+  document.querySelector('#season button[data-season=winter]').click(); await W(300);
+  if (!/^What this sets\. The depth of your winter skin: /.test(fx())) out.push('winter: What this sets says ' + fx().slice(0, 80));
+  return out;
+}"""
 
 async def run(browser, name, ctx):
     c = await browser.new_context(**ctx); pg = await c.new_page(); errs = []
@@ -25,6 +63,11 @@ async def run(browser, name, ctx):
     pg.on('console', lambda m: errs.append('console: ' + m.text) if m.type == 'error' else None)
     await pg.goto(PAGE); await pg.wait_for_timeout(600)
     await pg.evaluate("document.querySelector('#welcomeDemo').click()"); await pg.wait_for_timeout(800)
+    await pg.evaluate("document.querySelectorAll('.ov').forEach(o => { o.hidden = true; })")
+    su = [f'{name}, {e}' for e in await pg.evaluate(SUMMER)]
+    errs += su
+    print(f'{name}: Summer skin control, ' + (f'{len(su)} problems' if su else 'four choices, none disabled, each sets what it says'))
+    if SUMMER_ONLY: await c.close(); return errs
     # The season switch (1.20): every tab follows it; spring keeps the winter skin, autumn lies
     # between winter and summer; on the Dresser the demo's flannel trousers are noted in summer, the
     # note's fix puts them in a cloth that is in season, and spring and autumn note nothing

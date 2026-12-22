@@ -57,6 +57,7 @@
   };
   const marks = {};   // where each sample was taken on the photo (not stored)
   const fineOpen = {};  // which "Fine-tune" panels are open (not stored)
+  let summerAsk = null;  // "Deeper tan" or "From a summer photo" chosen, before a depth or a photo sets it (not stored; 1.47)
 
   const SEASON_LABEL = {
     white: { label: 'White reference, summer photo', sub: 'only needed if your summer skin comes from a new photo' },
@@ -72,7 +73,7 @@
     // a new eye sample needs its own confirmation, except that a photo replacing a name you picked keeps that name
     if (key === 'eyes') V.state.eyeName = !byHand && hex && st.named.eyes ? st.named.eyes.id : null;
     if (named) st.named[key] = named; else delete st.named[key];
-    if (st === V.state.summer && key === 'skin') V.state.summer.mode = hex ? 'own' : 'estimate';
+    if (st === V.state.summer && key === 'skin') { V.state.summer.mode = hex ? 'own' : 'estimate'; summerAsk = null; }
     if (byHand) delete marks[key];
   }
   /* The undertone a summer skin starts from: the winter one. A tan darkens skin and adds a little
@@ -90,7 +91,9 @@
     if (!a || !a.hex[key]) return '';
     const bald = V.state.hairStyle === 'none';
     if (key === 'skin') {
-      return '<strong>What this sets.</strong> Depth: ' + a.depthLevel + ', and with your hair and eyes, your contrast. ' +
+      // the depth by the chips' own names (the one nearest in L*), and whose skin it is (1.47; until then the three bands of depthLevel)
+      const whose = { winter: 'your winter skin', spring: 'your winter skin, which spring uses', summer: 'your summer skin', autumn: 'your autumn skin, halfway between winter and summer' }[V.state.season] || 'your skin';
+      return '<strong>What this sets.</strong> The depth of ' + whose + ': ' + byId(F.skin.depths, nearestNamed('skin', a.hex.skin).id).name + ', and with your hair and eyes, your contrast. ' +
         'The skin\'s hue does not set warm or cool: your eyes do (How it works, section 3).';
     }
     if (key === 'hair') {
@@ -137,14 +140,57 @@
     $$('#samplers [data-fx]').forEach(function (el) { el.innerHTML = '<p class="s-effect">' + effectHtml(el.dataset.fx) + '</p>'; el.hidden = !effectHtml(el.dataset.fx); });
   }
 
+  /* The Summer skin control (1.47): four choices, all of them buttons that do something, the depth chips
+     under "Deeper tan", the winter and summer skins side by side with the change in words, and what Valet
+     knows about the summer skin it uses. Until 1.47 "My own" was a disabled button set from elsewhere on the tab. */
+  function summerSet() {   // the kind of summer skin in force
+    const su = V.state.summer;
+    return su.mode === 'same' ? 'same' : su.mode === 'own' ? (su.named.skin ? 'deeper' : 'photo') : 'light';
+  }
+  function summerKind() { return summerAsk || summerSet(); }   // the kind shown as chosen
+  function summerInForce() {
+    const su = V.state.summer;
+    return su.mode === 'same' ? 'your winter skin' : su.mode === 'own' ? (su.named.skin ? 'the depth you picked' : 'your summer photo') : 'the light-tan estimate';
+  }
+  function depthName(hex) { return byId(F.skin.depths, nearestNamed('skin', hex).id).name; }
+  function itaOf(hex) { const l = VC.hexToLab(hex); return Math.atan2(l[0] - 50, l[2]) * 180 / Math.PI; }
   function summerSkinHtml(n) {
-    const m = V.state.summer.mode;
-    return '<div class="s-row"><span class="s-lab">Summer skin' + infoBtn('season') + '</span><div class="seg" role="radiogroup" aria-label="Summer skin">' +
-      '<button type="button" role="radio" data-summer="estimate" aria-checked="' + (m === 'estimate') + '">Estimate a light tan</button>' +
-      '<button type="button" role="radio" data-summer="same" aria-checked="' + (m === 'same') + '">Same as winter</button>' +
-      '<button type="button" role="radio" aria-checked="' + (m === 'own') + '" disabled title="Pick a depth above, or sample a summer photo">My own</button></div>' +
-      '<p class="small muted">' + (m === 'own' ? 'Your summer skin is set. Choose an option here to go back to an estimate.'
-        : 'If you tan more than lightly, pick the depth you reach by late summer above. Keep the undertone you have in winter: a tan darkens skin and adds a little red, but it does not turn pink skin golden.') + '</p></div>';
+    const kind = summerKind(), pending = !!summerAsk;
+    const opts = [['same', 'Hardly tan'], ['light', 'Light tan'], ['deeper', 'Deeper tan'], ['photo', 'From a summer photo']];
+    const w = E.corrected(E.seasonProfile(V.state, 'winter'), 'skin'), su = E.corrected(E.seasonProfile(V.state, 'summer'), 'skin');
+    const tone = n ? n.tone : summerTone().tone;
+    let extra = '';
+    if (kind === 'deeper') extra = '<div class="s-row"><span class="s-lab">The depth you reach by late August</span>' +
+      chipsHtml('skin', F.skin.depths, n && n.id, function (d) { return namedHex('skin', { id: d.id, tone: tone }); }) + '</div>';
+    else if (kind === 'photo') extra = '<p class="small">' + (V.state.summer.samples.skin && !n ? 'Your summer skin comes from a photo. To take it again, ' : 'Choose a photo taken in late summer, in daylight with the white paper beside your face, then ') +
+      V.say('click your cheek in it while Skin in summer is open.', 'tap your cheek in it while Skin in summer is open.') + '</p>' +
+      '<p><button type="button" class="btn small" data-summer-photo>Choose a summer photo</button></p>';
+    if (pending) extra += '<p class="small muted">Until you ' + (kind === 'deeper' ? 'pick a depth' : 'sample a summer photo') + ', Valet uses ' + summerInForce() + '.</p>';
+    // the change, in words: the depth by the chips' names, and the lightness
+    let change = '';
+    if (w && su) {
+      const dw = depthName(w), ds = depthName(su), lw = VC.hexToLab(w)[0], ls = VC.hexToLab(su)[0];
+      change = Math.abs(ls - lw) < 0.5 && dw === ds ? 'The same as winter.'
+        : (dw === ds ? 'Depth ' + dw + ' in both' : 'Depth ' + dw + ' in winter, ' + ds + ' in summer') + ': lightness L* ' + Math.round(lw) + ' → ' + Math.round(ls) + (ls < lw ? ', darker' : ', lighter') + '.';
+    }
+    // what Valet knows about it, true for 1.46's point tan: no extra doubt for the estimate yet
+    let honest;
+    if (kind === 'same') honest = 'Chosen by you, for skin that hardly tans: Valet uses your winter skin, and its doubt, all year.';
+    else if (kind === 'deeper') honest = 'Set by you from a word, so it is judged with a word’s doubt.';
+    else if (kind === 'photo') honest = 'A summer photo is judged like your winter one, with a photo’s doubt.';
+    else {
+      const ita = w ? itaOf(w) : null, P = E.PARAMS.tanStudyITA;
+      honest = '<strong>Estimated, not measured.</strong> Your winter skin with the average change measured on the forehead and cheek of 103 students in north-east China after two weeks outdoors in late summer (Jiang et al. 2022). ' +
+        (ita != null && ita > P.veryLight ? 'No one in that study had skin as light as yours, so for you the figure is an assumption. '
+          : ita != null && ita > P.light ? 'Only 3 of that study’s readings were as light as your skin, so for you the figure is close to an assumption. ' : '') +
+        'A tan varies from person to person, and your summer skin may differ more than this. Valet doesn’t yet widen the doubt for this: it judges the estimate with your winter skin’s own doubt.';
+    }
+    const sw = function (hex, label) { return '<figure class="su-sw"><i style="background:' + (hex || 'transparent') + '"></i><figcaption class="small muted">' + label + '</figcaption></figure>'; };
+    return '<div class="s-row su-row"><span class="s-lab">Summer skin' + infoBtn('season') + '</span><div class="seg su-seg" role="radiogroup" aria-label="Summer skin">' +
+      opts.map(function (o) { return '<button type="button" role="radio" data-summer="' + o[0] + '" aria-checked="' + (o[0] === kind) + '">' + o[1] + '</button>'; }).join('') + '</div></div>' +
+      extra +
+      '<div class="su-change">' + sw(w, 'Winter') + '<span aria-hidden="true" class="muted">→</span>' + sw(su, 'Summer') + '<p class="small">' + change + '</p></div>' +
+      '<p class="small muted">' + honest + '</p>';
   }
   function chipsHtml(key, items, sel, hexFor, guess) {
     return '<div class="chips">' + items.map(function (it) {
@@ -161,9 +207,15 @@
     let h = '';
     if (key === 'skin') {
       const tone = n ? n.tone : near ? near.tone : summerTone().tone;
+      if (summerOn()) {
+        // in summer the depth chips are under "Deeper tan", and the undertone is the winter one, said in words (1.47)
+        const t = byId(F.skin.tones, tone) || F.skin.tones[1];
+        const why = n ? (n.tone === summerTone().tone ? 'kept from winter (the undertone your winter skin is closest to)' : 'as set with your summer depth') : raw ? 'the undertone your summer photo is closest to' : 'kept from winter (the undertone your winter skin is closest to)';
+        return summerSkinHtml(n) + '<p class="small muted">Undertone in summer: <strong>' + esc(t.name.toLowerCase()) + '</strong>, ' + why + '.' + (raw && !n ? '' : ' A tan darkens skin and adds a little red; it does not turn pink skin golden.') + '</p>';
+      }
       h += '<div class="s-row"><span class="s-lab">Depth</span>' + chipsHtml(key, F.skin.depths, n && n.id, function (d) { return namedHex('skin', { id: d.id, tone: tone }); }) + '</div>' +
-        segHtml('tone', 'Undertone', F.skin.tones, n ? n.tone : summerOn() && !raw ? summerTone().tone : null, 'undertone') +
-        (summerOn() ? summerSkinHtml(n) : V.state.season === 'autumn' ? '<p class="small muted">Autumn uses the skin halfway between this winter skin and your summer skin (set it with the season switch on Summer). Spring uses this winter skin as it is: a tan has faded by late winter.</p>'
+        segHtml('tone', 'Undertone', F.skin.tones, n ? n.tone : null, 'undertone') +
+        (V.state.season === 'autumn' ? '<p class="small muted">Autumn uses the skin halfway between this winter skin and your summer skin (set it with the season switch on Summer). Spring uses this winter skin as it is: a tan has faded by late winter.</p>'
           : V.state.season === 'spring' ? '<p class="small muted">Spring uses this winter skin: a tan has faded by late winter and builds again over the summer.</p>'
             : '<p class="small muted">This is your untanned skin: sample it from a photo taken between late autumn and early spring. A photo with a tan goes under Summer (the season switch at the top), as your own summer skin.</p>');
     } else if (key === 'hair') {
@@ -199,7 +251,7 @@
       let shown = raw && s.key !== 'white' ? E.corrected(base, s.key) : raw || derived;
       const pigment = shown;
       if (s.key === 'hair' && shown) shown = E.hairShown(shown, V.state.grey || 0);
-      const src = derived ? (V.state.summer.mode === 'same' ? 'same as winter' : 'estimated: a light tan') : !raw ? 'not set' : n ? namedLabel(s.key, n) : st.manual[s.key] ? 'set by hand' : (s.key !== 'white' && pigment !== raw ? 'from the photo, corrected' : 'from the photo') +
+      const src = derived ? (V.state.summer.mode === 'same' ? 'same as winter' : 'estimated: a light tan') : !raw ? (summerOn() && s.key === 'white' && summerKind() !== 'photo' ? 'not needed' : 'not set') : n ? namedLabel(s.key, n) : st.manual[s.key] ? 'set by hand' : (s.key !== 'white' && pigment !== raw ? 'from the photo, corrected' : 'from the photo') +
         (s.key === 'eyes' && raw && !n && !st.manual.eyes ? (V.state.eyeName ? ', ' + namedLabel('eyes', { id: V.state.eyeName }).toLowerCase() : ', name not confirmed') : '');
       let body = '';
       if (act && s.key === 'white') {
@@ -275,10 +327,18 @@
       });
       const ex = $('.s-exact input', el);
       if (ex) { ex.addEventListener('input', function () { setSample(key, ex.value, true); $('.sw', el).style.background = ex.value; V.update(true); }); ex.addEventListener('change', function () { V.update(); }); }
+      const sp = $('[data-summer-photo]', el);
+      if (sp) sp.addEventListener('click', function () { V.activeSampler = 'skin'; $('#photoInput').click(); });
       const clr = $('[data-clear]', el);
       if (clr) clr.addEventListener('click', function () { store('white').samples.white = null; delete marks.white; V.update(); });
       $$('[data-summer]', el).forEach(function (b) {
-        b.addEventListener('click', function () { V.state.summer.mode = b.dataset.summer; V.state.summer.samples.skin = null; V.state.summer.named = {}; V.state.summer.manual = {}; delete marks.skin; V.update(); });
+        b.addEventListener('click', function () {
+          const k = b.dataset.summer;
+          // "Deeper tan" and "From a summer photo" wait for a depth or a photo; until then the skin in force stays
+          if (k === 'deeper' || k === 'photo') { summerAsk = summerSet() === k ? null : k; renderSamplers(); return; }
+          summerAsk = null;
+          V.state.summer.mode = k === 'light' ? 'estimate' : 'same'; V.state.summer.samples.skin = null; V.state.summer.named = {}; V.state.summer.manual = {}; delete marks.skin; V.update();
+        });
       });
     });
     refreshEffects();
