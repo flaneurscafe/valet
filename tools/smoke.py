@@ -7,21 +7,27 @@ profile, switches through the four seasons (the skin, the profile card and a sea
 fix on the Dresser, and the Summer skin control: its four choices, none disabled, each setting what it says,
 and the depth it names), opens every tab and presses every visible button in it (except ones that delete, reset,
 import, export, print or save), opens and closes the Colours from photos window, then opens Fit
-and presses each garment. Reports any error the page
-writes to the console. Nothing is saved; it uses a fresh browser each time.
+and presses each garment. Uploads a generated summer photo, with and without its own white paper, and checks that
+the skin shown is the skin the background check judges. Reports any error the page writes to the console. Nothing is saved; it uses a fresh browser each time.
 
 Needs Python 3 and Playwright, once:  pip install playwright && python -m playwright install chromium
 Run from the project folder:          python tools/smoke.py
-                                      python tools/smoke.py --summer   (only the Summer skin control)
+                                      python tools/smoke.py --summer   (only the Summer skin control and the summer photo)
                                       python tools/smoke.py --summer --page <dir>/index.html   (another tree's page)
-Exit code 1 if there was an error.
+Exit code 1 if there was an error, or the page never finished (tools/settle.py).
 The mutation check of the Summer skin control (1.47): on 1.46's page it must fail, for its disabled "My own"
 and missing choices:  git archive v1.46 | tar -x -C <dir>, then the last command above.
+The mutation check of the summer photo: take 1.44's fix (skinWhite, in skinKey) out of a copy's js/engine.js; only
+the photo without paper must fail.
 """
-import asyncio, pathlib, sys
+import pathlib, struct, sys, zlib
 from playwright.async_api import async_playwright
 
-PAGE = (pathlib.Path(sys.argv[sys.argv.index('--page') + 1]).resolve() if '--page' in sys.argv else pathlib.Path(__file__).resolve().parent.parent / 'index.html').as_uri()
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from settle import arm, settled, serve, NotSettled, run as run_tool
+
+INDEX = pathlib.Path(sys.argv[sys.argv.index('--page') + 1]).resolve() if '--page' in sys.argv else pathlib.Path(__file__).resolve().parent.parent / 'index.html'
+PAGE = INDEX.as_uri()
 SUMMER_ONLY = '--summer' in sys.argv
 SKIP = r'/delete|remove|clear|reset|import|export|print|save|photo|undo|start over/i'
 
@@ -29,11 +35,11 @@ SKIP = r'/delete|remove|clear|reset|import|export|print|save|photo|undo|start ov
 # disabled, a status light set from elsewhere on the tab); "Deeper tan" holds the depth chips; the depth in "What this
 # sets" is said with the chips' names and whose skin it is; the summer paper is "not needed" with an estimate.
 SUMMER = r"""async () => {
-  const W = ms => new Promise(r => setTimeout(r, ms)), out = [], st = () => window.VAPP.state.summer;
-  document.querySelector('#season button[data-season=summer]').click(); await W(250);
-  document.querySelector('.tabs [data-tab=you]').click(); await W(250);
+  const W = () => window.__settle.done('the Summer skin control'), out = [], st = () => window.VAPP.state.summer;
+  document.querySelector('#season button[data-season=summer]').click(); await W();
+  document.querySelector('.tabs [data-tab=you]').click(); await W();
   const box = () => document.querySelector('.sampler[data-key=skin]');
-  if (!box().classList.contains('active')) box().querySelector('.s-head').click(); await W(250);
+  if (!box().classList.contains('active')) box().querySelector('.s-head').click(); await W();
   const seg = () => box().querySelector('[role=radiogroup][aria-label="Summer skin"]');
   if (!seg()) return ['summer control: not found'];
   const bs = [...seg().querySelectorAll('button')], names = bs.map(b => b.textContent.trim());
@@ -41,120 +47,196 @@ SUMMER = r"""async () => {
   if (bs.some(b => b.disabled)) out.push('summer control: a disabled choice (' + bs.filter(b => b.disabled).map(b => b.textContent.trim()).join(', ') + ')');
   const pick = k => { const b = seg().querySelector('[data-summer=' + k + ']'); if (!b) { out.push('summer control: no ' + k + ' choice'); return false; } b.click(); return true; };
   const fx = () => (box().querySelector('[data-fx] .s-effect') || {}).textContent || '';
-  if (pick('same')) { await W(300); if (st().mode !== 'same') out.push('Hardly tan: mode ' + st().mode); }
-  if (pick('light')) { await W(300); if (st().mode !== 'estimate') out.push('Light tan: mode ' + st().mode);
+  if (pick('same')) { await W(); if (st().mode !== 'same') out.push('Hardly tan: mode ' + st().mode); }
+  if (pick('light')) { await W(); if (st().mode !== 'estimate') out.push('Light tan: mode ' + st().mode);
     const wsrc = document.querySelector('.sampler[data-key=white] .s-src'); if (!wsrc || wsrc.textContent !== 'not needed') out.push('Light tan: the summer paper says ' + (wsrc && wsrc.textContent));
     if (!/^What this sets\. The depth of your summer skin: (Very fair|Fair|Light|Light medium|Medium|Tan|Brown|Deep brown|Deep|Very deep),/.test(fx())) out.push('Light tan: What this sets says ' + fx().slice(0, 80));
     if (!/Estimated, not measured/.test(box().textContent)) out.push('Light tan: no "Estimated, not measured"'); }
-  if (pick('deeper')) { await W(300);
-    const tan = box().querySelector('[data-pick=tan]'); if (!tan) out.push('Deeper tan: no depth chips'); else { tan.click(); await W(400);
+  if (pick('deeper')) { await W();
+    const tan = box().querySelector('[data-pick=tan]'); if (!tan) out.push('Deeper tan: no depth chips'); else { tan.click(); await W();
       if (st().mode !== 'own' || !st().named.skin || st().named.skin.id !== 'tan') out.push('Deeper tan, Tan: summer ' + JSON.stringify({ mode: st().mode, named: st().named }));
       if (!/The depth of your summer skin: Tan,/.test(fx())) out.push('Deeper tan, Tan: What this sets says ' + fx().slice(0, 80)); } }
-  if (pick('photo')) { await W(300); if (!box().querySelector('[data-summer-photo]')) out.push('From a summer photo: no button to choose one'); }
-  pick('light'); await W(300);
-  document.querySelector('#season button[data-season=winter]').click(); await W(300);
+  if (pick('photo')) { await W(); if (!box().querySelector('[data-summer-photo]')) out.push('From a summer photo: no button to choose one'); }
+  pick('light'); await W();
+  document.querySelector('#season button[data-season=winter]').click(); await W();
   if (!/^What this sets\. The depth of your winter skin: /.test(fx())) out.push('winter: What this sets says ' + fx().slice(0, 80));
   return out;
 }"""
 
+# A summer photo (23 December 2026), once with its own white paper and once without: the skin the page shows must be
+# the skin its background check judges (js/skinworker.js). Until 1.44 they differed without paper: the check took the
+# winter photo's paper. The photo is generated, never a person's: flat patches of known colours, taken in 0.6 of
+# full light, so with the paper the skin must come out as SKIN_TRUE and without it as it lies in the file.
+SKIN_TRUE, LIGHT = (192, 142, 112), 0.6
+def in_light(rgb, f):
+    """A colour as photographed in f of the light: scaled in linear light (IEC 61966-2-1)."""
+    lin = lambda v: v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+    enc = lambda v: v * 12.92 if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055
+    return tuple(round(255 * enc(lin(c / 255) * f)) for c in rgb)
+SKIN_SEEN = in_light(SKIN_TRUE, LIGHT)
+PAPER_SEEN = in_light((255, 255, 255), 0.88 * LIGHT)   # white paper reflects 0.88 (js/colour.js, whiteBalance)
+def png(patches, w=600, h=400, ground=(96, 104, 98)):
+    """A PNG of flat patches: [(x0, y0, x1, y1, rgb)]."""
+    rows = bytearray()
+    for y in range(h):
+        rows.append(0)
+        for x in range(w): rows += bytes(next((c for x0, y0, x1, y1, c in patches if x0 <= x < x1 and y0 <= y < y1), ground))
+    part = lambda k, d: struct.pack('>I', len(d)) + k + d + struct.pack('>I', zlib.crc32(k + d))
+    return b'\x89PNG\r\n\x1a\n' + part(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + part(b'IDAT', zlib.compress(bytes(rows))) + part(b'IEND', b'')
+SKIN_AT, PAPER_AT = (0.3, 0.5), (0.75, 0.5)   # the middle of each patch, as parts of the picture
+hexed = lambda c: '#%02x%02x%02x' % tuple(c)
+# what the background is given to judge: every message to the worker is kept
+KEEP = "(() => { const send = Worker.prototype.postMessage; window.__judged = []; Worker.prototype.postMessage = function (m) { window.__judged.push(m); return send.apply(this, arguments); }; })()"
+READ_PHOTO = r"""whole => {
+  const V = window.VAPP, E = window.VENGINE, m = window.__judged[window.__judged.length - 1], hex = c => '#' + c.match(/\d+/g).slice(0, 3).map(x => (+x).toString(16).padStart(2, '0')).join('');
+  const sw = document.querySelectorAll('.su-change .su-sw i')[1], key = V.analysis.skinKey, got = E.exactSkin.get(key), p = E.seasonProfile(V.state);
+  return { shown: sw ? hex(getComputedStyle(sw).backgroundColor) : null, scored: V.analysis.hex.skin, from: V.analysis.skinFrom, own: V.state.summer.samples.white, winterPaper: V.state.samples.white,
+    judged: m && m.key === key ? E.corrected(m.profile, 'skin') : null, result: JSON.stringify(got), again: whole ? JSON.stringify(E.exactSkin.tiers(p)) : null };
+}"""
+
+PARTS = [0]   # how many parts have been checked, for the last line (tests/run.js --release reads it)
+def part(line): PARTS[0] += 1; print(line)
+
+async def summer_photo(browser, name, ctx):
+    """Upload the photo as a person does (choose the file, click the paper, click the cheek) and compare the skins."""
+    errs = []
+    page = serve(INDEX.parent)   # over http: from a file the background check never runs
+    for paper in [True, False]:
+        what = f'{name}: a summer photo ' + ('with its own paper' if paper else 'without paper')
+        c = await browser.new_context(**ctx); pg = await c.new_page(); bad = []
+        pg.on('pageerror', lambda e: bad.append('error: ' + str(e)))
+        pg.on('console', lambda m: bad.append('console: ' + m.text) if m.type == 'error' else None)
+        await pg.add_init_script(KEEP); await arm(pg); await pg.goto(page + '#you'); await settled(pg, what)
+        await pg.evaluate("document.querySelector('#welcomeDemo').click()")
+        await pg.evaluate("document.querySelector('#season button[data-season=summer]').click()")
+        await pg.evaluate("document.querySelector('.tabs [data-tab=you]').click()"); await settled(pg, what, skin=False)
+        await pg.evaluate("document.querySelectorAll('.ov').forEach(o => { o.hidden = true; }); document.body.classList.remove('ov-open')")
+        patches = [(60, 40, 300, 360, SKIN_SEEN)] + ([(360, 40, 540, 360, PAPER_SEEN)] if paper else [])
+        await pg.locator('#photoInput').set_input_files({'name': 'summer.png', 'mimeType': 'image/png', 'buffer': png(patches)})
+        await settled(pg, what, '#canvasWrap:not([hidden])', skin=False)
+        async def click(key, at):
+            await pg.evaluate("k => { const s = document.querySelector('.sampler[data-key=' + k + ']'); if (!s.classList.contains('active')) s.querySelector('.s-head').click(); }", key)
+            await settled(pg, what, f'.sampler[data-key={key}].active', skin=False)
+            box = await pg.locator('#photoCanvas').bounding_box()
+            await pg.locator('#photoCanvas').click(position={'x': box['width'] * at[0], 'y': box['height'] * at[1]})
+        if paper: await click('white', PAPER_AT)
+        await click('skin', SKIN_AT); await settled(pg, what)
+        await pg.evaluate("document.querySelector('.sampler[data-key=skin]:not(.active) .s-head')?.click()"); await settled(pg, what, '.su-change .su-sw i')
+        # on the wide window the whole result is worked out again from the profile shown (20 to 30 s); the phone runs the same code
+        r = await pg.evaluate(READ_PHOTO, name == 'wide'); want = SKIN_TRUE if paper else SKIN_SEEN; got = r['shown'] or '#000000'
+        if (r['own'] is not None) != paper: bad.append(f"the summer paper is {r['own']}")
+        if not r['winterPaper']: bad.append('the demo has no winter paper, so this proves nothing')
+        if r['from'] != 'photo': bad.append(f"the skin counts as {r['from']}, not a photo")
+        # two steps of 255 for rounding in the file and back; without paper nothing is worked out, so it must be exact
+        if max(abs(int(got[i:i + 2], 16) - w) for i, w in zip((1, 3, 5), want)) > (2 if paper else 0): bad.append(f"the skin shown is {r['shown']}, the photo's is {hexed(want)}")
+        if r['scored'] != r['shown']: bad.append(f"the skin shown is {r['shown']}, the skin scored is {r['scored']}")
+        if r['judged'] != r['shown']: bad.append(f"the skin shown is {r['shown']}, the skin the background check judges is {r['judged']}")
+        if not r['result'] or r['again'] not in (None, r['result']): bad.append('the background check returned other tiers than the skin shown gives')
+        part(f"{what}: " + (f'{len(bad)} problems' if bad else f"skin {r['shown']}, shown, scored and judged the same"))
+        errs += [f'{what}, {b}' for b in bad]
+        await c.close()
+    return errs
+
 async def run(browser, name, ctx):
     c = await browser.new_context(**ctx); pg = await c.new_page(); errs = []
+    done = lambda: settled(pg, f'{name}, after a click')   # every read waits for the page to finish (tools/settle.py), never a fixed time
     pg.on('pageerror', lambda e: errs.append('error: ' + str(e)))
     pg.on('console', lambda m: errs.append('console: ' + m.text) if m.type == 'error' else None)
-    await pg.goto(PAGE); await pg.wait_for_timeout(600)
-    await pg.evaluate("document.querySelector('#welcomeDemo').click()"); await pg.wait_for_timeout(800)
+    await arm(pg); await pg.goto(PAGE); await settled(pg, f'{name}, opening the page')
+    await pg.evaluate("document.querySelector('#welcomeDemo').click()"); await done()
     await pg.evaluate("document.querySelectorAll('.ov').forEach(o => { o.hidden = true; })")
     su = [f'{name}, {e}' for e in await pg.evaluate(SUMMER)]
     errs += su
-    print(f'{name}: Summer skin control, ' + (f'{len(su)} problems' if su else 'four choices, none disabled, each sets what it says'))
+    part(f'{name}: Summer skin control, ' + (f'{len(su)} problems' if su else 'four choices, none disabled, each sets what it says'))
     if SUMMER_ONLY: await c.close(); return errs
     # The season switch (1.20): every tab follows it; spring keeps the winter skin, autumn lies
     # between winter and summer; on the Dresser the demo's flannel trousers are noted in summer, the
     # note's fix puts them in a cloth that is in season, and spring and autumn note nothing
     sk = {}
     for se in ['winter', 'spring', 'summer', 'autumn']:
-        await pg.evaluate(f"document.querySelector('#season button[data-season={se}]').click()"); await pg.wait_for_timeout(250)
+        await pg.evaluate(f"document.querySelector('#season button[data-season={se}]').click()"); await done()
         sk[se] = await pg.evaluate("""() => { const a = window.VAPP.analysis, t = document.querySelector('#profileCard .season-tag');
             return { season: a.season, L: a.lab.skin[0], tag: t ? t.textContent : '', pressed: document.querySelector('#season [aria-checked=true]').dataset.season }; }""")
         if sk[se]['season'] != se or sk[se]['tag'] != se or sk[se]['pressed'] != se: errs.append(f'season {se}: the page shows {sk[se]}')
     if not (abs(sk['spring']['L'] - sk['winter']['L']) < 0.01 and sk['summer']['L'] < sk['autumn']['L'] < sk['winter']['L']):
         errs.append('season: skin lightness ' + ', '.join(f"{k} {v['L']:.1f}" for k, v in sk.items()) + ' (spring should equal winter, autumn lie between)')
-    await pg.evaluate("document.querySelector('.tabs [data-tab=outfit]').click()"); await pg.wait_for_timeout(300)
+    await pg.evaluate("document.querySelector('.tabs [data-tab=outfit]').click()"); await done()
     note = "() => [...document.querySelectorAll('#tab-outfit li')].find(l => /winter cloth in summer/.test(l.textContent))"
     seasonFix = 'not tried'
     for se in ['spring', 'autumn', 'summer']:
-        await pg.evaluate(f"document.querySelector('#season button[data-season={se}]').click()"); await pg.wait_for_timeout(300)
+        await pg.evaluate(f"document.querySelector('#season button[data-season={se}]').click()"); await done()
         has = await pg.evaluate(f"!!({note})()")
         mid = await pg.evaluate(f"[...document.querySelectorAll('#tab-outfit li')].some(l => /Season: {se}: winter cloth suits a cool {se} day/.test(l.textContent))")
         if se != 'summer' and (has or not mid): errs.append(f'season {se}: the flannel trousers are not judged as in-between cloth (noted as in summer: {has})')
         if se == 'summer':
             if not has: errs.append('season summer: the demo\'s flannel trousers are not noted'); continue
-            await pg.evaluate(f"({note})().querySelector('button[data-c]:not([disabled])').click()"); await pg.wait_for_timeout(300)
+            await pg.evaluate(f"({note})().querySelector('button[data-c]:not([disabled])').click()"); await done()
             after = await pg.evaluate("""() => { const t = window.VAPP.state.outfit.trousers; return { cloth: t.cloth, season: window.VGARM.CLOTHS[t.cloth].season }; }""")
             still = await pg.evaluate(f"!!({note})()")
             seasonFix = after['cloth']
             if after['season'] == 'winter' or still: errs.append(f'season summer: the fix left {after}, note still shown: {still}')
-    await pg.evaluate("document.querySelector('#season button[data-season=winter]').click()"); await pg.wait_for_timeout(200)
-    print(f"{name}: seasons, skin L* " + ', '.join(f"{k} {v['L']:.1f}" for k, v in sk.items()) + f"; summer fix put the trousers in {seasonFix}")
+    await pg.evaluate("document.querySelector('#season button[data-season=winter]').click()"); await done()
+    part(f"{name}: seasons, skin L* " + ', '.join(f"{k} {v['L']:.1f}" for k, v in sk.items()) + f"; summer fix put the trousers in {seasonFix}")
     tabs = await pg.evaluate("[...document.querySelectorAll('.tabs [data-tab]')].map(b => b.dataset.tab)")
     for t in tabs:
-        await pg.evaluate(f"document.querySelector('.tabs [data-tab={t}]').click()"); await pg.wait_for_timeout(400)
+        await pg.evaluate(f"document.querySelector('.tabs [data-tab={t}]').click()"); await done()
         n = await pg.evaluate("""() => { let n = 0;
             document.querySelectorAll('.tab-panel.active button').forEach(b => {
               if (b.offsetParent && !%s.test(b.textContent || '')) { b.click(); n++; } }); return n; }""" % SKIP)
-        await pg.wait_for_timeout(300)
-        print(f'{name}: {t}, {n} buttons')
+        await done()
+        part(f'{name}: {t}, {n} buttons')
     # Dresser: the Colours from photos window opens from a piece and closes with Escape
-    await pg.evaluate("document.querySelector('.tabs [data-tab=outfit]').click()"); await pg.wait_for_timeout(300)
-    await pg.evaluate("document.querySelector('.ov-piece[data-k=jacket] .ov-pick').click()"); await pg.wait_for_timeout(300)
-    await pg.evaluate("document.querySelector('.mine-open').click()"); await pg.wait_for_timeout(300)
+    await pg.evaluate("document.querySelector('.tabs [data-tab=outfit]').click()"); await done()
+    await pg.evaluate("document.querySelector('.ov-piece[data-k=jacket] .ov-pick').click()"); await done()
+    await pg.evaluate("document.querySelector('.mine-open').click()"); await done()
     shown = await pg.evaluate("!document.querySelector('#photoOv').hidden")
-    await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
+    await pg.keyboard.press('Escape'); await done()
     gone = await pg.evaluate("document.querySelector('#photoOv').hidden")
     if not (shown and gone): errs.append('Colours from photos: did not open and close')
-    print(f'{name}: Colours from photos opened and closed')
+    part(f'{name}: Colours from photos opened and closed')
     # My garments: save the jacket, trousers and shoes from the editor, ask about the jacket, mark the
     # first outfit found and find the mark in Saved outfits
-    await pg.evaluate("document.querySelector('.dr-views [data-view=outfit]').click()"); await pg.wait_for_timeout(200)
+    await pg.evaluate("document.querySelector('.dr-views [data-view=outfit]').click()"); await done()
     for k in ['jacket', 'trousers', 'shoes']:
         for _ in range(2):   # a click on an open piece closes it: open it again
-            await pg.evaluate(f"document.querySelector('.ov-piece[data-k={k}] .ov-pick').click()"); await pg.wait_for_timeout(150)
+            await pg.evaluate(f"document.querySelector('.ov-piece[data-k={k}] .ov-pick').click()"); await done()
             if await pg.evaluate("!!document.querySelector('[data-gsave=new]')"): break
-        await pg.evaluate("document.querySelector('[data-gsave=new]') && document.querySelector('[data-gsave=new]').click()"); await pg.wait_for_timeout(150)
-    await pg.evaluate("document.querySelector('.dr-views [data-view=garments]').click()"); await pg.wait_for_timeout(200)
+        await pg.evaluate("document.querySelector('[data-gsave=new]') && document.querySelector('[data-gsave=new]').click()"); await done()
+    await pg.evaluate("document.querySelector('.dr-views [data-view=garments]').click()"); await done()
     have = await pg.evaluate("document.querySelectorAll('.cl-item').length")
-    await pg.evaluate("document.querySelector('.cl-item [data-ask]').click()")
-    for _ in range(40):
-        if await pg.evaluate("!!document.querySelector('.cl-sum')"): break
-        await pg.wait_for_timeout(250)
+    await pg.evaluate("document.querySelector('.cl-item [data-ask]').click()"); await settled(pg, f'{name}, what goes with the jacket', '.cl-sum')
     found = await pg.evaluate("document.querySelectorAll('.cl-outfit').length")
     await pg.evaluate("document.querySelector('.cl-outfit [data-mark=good]') && document.querySelector('.cl-outfit [data-mark=good]').click()")
-    await pg.evaluate("document.querySelector('.dr-views [data-view=wardrobe]').click()"); await pg.wait_for_timeout(200)
+    await pg.evaluate("document.querySelector('.dr-views [data-view=wardrobe]').click()"); await done()
     marked = await pg.evaluate("document.querySelectorAll('.dr-item [data-wmark=good][aria-pressed=true]').length")
     if have != 3 or not found or marked != 1: errs.append(f'My garments: {have} garments saved, {found} outfits found, {marked} marked')
-    print(f'{name}: My garments, {have} garments, {found} outfits found, {marked} marked')
-    await pg.evaluate("document.querySelector('.dr-views [data-view=outfit]').click()"); await pg.wait_for_timeout(200)
+    part(f'{name}: My garments, {have} garments, {found} outfits found, {marked} marked')
+    await pg.evaluate("document.querySelector('.dr-views [data-view=outfit]').click()"); await done()
     # Fit: each garment
-    await pg.evaluate("document.querySelector('.tabs [data-tab=proportion]').click()"); await pg.wait_for_timeout(300)
-    await pg.evaluate("[...document.querySelectorAll('.tab-panel.active button')].find(b => b.textContent.trim() === 'Fit').click()"); await pg.wait_for_timeout(400)
+    await pg.evaluate("document.querySelector('.tabs [data-tab=proportion]').click()"); await done()
+    await pg.evaluate("[...document.querySelectorAll('.tab-panel.active button')].find(b => b.textContent.trim() === 'Fit').click()"); await done()
     k = await pg.evaluate("[...document.querySelectorAll('.tab-panel.active button')].filter(b => b.offsetParent).length")
     for i in range(k):
         await pg.evaluate("""(i) => { const b = [...document.querySelectorAll('.tab-panel.active button')].filter(b => b.offsetParent)[i];
             if (b && !%s.test(b.textContent || '')) b.click(); }""" % SKIP, i)
-        await pg.wait_for_timeout(100)
-    print(f'{name}: Fit, {k} buttons')
+        await done()
+    part(f'{name}: Fit, {k} buttons')
     await c.close()
     return errs
 
+VIEWS = [('wide', {'viewport': {'width': 1280, 'height': 900}}), ('phone', {'viewport': {'width': 390, 'height': 844}, 'has_touch': True, 'is_mobile': True})]
 async def main():
+    errs = []
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        errs = await run(b, 'wide', {'viewport': {'width': 1280, 'height': 900}})
-        errs += await run(b, 'phone', {'viewport': {'width': 390, 'height': 844}, 'has_touch': True, 'is_mobile': True})
+        for name, ctx in VIEWS:
+            errs += await run(b, name, ctx)
+            try: errs += await summer_photo(b, name, ctx)
+            except NotSettled as e: errs.append(str(e))   # the problems found before it are still listed
         await b.close()
     for e in errs: print(e)
-    print('no errors' if not errs else f'{len(errs)} errors')
-    sys.exit(1 if errs else 0)
+    print(f"smoke: {len(errs)} problem{'' if len(errs) == 1 else 's'} in {PARTS[0]} parts")
+    return 1 if errs else 0
 
 if __name__ == '__main__':   # tools/cssusage.py imports run() from here
-    asyncio.run(main())
+    run_tool('smoke', main)
