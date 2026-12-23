@@ -147,3 +147,22 @@ Part A's register of every threshold has not been built yet. Findings to enter w
   - A worker would have to load the engine and rebuild the analysis for each change, and send names and verdicts back: more code to keep in step for the same result.
   - To prove: the trios and every stored verdict equal today's on the 288 grid skins, the demo and the owner's profile, in all four seasons; the Palette's record unchanged; no single hold by this work over 50 ms at 4×, with the load noted; and a mutation check that puts the one-piece version back and must fail.
 - **Place in the queue, proposed:** right after the tooling commit, before the interface review and the tan box. About 1 to 1.4 s at 4×, after every change and twice for a new photo, is long enough to feel broken on a phone; the change is small and shows nothing new; the browser tools will by then check it at release; and the tan box adds background work, so more updates that would each set it off.
+
+## "What goes together" keeps the opening colour of the profile shown before (found 2026-12-23, on 1.47)
+
+- **What:** the Palette's "What goes together" opens on one core colour near the face. Nobody has picked it: it is the first of the core palette. After a change of season or profile it can stay on the old profile's opening colour, so what it opens on depends on what was shown before. The page reloaded on the same profile opens on another colour.
+- **Why:** `renderPairs` (`js/ui/palette.js:714`) puts its own pick in `pairFace`, the same variable that holds a colour the person clicked (`:749`) or put near the face in the study (`:713`). At the next change the page cannot tell them apart, and keeps the colour if the new core palette has it. The code has been like this since the first public version.
+- **What is not wrong:** the marks. Whatever colour it opens on, the lists under it are worked out for the profile now shown, and the tested combinations do not depend on it. Only the opening choice is left over; clicking another colour works.
+- **How often** (`verify/pairface.js`, nothing picked, the study empty; the opening colour kept from the state before is not the one a fresh load opens on):
+
+  | change | profiles | left over |
+  |---|---|---|
+  | season to season, all 12 switches | grid, 60 skins picked by name | 0 of 720 |
+  | season to season, all 12 switches | grid, 228 photos | 96 of 2,736 (16 profiles) |
+  | season to season, all 12 switches | the demo; the owner's profile | 0 of 12; 0 of 12 |
+  | one profile replaced by another, winter | the grid and the demo, every ordered pair | 16,603 of 83,232 (20%) |
+
+  These use the skin's range as the page first shows it, before the background check has judged all of a photo's range. Whether that check ending can leave a colour over in the same way was not measured.
+- **On the page** (Chromium, over http, the skin check finished): four profiles in winter, each replaced by each other one, against a fresh load: 6 of 12 differ. From the demo to `tools/palette.py`'s "warm, typed in" it stays on Charcoal `#3d4045`, where a fresh load opens on `#f7f6f2`.
+- **It also reached a test:** which list is drawn first depends on the machine's load, so `tools/palette.py` differed in 3 parts under load while its waits were being replaced. It now draws the demo first. That steadies the tool; it does not fix the page.
+- **To fix, in its own release (1.48, the owner's decision):** an automatic pick is worked out again for each profile; a colour picked by hand or set from the study is kept while the new palette still has it.
