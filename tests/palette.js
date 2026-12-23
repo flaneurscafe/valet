@@ -9,6 +9,7 @@
    python tools/palette.py --update. (The printed card and the profile card are drawn by the page
    alone; tools/palette.py compares those.) */
 'use strict';
+const list = require('./list');
 const fs = require('fs'), path = require('path');
 global.window = {};
 require('./load')(['colour', 'vision', 'patterns', 'data', 'garments', 'rules', 'engine', 'suggest', 'outfit', 'study']);
@@ -16,7 +17,7 @@ const E = window.VENGINE, D = window.VDATA, ST = window.VSTUDY;
 const rec = JSON.parse(fs.readFileSync(path.join(__dirname, 'palette.json'), 'utf8'));
 const nameOf = h => { const c = D.colours.find(x => x.hex.toLowerCase() === String(h).toLowerCase()); return c ? c.name : String(h).toUpperCase(); };
 let n = 0; const diffs = [];
-const same = (where, mine, page) => { n++; if (JSON.stringify(mine) !== JSON.stringify(page)) diffs.push(where + ': ' + JSON.stringify(mine).slice(0, 220) + ' | page ' + JSON.stringify(page).slice(0, 220)); };
+const same = (where, mine, page) => { n++; if (JSON.stringify(mine) !== JSON.stringify(page)) diffs.push(where + ': ' + list.cut(JSON.stringify(mine), 220) + ' | page ' + list.cut(JSON.stringify(page), 220)); };
 
 Object.keys(rec).forEach(name => {
   const r = rec[name], st = r.state, pg = r.page;
@@ -78,6 +79,5 @@ Object.keys(rec).forEach(name => {
   // saved combinations: the mark and the reason
   same(name + ', saved combinations', st.combos.map(c => { const v = ST.comboVerdict(c, a, nameOf); return v.mark + ' ' + v.why; }), pg.combos);
 });
-diffs.slice(0, 12).forEach(d => console.log('  ' + d));
-if (diffs.length) { console.log('palette: ' + diffs.length + ' of ' + n + ' parts differ from the page'); process.exit(1); }
+if (diffs.length) { list.show('palette: ' + diffs.length + ' of ' + n + ' parts differ from the page', diffs, 12); process.exit(1); }
 console.log('palette: every part of the Palette as the page shows it (' + Object.keys(rec).length + ' colourings, ' + n + ' parts)');

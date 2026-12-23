@@ -6,6 +6,7 @@
    made on purpose, record the new behaviour with: node tests/regression.js --update
    (the changed record then shows in the same commit as the change). */
 'use strict';
+const list = require('./list');
 const fs = require('fs'), path = require('path');
 global.window = {};
 require('./load')(['colour', 'vision', 'patterns', 'data', 'garments', 'rules', 'engine', 'suggest', 'body', 'proportion']);
@@ -59,11 +60,11 @@ for (let i = 0; i < record.length; i++) {
   const x = old[i], y = record[i];
   if (!x) { diffs.push('outfit ' + i + ': not in the record'); differ++; continue; }
   const lines = [];
-  ['verdict', 'penalty', 'suggest', 'complete'].forEach(k => { if (JSON.stringify(x[k]) !== JSON.stringify(y[k])) lines.push('outfit ' + i + ', ' + k + ': ' + JSON.stringify(x[k]).slice(0, 90) + ' → ' + JSON.stringify(y[k]).slice(0, 90)); });
+  ['verdict', 'penalty', 'suggest', 'complete'].forEach(k => { if (JSON.stringify(x[k]) !== JSON.stringify(y[k])) lines.push('outfit ' + i + ', ' + k + ': ' + list.cut(JSON.stringify(x[k]), 90) + ' → ' + list.cut(JSON.stringify(y[k]), 90)); });
   const a = x.checks.map(c => JSON.stringify(c)), b = y.checks.map(c => JSON.stringify(c));
   const gone = a.filter(c => b.indexOf(c) < 0), added = b.filter(c => a.indexOf(c) < 0);
-  gone.slice(0, 2).forEach(c => lines.push('outfit ' + i + ', check gone or changed: ' + c.slice(0, 140)));
-  added.slice(0, 2).forEach(c => lines.push('outfit ' + i + ', check new or changed: ' + c.slice(0, 140)));
+  list.first(gone, 2).forEach(c => lines.push('outfit ' + i + ', check gone or changed: ' + list.cut(c, 140)));
+  list.first(added, 2).forEach(c => lines.push('outfit ' + i + ', check new or changed: ' + list.cut(c, 140)));
   if (!lines.length) continue;
   differ++; diffs.push.apply(diffs, lines);
   if (x.verdict[0] !== y.verdict[0]) { const k = x.verdict[0] + ' → ' + y.verdict[0]; verdicts[k] = (verdicts[k] || 0) + 1; }
@@ -72,9 +73,9 @@ for (let i = 0; i < record.length; i++) {
 }
 if (diffs.length) {
   const top = Object.keys(byCheck).sort((p, q) => byCheck[q] - byCheck[p]);
-  console.log('regression: behaviour differs from the record in ' + differ + ' of ' + record.length + ' outfits:\n  ' + diffs.slice(0, 8).join('\n  ') +
-    '\n  Verdicts changed: ' + (Object.keys(verdicts).length ? Object.keys(verdicts).map(k => verdicts[k] + ' × ' + k).join('; ') : 'none') +
-    '\n  Checks (id score, how many): ' + top.slice(0, 16).map(k => k + ' ' + byCheck[k]).join('; ') + (top.length > 16 ? '; …' : '') +
+  list.show('regression: behaviour differs from the record in ' + differ + ' of ' + record.length + ' outfits', diffs, 8);
+  console.log('  Verdicts changed: ' + (Object.keys(verdicts).length ? Object.keys(verdicts).map(k => verdicts[k] + ' × ' + k).join('; ') : 'none') +
+    '\n  Checks (id score, how many): ' + list.first(top.map(k => k + ' ' + byCheck[k]), 16).join('; ') +
     '\n  Read every line: each should be a change you meant. If so, run node tests/regression.js --update');
   process.exit(1);
 }

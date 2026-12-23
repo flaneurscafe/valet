@@ -12,13 +12,14 @@ Needs Python 3, Playwright (as tools/palette.py) and poppler (pdfinfo, pdftotext
 import asyncio, pathlib, subprocess, sys, importlib.util, tempfile
 from playwright.async_api import async_playwright
 spec = importlib.util.spec_from_file_location('pal', str(pathlib.Path(__file__).with_name('palette.py'))); pal = importlib.util.module_from_spec(spec); spec.loader.exec_module(pal)
+from settle import arm, settled   # tools/palette.py puts this folder on the path
 PAGE = (pathlib.Path(__file__).resolve().parent.parent / 'index.html').as_uri()
 OUT = pathlib.Path(tempfile.mkdtemp(prefix='valet-print-'))
 HEADS = "[...document.querySelectorAll('#printCard h1, #printCard h2, #printCard h3, #printCard .pc-sub2')].flatMap(h => { const n = h.nextElementSibling; return [h.textContent.trim().replace(/\\s+/g,' ')].concat(n && n.matches('p.pc-note') ? [n.textContent.trim().replace(/\\s+/g,' ')] : []); })"
 def norm(t): return ' '.join(t.split())
 async def export(pg, name, js):
     await pg.emulate_media(media='screen')
-    await pg.evaluate("window.print = () => {};" + js); await pg.wait_for_timeout(1200)
+    await pg.evaluate("window.print = () => {};" + js); await settled(pg, f'{name}, printing')
     heads = await pg.evaluate(HEADS)
     await pg.emulate_media(media='print')
     f = str(OUT / f'{name}.pdf'); await pg.pdf(path=f, prefer_css_page_size=True, print_background=True)
@@ -38,16 +39,18 @@ async def main():
         b = await p.chromium.launch(); total = 0; fails = []
         for name, prof in pal.PROFILES:
             pg = await b.new_page(viewport={'width': 1280, 'height': 900})
-            await pg.goto(PAGE); await pg.wait_for_timeout(500)
-            await pg.evaluate("document.querySelector('#welcomeDemo').click()"); await pg.wait_for_timeout(500)
-            await pg.evaluate("document.querySelector('.tabs [data-tab=colour]').click()"); await pg.wait_for_timeout(300)
-            await pg.evaluate(pal.SET, prof); await pg.wait_for_timeout(500)
+            await arm(pg); await pg.goto(PAGE); await settled(pg, f'{name}, opening the page')
+            await pg.evaluate("document.querySelector('#welcomeDemo').click()")
+            # the demo's Palette is drawn first, every time: What goes together keeps the colour near the face it chose for
+            # the profile before, when the new palette has it too. The demo's own skin check is not waited for
+            await pg.evaluate("document.querySelector('.tabs [data-tab=colour]').click()"); await settled(pg, f'{name}, the demo first', skin=False)
+            await pg.evaluate(pal.SET, prof); await settled(pg, name)
             for theme in [False, True]:
                 js = ("window.VAPP.state.theme = '#c19a6b'; document.querySelector('#printTheme').checked = true;" if theme else "document.querySelector('#printTheme').checked = false;") + "document.querySelector('#printCardBtn').click()"
                 n, bad = await export(pg, f'{name[:12]}-{theme}'.replace(' ','_').replace(',',''), js); total += n; fails += [(name, theme, x) for x in bad]
                 print(name, 'theme' if theme else '', n, 'pages', 'BAD ' + str(bad) if bad else 'ok')
             if name.startswith('demo winter'):
-                await pg.evaluate("document.querySelector('.tabs [data-tab=outfit]').click()"); await pg.wait_for_timeout(600)
+                await pg.evaluate("document.querySelector('.tabs [data-tab=outfit]').click()"); await settled(pg, name)
                 for nm, js in [('outfit', "window.VDRCORE.printCard()"), ('wardrobe', "window.VDRCORE.printWardrobe()"), ('proportion', "document.querySelector('.tabs [data-tab=shape]') && document.querySelector('.tabs [data-tab=shape]').click(); document.querySelector('#propPrint').click()")]:
                     n, bad = await export(pg, nm, js); total += n; fails += [(nm, 0, x) for x in bad]; print(nm, n, 'pages', bad or 'ok')
             await pg.close()

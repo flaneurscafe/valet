@@ -23,6 +23,7 @@
    The mutation check: with 1.44's handling put back (a worked-out skin counted as set by hand, its word dropped),
    both checks must fail on the grid's photo skins, so they guard the change and are not a formality. */
 'use strict';
+const list = require('./list');
 const path = require('path'), fs = require('fs');
 if (!global.window) global.window = {};
 require(path.join(__dirname, 'load'))(['colour', 'vision', 'patterns', 'data', 'garments', 'rules', 'engine']);
@@ -88,9 +89,8 @@ function old(st, season) {
 
 const problems = [], t0 = Date.now();
 const r = check(E.seasonProfile, profiles, false);
-r.same.slice(0, 20).forEach(function (s) { problems.push('same as winter: ' + s); });
-if (r.same.length > 20) problems.push('… ' + (r.same.length - 20) + ' more differences');
-r.est.slice(0, 20).forEach(function (s) { problems.push('estimate: ' + s); });
+r.same.forEach(function (s) { problems.push('same as winter: ' + s); });
+r.est.forEach(function (s) { problems.push('estimate: ' + s); });
 // the ranges judged whole: the three above at release, every photo with --all
 const photos = grid.filter(function (g) { return g.kind === 'photo'; });
 const lightOf = function (g) { return window.VC.hexToLab(g.profile.samples.skin)[0]; };
@@ -105,7 +105,7 @@ const mut = check(old, grid.filter(function (g) { return g.kind === 'photo'; }).
 if (!mut.same.length) problems.push('mutation check: 1.44\'s handling put back, "same as winter" still matched winter: the check guards nothing');
 if (!mut.est.length) problems.push('mutation check: 1.44\'s handling put back, every estimate was still judged as its winter skin');
 
-if (problems.length) { console.log('seasondoubt.js: ' + problems.length + ' problem(s)'); problems.forEach(function (p) { console.log('  ' + p); }); process.exit(1); }
+if (problems.length) { list.show('seasondoubt.js: ' + problems.length + ' problem(s): ' + r.same.length + ' on "same as winter", ' + r.est.length + ' on the estimates, ' + (problems.length - r.same.length - r.est.length) + ' other', problems, 40); process.exit(1); }
 console.log('seasondoubt.js: "same as winter" equals winter in summer and autumn for ' + profiles.length + ' profiles × ' + D.colours.length +
   ' colours, every estimate judged as its winter skin' + (wholeSet.length ? ', ' + wholeSet.length + ' range' + (wholeSet.length > 1 ? 's' : '') + ' judged whole in three seasons (' + wholeS + ' s)' : '') +
   '; the mutation check fails as it should (' + mut.same.length + ' and ' + mut.est.length + ' differences); ' + Math.round((Date.now() - t0) / 1000) + ' s' +

@@ -55,7 +55,7 @@ if (fs.existsSync(RECORD)) {
     if (a.passed !== b.passed || a.flagged !== b.flagged) out.push('  ' + pk + ': was ' + a.passed + ' of ' + a.approved + ' passed and ' + a.flagged + ' of ' + a.crossed + ' flagged when recorded');
   });
   moved.forEach(function (r) { out.push('  ' + r.id + ' (' + r.profile + ', GG ' + r.gg + '): ' + was[r.id + '|' + r.profile] + ' → ' + r.verdict + (approved(r.gg) === pass(r.verdict) ? ' (towards GG)' : ' (away from GG)')); });
-  if (moved.length) out.push('  ' + moved.length + ' verdict(s) moved since the record. If that is meant, run node tests/taste.js --update.');
+  if (moved.length) { out[0] += ' ' + moved.length + ' verdict(s) moved since the record.'; out.push('  If that is meant, run node tests/taste.js --update.'); }
 } else out.push('  no record yet: run node tests/taste.js --update');
 if (process.env.VERBOSE) rows.filter(function (r) { return approved(r.gg) && !pass(r.verdict); }).forEach(function (r) { out.push('  still failed: ' + r.id + ' (' + r.profile + '): ' + r.fails.join(', ')); });
 console.log(out.join('\n'));

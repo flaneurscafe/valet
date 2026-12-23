@@ -12,26 +12,22 @@ modules must agree.
 
 Needs Python 3 and Playwright, once:  pip install playwright && python -m playwright install chromium
 Run from the project folder:          python tools/palette.py            (compare with the record)
+                                      python tools/palette.py --every    (the same, every difference listed)
                                       python tools/palette.py --update   (write the record)
-Exit code 1 on a difference or an error on the page.
+Exit code 1 on a difference, an error on the page, or a page that never finishes (tools/settle.py).
 """
 import asyncio, json, pathlib, re, sys
 from playwright.async_api import async_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tools'))
+from settle import arm, settled, run, serve
+from report import show
 
 # Served over http, not opened as a file (1.41): a photo's range is judged whole by a background worker
 # (js/skinworker.js), which a browser does not start for a page opened from a file. The record is the page as
 # it stands once that check is done.
-def serve(root):
-    import functools, http.server, threading
-    class Quiet(http.server.SimpleHTTPRequestHandler):
-        def log_message(self, *a): pass
-    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(root)))
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
-    return 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
 PAGE = serve(ROOT)
-SETTLED = "!window.VAPP.skinChecking"
 RECORD = ROOT / 'tests' / 'palette.json'
 
 # the colourings: changes to the demo profile
@@ -61,8 +57,6 @@ SET = r"""(p) => {
 READ = r"""async () => {
   const V = window.VAPP, txt = el => el ? el.textContent.replace(/\s+/g, ' ').trim() : null;
   const today = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
-  // What goes together is worked out after the tab draws: wait for it
-  for (let i = 0; i < 200 && /Working out/.test(txt(document.querySelector('#pairs')) || ''); i++) await new Promise(r => setTimeout(r, 100));
   const out = {};
   out.tiers = [...document.querySelectorAll('#palette .swatch')].map(b => b.title + (b.classList.contains('fit-out') ? ' | out' : b.classList.contains('fit-care') ? ' | care' : ''));
   out.notes = [...document.querySelectorAll('#tab-colour .tier-dep')].map(txt);
@@ -86,7 +80,7 @@ READ = r"""async () => {
   if (belows.length) {
     V.state.study = { face: faces[0], accent: null, below: belows[belows.length - 1], active: 'accent' };
     V.renderColour();
-    for (let i = 0; i < 200 && /Working out/.test(txt(document.querySelector('#pairs')) || ''); i++) await new Promise(r => setTimeout(r, 100));
+    await window.__settle.done('What goes together, with the study');
     out.pairsWithStudy = { study: V.state.study, lists: [...document.querySelectorAll('#pairs .gl-row[data-place] .gl-c')].map(b => b.closest('.gl-row').dataset.place + ' ' + b.className.replace('gl-c ', '') + ' ' + b.dataset.hex + ' ' + b.title) };
   }
   document.querySelector('#printCard').innerHTML = '';
@@ -104,27 +98,31 @@ async def main():
         for name, prof in PROFILES:
             pg = await b.new_page(viewport={'width': 1280, 'height': 900})
             pg.on('pageerror', lambda e: errs.append(str(e)))
-            await pg.goto(PAGE); await pg.wait_for_timeout(500)
-            await pg.evaluate("document.querySelector('#welcomeDemo').click()"); await pg.wait_for_timeout(500)
-            await pg.evaluate("document.querySelector('.tabs [data-tab=colour]').click()"); await pg.wait_for_timeout(300)
-            await pg.evaluate(SET, prof); await pg.wait_for_timeout(300)
-            await pg.wait_for_function(SETTLED, timeout=120000)
+            await arm(pg); await pg.goto(PAGE); await settled(pg, f'{name}, opening the page')
+            await pg.evaluate("document.querySelector('#welcomeDemo').click()")
+            # the demo's Palette is drawn first, every time: What goes together keeps the colour near the face it chose for
+            # the profile before, when the new palette has it too. The demo's own skin check is not waited for
+            await pg.evaluate("document.querySelector('.tabs [data-tab=colour]').click()"); await settled(pg, f'{name}, the demo first', skin=False)
+            await pg.evaluate(SET, prof); await settled(pg, name)
             rec[name] = {'profile': prof, 'state': await pg.evaluate("(() => { const s = JSON.parse(JSON.stringify(window.VAPP.state)); delete s.outfit; delete s.wardrobe; delete s.garments; return s; })()"), 'page': await pg.evaluate(READ)}
             await pg.close()
         await b.close()
-    for e in errs[:10]: print('page error:', e)
     if '--update' in sys.argv:
         RECORD.write_text(json.dumps(rec, indent=0, ensure_ascii=False))
         print(f'palette: record written ({len(rec)} colourings)')
-        sys.exit(1 if errs else 0)
-    old = json.loads(RECORD.read_text())
-    diffs = []
-    for name in rec:
-        for k, v in rec[name]['page'].items():
-            if old.get(name, {}).get('page', {}).get(k) != v: diffs.append(f'{name}: {k}')
-    for d in diffs[:20]: print('differs:', d)
-    print(f'palette: {len(diffs)} parts differ' if diffs else f'palette: the page shows all {len(rec)} colourings exactly as recorded')
-    sys.exit(1 if diffs or errs else 0)
+        for e in errs: print('page error:', e)
+        return 1 if errs else 0
+    # every part recorded or shown now, so one that went missing is a difference too
+    old = json.loads(RECORD.read_text()); parts = []
+    for name in list(old) + [n for n in rec if n not in old]:
+        a, b2 = old.get(name, {}), rec.get(name, {})
+        parts.append((f'{name}: the profile it is worked out for', a.get('state') == b2.get('state') and a.get('profile') == b2.get('profile')))
+        a, b2 = a.get('page', {}), b2.get('page', {})
+        parts += [(f'{name}: {k}', k in a and k in b2 and a[k] == b2[k]) for k in list(a) + [k for k in b2 if k not in a]]
+    diffs = ['differs: ' + n for n, same in parts if not same]
+    code = show('palette', diffs, len(diffs), len(parts), 'parts', errs)
+    if not code: print(f'The page shows all {len(rec)} colourings exactly as recorded')
+    return code
 
 if __name__ == '__main__':
-    asyncio.run(main())
+    run('palette', main)

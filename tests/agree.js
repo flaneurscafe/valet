@@ -6,6 +6,7 @@
    Dresser, and one it keeps from the face (tier 3 or 4) does; the Dresser's suggestions for the shirt are
    never kept from the face; a colour the Palette marks "depends" gets the Dresser's depends note, and only such a colour (1.29); and Choose the best colours never puts such a colour at the face. */
 'use strict';
+const list = require('./list');
 const path = require('path');
 global.window = {};
 require('./load')(['colour', 'vision', 'patterns', 'data', 'garments', 'rules', 'engine', 'suggest', 'body', 'proportion', 'outfit']);
@@ -40,5 +41,5 @@ for (const [name, entry] of Object.entries(rec)) {
     if (sh > 2) problems.push(name + ': Choose the best colours puts a tier ' + sh + ' shirt at the face');
   });
 }
-if (problems.length) { console.log('agree: ' + problems.length + ' disagreement(s) between the Palette and the Dresser'); problems.slice(0, 20).forEach(p => console.log('  ' + p)); process.exit(1); }
+if (problems.length) { list.show('agree: ' + problems.length + ' disagreement(s) between the Palette and the Dresser', problems, 20); process.exit(1); }
 console.log('agree: the Palette and the Dresser agree at the face (' + Object.keys(rec).length + ' colourings, ' + n + ' checks)');

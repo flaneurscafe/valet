@@ -20,6 +20,7 @@
         list; each is checked by a lattice of 41 points a side. Until the fix the search could not cross it.
    fast-check is not part of Valet: install it once with (cd verify && npm install). Without it part 1 is skipped. */
 'use strict';
+const list = require('./list');
 const path = require('path');
 let fc;
 for (const from of ['fast-check', path.join(__dirname, '..', 'verify', 'node_modules', 'fast-check')]) {
@@ -40,7 +41,7 @@ function agrees(profile, where) {
   if (r.missing) bad.push(r.missing + ' colours of the range missing from Valet\'s list');
   if (r.outside) bad.push(r.outside + ' colours in Valet\'s list outside the range');
   r.rows.forEach(x => { if (x.S.join() === x.R.join() && x.valet.join() !== x.S.join()) bad.push(x.colour + ': Valet ' + x.valet.join('/') + ', the range ' + x.S.join('/')); });
-  if (bad.length) fails.push(where + ': ' + bad.slice(0, 4).join('; '));
+  if (bad.length) fails.push(where + ': ' + bad.length + ' differences: ' + list.first(bad, 4).join('; '));
   return { ok: !bad.length, r };
 }
 let words = 0, settledPairs = 0, pairs = 0;

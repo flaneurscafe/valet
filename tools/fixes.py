@@ -14,26 +14,22 @@ it through js/dress.js in Node, so the page and the module must agree on every f
 Run it around a change to the fixes: before, to see the page as it is; after, to compare.
 Needs Python 3 and Playwright, once:  pip install playwright && python -m playwright install chromium
 Run from the project folder:          python tools/fixes.py            (compare with the record)
+                                      python tools/fixes.py --every    (the same, every difference listed)
                                       python tools/fixes.py --update   (write the record)
-Exit code 1 on a difference or an error on the page.
+Exit code 1 on a difference, an error on the page, or a page that never finishes (tools/settle.py).
 """
 import asyncio, json, os, pathlib, sys
 from playwright.async_api import async_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tools'))
+from settle import arm, settled, run, serve
+from report import show
 
 # Served over http, not opened as a file (1.41): a photo's range is judged whole by a background worker
 # (js/skinworker.js), which a browser does not start for a page opened from a file. The record is the page as
 # it stands once that check is done.
-def serve(root):
-    import functools, http.server, threading
-    class Quiet(http.server.SimpleHTTPRequestHandler):
-        def log_message(self, *a): pass
-    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(root)))
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
-    return 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
 PAGE = serve(ROOT)
-SETTLED = "!window.VAPP.skinChecking"
 RECORD = ROOT / 'tests' / 'fixes.json'
 N, SEASONS = int(os.environ.get('FIXN', 60)), ['winter', 'summer', 'autumn']   # FIXN=… for a quicker partial run
 
@@ -63,8 +59,8 @@ RUN = r"""async ([o, season]) => {
   const canon = x => JSON.stringify(x, Object.keys(x).sort());
   // the season changes the colouring: worked out once per case; each fix then starts from a fresh copy
   if (V.state.season !== season) { V.state.season = season; V.update(); }
-  // a photo's range judged whole in the background (1.41): wait for it
-  for (let i = 0; i < 1200 && V.skinChecking; i++) await new Promise(r => setTimeout(r, 100));
+  // a photo's range judged whole in the background (1.41), and the Palette's work: wait for both
+  await window.__settle.done('the season ' + season);
   const set = () => { V.state.outfit = O.normOutfit(JSON.parse(src)); window.VWARD.render(); };
   set();
   const rows = [...document.querySelectorAll('#ovChecks li[data-ci]')].map(li => ({ ci: +li.dataset.ci,
@@ -96,10 +92,9 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(); pg = await b.new_page(viewport={'width': 1280, 'height': 900}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.goto(PAGE); await pg.wait_for_timeout(600)
-        await pg.evaluate("document.querySelector('#welcomeDemo').click()"); await pg.wait_for_timeout(600)
-        await pg.wait_for_function(SETTLED, timeout=120000)
-        await pg.evaluate("document.querySelector('.tabs [data-tab=outfit]').click()"); await pg.wait_for_timeout(300)
+        await arm(pg); await pg.goto(PAGE); await settled(pg, 'opening the page')
+        await pg.evaluate("document.querySelector('#welcomeDemo').click()"); await settled(pg, 'the demo')
+        await pg.evaluate("document.querySelector('.tabs [data-tab=outfit]').click()"); await settled(pg, 'the Dresser')
         outfits = await pg.evaluate(MAKE, N)
         # the profile the fixes are worked out for (the demo), as the page holds it, for tests/fixes.js
         state = await pg.evaluate("(() => { const s = JSON.parse(JSON.stringify(window.VAPP.state)); delete s.outfit; delete s.wardrobe; delete s.garments; delete s.study; return s; })()")
@@ -111,17 +106,19 @@ async def main():
         await b.close()
     rec = {'state': state, 'outfits': outfits, 'cases': cases}
     nfix = sum(len(r['fixes']) for c in cases for r in c['rows']); nwhole = sum(1 + len(c['whole']['keep']) for c in cases)
-    if errs:
-        for e in errs[:10]: print('page error:', e)
     if '--update' in sys.argv:
         RECORD.write_text(json.dumps(rec, separators=(',', ':')))
         print(f'fixes: record written ({len(outfits)} outfits, {len(cases)} cases, {nfix} fixes, {nwhole} presses of the two outfit buttons)')
-        sys.exit(1 if errs else 0)
+        for e in errs: print('page error:', e)
+        return 1 if errs else 0
     old = json.loads(RECORD.read_text())
-    diffs = [f"outfit {c['i']} {c['season']}" for c, d in zip(cases, old['cases']) if c != d]
+    diffs = [f"differs: outfit {c['i']} {c['season']}" for c, d in zip(cases, old['cases']) if c != d]
+    places = len(diffs)
+    if len(cases) != len(old['cases']): diffs.insert(0, f"{len(old['cases'])} cases recorded, {len(cases)} run now")
     if old['outfits'] != outfits or old['state'] != state: diffs.insert(0, 'the seeded outfits or the profile differ from the record')
-    for d in diffs[:10]: print('differs:', d)
-    print(f'fixes: {len(diffs)} of {len(cases)} cases differ' if diffs else f'fixes: the page offers and applies every fix, and both outfit buttons, exactly as recorded ({len(cases)} cases, {nfix} fixes, {nwhole} presses)')
-    sys.exit(1 if diffs or errs else 0)
+    code = show('fixes', diffs, places, len(cases), 'cases', errs)
+    if not code: print(f'The page offers and applies every fix, and both outfit buttons, exactly as recorded ({nfix} fixes, {nwhole} presses)')
+    return code
 
-asyncio.run(main())
+if __name__ == '__main__':
+    run('fixes', main)

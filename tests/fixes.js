@@ -7,6 +7,7 @@
    same pieces in the same way and show the same note. A difference means the page and the module
    disagree: if the change was meant, record the page again with python tools/fixes.py --update. */
 'use strict';
+const list = require('./list');
 const fs = require('fs'), path = require('path');
 global.window = {};
 require('./load')(['colour', 'vision', 'patterns', 'data', 'garments', 'rules', 'engine', 'suggest', 'outfit', 'body', 'proportion', 'dress']);
@@ -47,7 +48,7 @@ rec.cases.forEach(cs => {
       const note = [f.apply(o2), O.fitPatterns(o2)].filter(Boolean).join(' '), now = clone(o2), changed = {};
       Object.keys(Object.assign({}, now, before)).forEach(k => { if (JSON.stringify(now[k]) !== JSON.stringify(before[k])) changed[k] = now[k] === undefined ? null : now[k]; });
       if (note !== pf.note) diffs.push(tag + 'note "' + note + '" | page "' + pf.note + '"');
-      if (JSON.stringify(changed) !== JSON.stringify(pf.changed)) diffs.push(tag + 'changed ' + JSON.stringify(changed).slice(0, 160) + ' | page ' + JSON.stringify(pf.changed).slice(0, 160));
+      if (JSON.stringify(changed) !== JSON.stringify(pf.changed)) diffs.push(tag + 'changed ' + list.cut(JSON.stringify(changed), 160) + ' | page ' + list.cut(JSON.stringify(pf.changed), 160));
     });
   });
 });
@@ -60,7 +61,7 @@ const pressCheck = (where, act, pw) => {
   presses++;
   const tag = 'outfit ' + where.i + ' ' + where.season + ' ' + where.what + ': ';
   if (note !== pw.note) diffs.push(tag + 'note "' + note + '" | page "' + pw.note + '"');
-  if (JSON.stringify(changed) !== JSON.stringify(pw.changed)) diffs.push(tag + 'changed ' + JSON.stringify(changed).slice(0, 160) + ' | page ' + JSON.stringify(pw.changed).slice(0, 160));
+  if (JSON.stringify(changed) !== JSON.stringify(pw.changed)) diffs.push(tag + 'changed ' + list.cut(JSON.stringify(changed), 160) + ' | page ' + list.cut(JSON.stringify(pw.changed), 160));
   return { r, changed };
 };
 /* Each press costs the engine about a second (it searches the colours), so the usual run presses a
@@ -113,6 +114,5 @@ todo.forEach(({ cs, what, k, pw }) => {
   presses += 2;
   if (r2.undoable !== false || !/^Nothing to change/.test(r2.note) || JSON.stringify(o2) !== JSON.stringify(again)) diffs.push('outfit 0 winter: Choose the best colours twice: the second ' + JSON.stringify(r2));
 }
-diffs.slice(0, 12).forEach(d => console.log('  ' + d));
-if (diffs.length) { console.log('fixes: ' + diffs.length + ' difference(s) from the page'); process.exit(1); }
+if (diffs.length) { list.show('fixes: ' + diffs.length + ' difference(s) from the page', diffs, 12); process.exit(1); }
 console.log('fixes: every fix as the page offers and applies it (' + cases + ' cases, ' + fixes + ' fixes, ' + applied + ' pressed); Choose the best colours and Keep this, fix the rest as the page does them (' + presses + ' presses' + (ALL ? '' : ', a sample of every kind of answer and change; --all for all ' + nPress) + ')');
