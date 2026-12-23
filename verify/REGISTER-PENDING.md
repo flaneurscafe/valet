@@ -119,3 +119,29 @@ Part A's register of every threshold has not been built yet. Findings to enter w
   - Example, on 168 steps: "B agreed practice" became "B convention" in the check legend (the 1.34–1.36 commit, `b69b9b1`).
   - Example, on 8 steps: "Against your skin: everything near the face is tier 1 or 2" became "Depends on a check: Light blue shirt (your exact skin)" at 1.42 (`60d9737`), which widened a photo's range. This entry first put that down to skins being judged as a range, which the record already had.
 - **To do:** before the record is re-made, trace every distinct text change to the version that made it. Then `flows.py` joins the release run, and the compare tools print their total first and say when a list is cut.
+
+## The page freezes for a moment after every change to the profile or the season (found 2026-12-23, on 1.47)
+
+- **What:** after a season switch or a change to the profile, the page works out the Palette's "What goes together" (`tested()`, `js/study.js:106`) in one uninterrupted piece. While that runs the page answers nothing: a tap is heard, and a scroll starts, only when it ends. `warmPairs` (`js/ui/palette.js:694`) starts it about 0.6 s after the change, in idle time, whatever tab is open; with the Palette open, `renderPairs` (`:702`) starts it 30 ms after the redraw. Only the Palette shows the result.
+- **How long** (`verify/freeze.py`: Chromium, a 390 × 844 touch window; the CPU slowdown stands in for a phone, and no real phone was measured). Each row is one repeat, 14 freezes over 9 kinds of change; load is the machine's 1-minute load on 12 cores:
+
+  | slowdown | load | Palette open | You tab open |
+  |---|---|---|---|
+  | none | 0.4–0.9 | 0.32–0.40 s | 0.21–0.26 s |
+  | 4× | 0.4–1.0 | 1.17–1.37 s | 0.80–0.97 s |
+  | 4× | 0.9–1.3 | 1.15–1.38 s | 0.81–1.01 s |
+  | 4× | 1.0–1.7 | 1.18–1.40 s | 0.80–1.09 s |
+  | 6× | 2.3–5.8 | 1.87–2.30 s | 1.30–1.47 s |
+
+  Three more repeats at 6× ran beside other work (load 1.2–16.9) and gave 1.5 to 14.6 s: what a busy machine does, not a phone's figure. With no slowdown, two repeats at higher load gave 0.32–0.39 and 0.22–0.28 s (load 0.9–7.1), and 0.31–1.50 and 0.20–0.41 s (load 5.3–11.4).
+- **Taps and scrolling wait** (the Palette's tab closed, the Dresser open). At 4×, load 0.9–1.2: a tap made as the freeze began reached the page 832–931 ms later, the length of the freeze to within 2 ms; a finger's scroll first moved the page after 844–876 ms, against 33–45 ms with no freeze. At 6×, load 2.3–2.4: taps 1.39–1.47 s, scrolling 1.37–1.42 s.
+- **What triggers it:** anything that runs the page's `update()`, not only the season: loading the page with a profile, the demo, the season, hair style, hair, eyes or skin picked by name, redness (all measured); and by the code also under-eye, undertone, vividness, the daylight tests, the white-paper switch, a colour read from a photo, the sliders, and importing a profile. Not an outfit change in the Dresser (0 freezes), nor a first visit with no profile.
+  - **Twice for a photo profile** seen for the first time: once after the change, and again when the background skin check ends and the page updates.
+  - A return to a season seen before costs it again: the result is kept for one state of the profile only.
+- **Also seen, not traced:** the change itself holds the page before this work starts, 0.06–1.12 s at 4× (load 0.4–1.7). Redness is the longest at 1.12 s, a skin picked by name 0.89–0.92 s, a season seen before 0.06–0.07 s. The fix below does not touch that.
+- **What else it does:** in the Dresser, the line under "Any colour" that says whether the colour works with the outfit is filled 120 ms after a redraw, and stays blank while this work runs. No wrong text is shown.
+- **Proposed fix, its own later release, not coded:** short slices, not a worker.
+  - The work is 407 small calls to `fitFor` for the demo, the longest 6.5 ms at 4× (load 6.4), so it can stop between calls and let the page answer. Run in the same order, with the same cache, it gives the same result; it starts again if the profile changes under it.
+  - A worker would have to load the engine and rebuild the analysis for each change, and send names and verdicts back: more code to keep in step for the same result.
+  - To prove: the trios and every stored verdict equal today's on the 288 grid skins, the demo and the owner's profile, in all four seasons; the Palette's record unchanged; no single hold by this work over 50 ms at 4×, with the load noted; and a mutation check that puts the one-piece version back and must fail.
+- **Place in the queue, proposed:** right after the tooling commit, before the interface review and the tan box. About 1 to 1.4 s at 4×, after every change and twice for a new photo, is long enough to feel broken on a phone; the change is small and shows nothing new; the browser tools will by then check it at release; and the tan box adds background work, so more updates that would each set it off.
