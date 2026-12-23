@@ -5,8 +5,8 @@
 # Switch it on once, from the project folder:   git config core.hooksPath tools/hooks
 # Skip it once, knowingly:                        git commit --no-verify
 # Without Node.js on this computer it warns and lets the commit through, rather than blocking every commit.
-# It does not run the browser checks (tools/smoke.py, flows.py, fixes.py): MAINTAINING.md says when to.
-# Nor the release run, node tests/run.js --release (every file at full size, about 15–25 minutes on 12 cores, depending on load): that runs on the
+# It does not run the browser checks (tools/smoke.py, flows.py, palette.py, fixes.py): MAINTAINING.md says when to.
+# Nor the release run, node tests/run.js --release (every file at full size and the four browser checks, 27 minutes on 12 cores beside other work): that runs on the
 # release commit before tagging, and tools/hooks/pre-push refuses a v* tag on a commit it has not passed.
 cd "$(git rev-parse --show-toplevel)" || exit 1
 # A git window (not a terminal) may not see Node: look where it is usually installed.

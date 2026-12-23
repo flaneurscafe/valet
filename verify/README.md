@@ -483,3 +483,45 @@ Outside the control, left for the interface review: on the Measurements tab's gu
 - `tools/fixes.py`: 180 cases, 1,452 fixes and 999 presses exactly as recorded, exit 0, in 16.2 min.
 - `tools/smoke.py` (all of it): exit 0 on both widths.
 - **`tools/flows.py` exits 1, but not because of 1.47.** Its whole walk (170 steps, 85 on each of the two widths) is the same on v1.46 and on 1.47: 0 differences. Against `tests/flows.json` all 170 steps differ, each in the text shown and none in the stored outfit, garments or saved outfits. The record was last made at 1.31 (`fde91af`, 4 December), and no release step runs `flows.py`, so wording and verdicts changed since have built up in it. This is a finding in REGISTER-PENDING. The "30 steps" given there is the tool's print limit, not the count: `flows.py` prints its first 30 differences and then how many more there are.
+
+# The browser tools wait, count and run at release (23 December 2026, no version)
+
+No page file changes. What changed is how the browser tools (`tools/`) and the record replays (`tests/`) read, report and run.
+
+**The browser tools wait for the page to finish** (`tools/settle.py`). They used to read after a fixed time, 0.1 to 1.2 s. On a busy machine that is too early: after a season switch, the line under "Any colour" in the Dresser's editor was read blank. Now each read waits until all of this holds:
+- no timer or idle work set by the page is still due;
+- What goes together is worked out for the profile and season shown. This asks for the result itself, not for the timer that starts it, so it holds however that work is cut up;
+- the background skin check is not running (where it runs: not on a page opened from a file);
+- nothing on the open tab is blank, loading or "Working out".
+
+If that never comes, the tool stops with exit code 1 and says what was still open. It never reads anyway.
+
+- **Repeated walks of `flows.py`, compared whole (170 steps each):**
+
+  | walks | how | load (12 cores) | different from a quiet walk |
+  |---|---|---|---|
+  | 10 | five at a time on 3 cores | 1.7–6.5 | 0 |
+  | 10 | six at a time on 1 core, each 5 to 10 times slower | 9.1–16.4 | 0 |
+  | 10, the old wait of 400 ms put back | five at a time on 3 cores | 2.8–4.4 | **9**, at 1 to 4 steps each, all at the two season switches |
+
+- **Sliced work.** On a page changed to do the Palette's work in 60 pieces without timers, the wait lasted to the end 4 times of 4. With the condition on the result taken out, it ended during the pieces 4 of 4.
+- **A signal that never comes:** "STOPPED … What goes together is not worked out for this profile and season. Nothing was read.", exit code 1.
+- **Changed:** `flows.py` and `smoke.py` (fixed waits throughout), `printcheck.py` (the same), `palette.py` and `fixes.py`. The last two waited for the skin check, but had fixed waits before it and read anyway after 20 s and 120 s. `palette.py` could also read wrong for another reason: What goes together keeps the colour near the face chosen for the profile before, so its record depends on the demo being drawn first, which a fixed 300 ms did not ensure. `cssusage.py` uses the walks of the other two.
+
+**The total comes first, and a cut list says so.** The first line is the total, with "showing 30 of 170" when the list is cut; `--every` prints everything.
+- **Changed:** `tools/flows.py`, `palette.py`, `fixes.py` (total last, two of them cut without a word); `tests/palette.js`, `tests/fixes.js` (total last, cut without a word); `tests/regression.js`, `tests/agree.js`, `tests/seasondoubt.js`, `tests/skinexact.js` (total first or missing, cut without a word); `tests/taste.js` (the count of moved verdicts was last).
+- **Already did it:** `tests/verdicts.js`, `fitcheck.js`, `consistency.js` and `tier4weights.js` give the count first, then examples marked "e.g.".
+- **Also fixed:** `fixes.py` paired the cases with the record's and would not have seen a missing one; `palette.py` did not look for a part gone from the page, nor compare the profile.
+- **Earlier claims checked** (this file, the register, the audit report, MAINTAINING and the revision notes): only the two about `flows.json` rested on a cut list, "30 steps" and "identical line for line", and both were corrected on 23 December. 1.45's 118 cases came from the total, and its details from the record; 1.45's 18 and 1.46's 15 palette parts were under the limit of 20.
+
+**`tests/flows.json` is re-made on 1.47,** after each of its 71 text changes since 1.31 was traced to its release with nothing left over: `verify/flows-trace.md`.
+
+**A summer photo in `smoke.py`** (also with `--summer`). A generated picture, flat patches of known colours in 0.6 of full light, is uploaded over http, once with its own white paper and once without; the paper and the cheek are clicked as a person would. The skin shown, the skin scored and the skin sent to the background check must be the same, and be the photo's:
+- with paper, the true skin `#c08e70` within 2 of 255 a channel (it comes out `#c18e70`, rounding in the file and back); without, exactly the colour in the file, `#997058`;
+- on the wide window the background's result must also equal the one worked out again from the profile shown.
+- **Mutation check:** with 1.44's fix taken out of `skinKey`, only the case without paper fails, on both windows: the page shows `#997058` and the background judges `#98705a`, the winter photo's paper applied to it.
+
+**`node tests/run.js --release` runs the four browser tools** (`smoke.py`, `flows.py`, `palette.py`, `fixes.py`) beside the 28 Node files. Each is judged by its own exit code and by its total line: nothing may differ, and it must have compared as many steps, parts or cases as the record holds (24 parts for `smoke.py`, which has no record). `--only=flows.py,units.js` runs some and records nothing.
+- **Without Playwright** or its Chromium the run fails at once, exit code 1, before the other tests start.
+- **Mutation check:** one wrong thing in each tool, on a copy: a letter added to one tested combination in `palette.json`, to one fix's label in `fixes.json` and to one line in `flows.json`, and one wrong expected text in `smoke.py`. All four were marked failed, each with exit code 1 and its count, and the run ended with exit code 1.
+- **The time:** 27.1 minutes for the whole run, 32 of 32 ticked, on 12 cores beside other work (load 0.9 at the start, 11.3 at the end). `fixes.py` took 1,626 s and `consistency.js` 1,471 s; `smoke.py` 258, `palette.py` 224 and `flows.py` 42. Without the browser tools it was 14.0 minutes for 1.47, on a quiet machine (load 0.5 to 1.1), so the two are not like for like. This run was on a copy of the tree, so it recorded no commit. Alone, `fixes.py` took 16.1 minutes (load 8.1 to 4.3), so a release run cannot be shorter than that.
