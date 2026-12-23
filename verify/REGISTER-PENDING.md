@@ -111,14 +111,16 @@ Part A's register of every threshold has not been built yet. Findings to enter w
 - **What:** A means measured. The value is measured for Jiang et al. 2022's population: 103 students in Anshan, China, with no very light skin and 3 light readings (Table 5, p. 14). On skins outside it, which includes the demo (L* 81.4, ITA 74°, very light), the same value is used as an assumption, not as a measurement. The comment says it is "used beyond its population" but still letters it A without that limit.
 - **To say:** A for the study's population; outside it, an assumption. The extra doubt for that comes with the tan box (the tan's spread), not with 1.46's point tan.
 
-## The Dresser's routes record, tests/flows.json, has not been re-made since 1.31 (found 2026-12-20, on 1.46)
+## The Dresser's routes record, tests/flows.json, has not been re-made since 1.31 (found 2026-12-20, on 1.46): re-made 2026-12-23
 
 - **What:** `tools/flows.py` compares the Dresser's routes (dressing a piece, its colour, cloth and pattern, the fixes, saving an outfit, My garments, Saved outfits), on a wide and a phone-sized window, with `tests/flows.json`. On v1.46 it exits 1: all 170 steps differ (85 on each window). Every difference is in the text shown; the stored outfit, garments and saved outfits match the record at all 170. 1.47 changes nothing there: its whole walk equals v1.46's, 0 differences in 170 steps.
 - **Corrected 2026-12-23: this entry first said 30 steps.** That was the tool's print limit, not the count. `flows.py` prints its first 30 differences, then "… and 140 more" and the total; the printed ones were counted and the last lines not read. The claim that 1.47's output was "identical line for line" rested on the same cut list, so it covered 30 steps; it has since been checked on all 170, and it holds.
 - **Why:** the record was last written at 1.31 (`fde91af`, 2026-12-04). `node tests/run.js` does not run `flows.py`, and the release steps (MAINTAINING.md) re-make `palette.json` and `fixes.json` but not `flows.json`. So the changes of 15 versions (1.32 to 1.46) have built up in it. The 1.31 page still gives the record exactly, 0 differences.
   - Example, on 168 steps: "B agreed practice" became "B convention" in the check legend (the 1.34–1.36 commit, `b69b9b1`).
   - Example, on 8 steps: "Against your skin: everything near the face is tier 1 or 2" became "Depends on a check: Light blue shirt (your exact skin)" at 1.42 (`60d9737`), which widened a photo's range. This entry first put that down to skins being judged as a range, which the record already had.
-- **To do:** before the record is re-made, trace every distinct text change to the version that made it. Then `flows.py` joins the release run, and the compare tools print their total first and say when a list is cut.
+- **Done 2026-12-23.** Every distinct text change was traced to its release first: 71 changes in 6 commits rebuild all 170 steps from the 1.31 record to 1.47, with nothing left over (`verify/flows-trace.md`). The record was then re-made on 1.47, and `flows.py` compares with 0 differences.
+  - It had also been reading too early on a busy machine, at the two season switches (`verify/README.md`, "The browser tools wait").
+  - `flows.py` is now part of `node tests/run.js --release`, so the record cannot fall behind unseen again.
 
 ## The page freezes for a moment after every change to the profile or the season (found 2026-12-23, on 1.47)
 
