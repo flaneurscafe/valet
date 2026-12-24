@@ -353,11 +353,22 @@
 
   /* ---------- Photo ---------- */
   const canvas = $('#photoCanvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+  let photoTurn = 0;   // which photo is being opened: one still loading when the profile is replaced is not drawn
+  /* The photo goes with the profile it was read for (1.49): its pixels, the magnifier's, the marks on it and the file
+     in the field. It was never stored, but it stayed in the page, hidden, until a reload. */
+  function clearPhoto() {
+    photoTurn++;
+    if (!$('#canvasWrap').hidden) $('#photoHint').textContent = 'No photo loaded. You can also set the colours by hand below.';
+    $('#canvasWrap').hidden = true; $('#photoInput').value = '';
+    canvas.width = canvas.height = 1; loupe.hidden = true; lctx.clearRect(0, 0, loupe.width, loupe.height);
+    Object.keys(marks).forEach(function (k) { delete marks[k]; });
+  }
   $('#photoInput').addEventListener('change', function (e) {
     const f = e.target.files[0];
     if (!f) return;
-    const img = new Image();
+    const img = new Image(), turn = ++photoTurn;
     img.onload = function () {
+      if (turn !== photoTurn) { URL.revokeObjectURL(img.src); return; }
       const max = 1600, sc = Math.min(1, max / Math.max(img.width, img.height));
       canvas.width = Math.round(img.width * sc);
       canvas.height = Math.round(img.height * sc);
@@ -759,5 +770,5 @@
   }
 
 
-  Object.assign(V, { F, byId, marks, summerOn });
+  Object.assign(V, { F, byId, clearPhoto, marks, summerOn });
 })();

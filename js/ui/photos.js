@@ -153,7 +153,7 @@
   function close() {
     const ov = $('#photoOv'); if (!ov || ov.hidden) return;
     ov.hidden = true; document.body.classList.remove('ov-open');
-    cur = null;   // the full photo is not kept past the window
+    cur = null; $('#photoOvBody').innerHTML = '';   // the full photo is not kept past the window, nor the canvas that showed it
     api.changed();
     if (from && from.focus && document.body.contains(from)) from.focus();
   }

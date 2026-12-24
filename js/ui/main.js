@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   const V = window.VAPP;
-  const { $, $$, D, E, cleanProfile, esc, fillSelects, load, marks, mountChart, nameOf, newSummer, normOutfit, normWardrobe, refreshEffects, renderColour, renderHair, renderMeasures, renderProfileCard, renderSamplers, renderSeason, save, showTab, showYouPane, syncChart, upgrade, warmPairs } = V;
+  const { $, $$, D, E, cleanProfile, esc, fillSelects, load, mountChart, nameOf, newSummer, normOutfit, normWardrobe, refreshEffects, renderColour, renderHair, renderMeasures, renderProfileCard, renderSamplers, renderSeason, save, showTab, showYouPane, syncChart, upgrade, warmPairs } = V;
   Object.assign(V, { update });
 
   /* ---------- Demo, import, export ---------- */
@@ -36,6 +36,7 @@
       // and the same for your garments
       garments: window.VCLOSET.normGarments(Array.isArray(s.garments) ? s.garments : V.state.garments)
     };
+    forgetSkinChecks(); V.clearPhoto();   // the old profile's skin results and its photo go with it (1.49)
     V.dropPairPick();   // a colour chosen in What goes together belongs to the profile it was chosen for (1.48)
     syncInputs(); update();
   }
@@ -65,7 +66,7 @@
      palette is rebuilt from it with the current rules, and any colour whose tier differs from the
      saved palette is listed. A file with a palette but no colouring gets its colouring from the
      palette, as set by hand. */
-  const VERSION = '1.48';
+  const VERSION = '1.49';
   function paletteFor(season) {
     const a = E.analyseProfile(E.seasonProfile(V.state, season)); if (!a) return null;
     const r1 = function (x) { return Math.round(x * 10) / 10; };
@@ -137,7 +138,8 @@
     fileNote(msg);
   }
   function fileNote(msg) { const n = $('#fileNote'); n.textContent = msg || ''; n.hidden = !msg; }
-  $('#exportBtn').addEventListener('click', function () {
+  /* Everything in one file (but the photo crops). Returns what it holds, in words. */
+  function saveFile() {
     const out = Object.assign({ app: 'valet', version: 2, valet: VERSION, saved: new Date().toISOString().slice(0, 10) }, V.state);
     if (V.analysis) out.palette = { season: V.state.season, winter: paletteFor('winter'), summer: paletteFor('summer') };
     const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
@@ -146,8 +148,9 @@
     a.download = 'valet-' + ((V.state.name || 'profile').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'profile') + '.json';
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-    fileNote('Saved everything: ' + contents(out) + (out.palette ? ', and the palette for winter and summer.' : '. There is no colouring yet, so the file has no palette.'));
-  });
+    return contents(out) + (out.palette ? ', and the palette for winter and summer.' : '. There is no colouring yet, so the file has no palette.');
+  }
+  $('#exportBtn').addEventListener('click', function () { fileNote('Saved everything: ' + saveFile()); });
   $('#importInput').addEventListener('change', function (e) {
     const f = e.target.files[0]; if (!f) return;
     f.text().then(function (t) {
@@ -155,13 +158,55 @@
     });
     e.target.value = '';
   });
-  $('#clearBtn').addEventListener('click', function (e) { confirmed(e.currentTarget, V.say('Erase colouring and measurements? Click again', 'Erase colouring and measurements? Tap again'), eraseProfile); });
+  $('#clearBtn').addEventListener('click', function (e) { confirmed(e.currentTarget, V.say('Erase only colouring and measurements? Click again', 'Erase only colouring and measurements? Tap again'), eraseProfile); });
   function eraseProfile() {
-    Object.keys(marks).forEach(function (k) { delete marks[k]; });
     applyState({}); fileNote('');
-    $('#canvasWrap').hidden = true;
     $('#photoHint').textContent = 'No photo loaded. You can also set the colours by hand below.';
   }
+
+  /* ---------- Erase everything (1.49) ----------
+     Removes Valet's own entries from the browser, by name (V.STORED), after a window that offers the file first.
+     Then the page opens afresh, so nothing of the old profile is left in its memory either; from the removal until
+     then nothing is saved (V.erased). Another window with Valet open would write its profile back at its next
+     change, so it opens afresh too. */
+  let eraseFrom = null;
+  function openErase() {
+    eraseFrom = document.activeElement;
+    $('#eraseNote').hidden = true; $('#eraseOv').hidden = false; document.body.classList.add('ov-open');
+    $('#eraseSave').focus();
+  }
+  function closeErase() {
+    $('#eraseOv').hidden = true; document.body.classList.remove('ov-open');
+    if (eraseFrom && eraseFrom.focus) eraseFrom.focus();
+  }
+  function openAfresh() {
+    V.erased = true; forgetSkinChecks(); V.clearPhoto();
+    location.replace(location.pathname + '?erased');   // another address, so the browser does not fill the old values back in
+  }
+  function eraseEverything() {
+    V.erased = true;
+    V.STORED.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* storage unavailable */ } });
+    openAfresh();
+  }
+  $('#eraseAllBtn').addEventListener('click', openErase);
+  $('#eraseCancel').addEventListener('click', closeErase);
+  $('#eraseClose').addEventListener('click', closeErase);
+  $('#eraseOv').addEventListener('click', function (e) { if (e.target === e.currentTarget) closeErase(); });
+  $('#eraseSave').addEventListener('click', function () {
+    $('#eraseNote').textContent = 'The file holds ' + saveFile() + ' Check that it is in your downloads before you erase.';
+    $('#eraseNote').hidden = false;
+  });
+  $('#eraseGo').addEventListener('click', eraseEverything);
+  document.addEventListener('keydown', function (e) {
+    if ($('#eraseOv').hidden) return;
+    if (e.key === 'Escape') { closeErase(); return; }
+    if (e.key === 'Tab') {   // keep focus inside the window
+      const f = $$('#eraseOv button'), i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { f[f.length - 1].focus(); e.preventDefault(); }
+      else if (!e.shiftKey && i === f.length - 1) { f[0].focus(); e.preventDefault(); }
+    }
+  });
+  window.addEventListener('storage', function (e) { if (e.key === V.STORED[0] && e.newValue === null) openAfresh(); });
 
   /* ---------- How it works: table of contents ---------- */
   function buildToc() {
@@ -186,12 +231,21 @@
   /* A photo's skin range judged whole (1.41): js/skinworker.js reads the face at every hex colour of the range in
      the background, once per profile (engine.js, exactSkin: kept by the skin's hex and the rest of the profile it
      is read with). Until it is done, and in a browser that cannot run it, the points of the range stand in, and
-     the Palette says the check is running. The last four results are kept in the browser for this version. */
+     the Palette says the check is running. The last four results are kept in the browser for this version, each
+     filed under the colouring it is for: a season or an edit keeps them, erasing or replacing the profile removes
+     them (1.49). */
   const EXACT_STORE = 'valet.exactSkin';
-  let skinWorker = null;
+  let skinWorker = null, starting = true;   // starting: until the page has drawn once
   V.skinChecking = null;
   function keptExact() {
     try { const x = JSON.parse(localStorage.getItem(EXACT_STORE)); return x && x.version === VERSION && Array.isArray(x.entries) ? x.entries : []; } catch (e) { return []; }
+  }
+  function dropExact() { try { localStorage.removeItem(EXACT_STORE); } catch (e) { /* storage unavailable */ } }
+  /** The profile is erased or replaced: stop its check, and forget every result, saved or in memory. */
+  function forgetSkinChecks() {
+    if (skinWorker) skinWorker.terminate();
+    skinWorker = null; V.skinChecking = null; V.skinCheckFailed = undefined;
+    E.exactSkin.clear(); dropExact();
   }
   function checkExactSkin() {
     const a = V.analysis;
@@ -203,7 +257,9 @@
     const stop = function () { if (skinWorker) skinWorker.terminate(); skinWorker = null; V.skinChecking = null; };
     try { skinWorker = new Worker('js/skinworker.js?v=' + VERSION); } catch (e) { stop(); V.skinCheckFailed = key; return; }
     V.skinChecking = key;
+    const mine = skinWorker;   // a check that was stopped may have an answer on its way: it is neither used nor saved (1.49)
     skinWorker.onmessage = function (ev) {
+      if (skinWorker !== mine) return;
       E.exactSkin.set(ev.data.key, ev.data.tiers);
       try {
         localStorage.setItem(EXACT_STORE, JSON.stringify({ version: VERSION, entries: [[ev.data.key, ev.data.tiers]].concat(keptExact().filter(function (x) { return x[0] !== ev.data.key; })).slice(0, 4) }));
@@ -211,7 +267,7 @@
       stop();
       update(true);
     };
-    skinWorker.onerror = function () { stop(); V.skinCheckFailed = key; update(true); };
+    skinWorker.onerror = function () { if (skinWorker !== mine) return; stop(); V.skinCheckFailed = key; update(true); };
     skinWorker.postMessage({ key: key, profile: JSON.parse(key) });
   }
   function update(keepSamplers) {
@@ -220,7 +276,7 @@
     V.keepPairPick();
     warmPairs();
     renderSeason();
-    save();
+    if (!starting || V.stored) save();   // opening the page with nothing stored stores nothing (1.49)
     if (!keepSamplers) renderSamplers(); else refreshEffects();
     renderProfileCard();
     if ($('#tab-colour').classList.contains('active')) renderColour();
@@ -229,10 +285,13 @@
   }
 
   load();
+  // results saved by another version are never used; before 1.49 they could be those of an erased profile
+  if (!keptExact().length) dropExact();
   fillSelects();
   syncInputs();
   buildToc();
   update();
+  starting = false;
   const hash = (location.hash || '').slice(1);
   VWARD.init({
     state: function () { return V.state; }, analysis: function () { return V.analysis; }, nameOf: nameOf, save: save,
@@ -259,8 +318,8 @@
     if (top === 'colour' || top === 'palette') { V.showPalPane(sub || 'colours'); showTab('colour'); return true; }
     if (['you', 'outfit', 'how', 'proportion', 'fit'].indexOf(top) >= 0) { showTab(top); return true; }
     if (top === 'measurements') { showTab('you'); showYouPane('body'); return true; }
-    // the Roadmap in How it works: how far to trust each part (1.31)
-    if (top === 'roadmap') { showTab('how'); setTimeout(function () { const r = document.getElementById('h-roadmap'); if (r) r.scrollIntoView({ block: 'start' }); }, 0); return true; }
+    // two sections of How it works: the Roadmap, how far to trust each part (1.31), and Privacy, what Valet keeps (1.49)
+    if (top === 'roadmap' || top === 'privacy') { showTab('how'); setTimeout(function () { const r = document.getElementById('h-' + top); if (r) r.scrollIntoView({ block: 'start' }); }, 0); return true; }
     return false;
   }
   // a link inside How it works to a passage in a folded section opens the fold first (1.33)
@@ -309,6 +368,10 @@
   });
   let seen = false;
   try { seen = !!localStorage.getItem(WELCOME); } catch (e) { seen = true; }
+  if (location.search === '?erased') {   // after Erase everything: say so, once
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* file:// */ }
+    $('#welcomeErased').hidden = !!V.stored;
+  }
   if (!seen && !hash) openWelcome();
 
   /* ---------- How to start: the start card on the You tab (1.25) ----------

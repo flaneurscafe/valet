@@ -38,6 +38,11 @@
   const $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   const esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   const STORE = 'valet.profile.v1';
+  /* Every entry Valet keeps in this browser: the profile, the crops of clothes photos (photos.js), the background
+     check's results, and that the welcome and the start card were seen (main.js). Erase everything removes these by
+     name and nothing else, because other pages share the address (1.49). tests/stored.js checks that no script
+     stores under a name missing here. */
+  V.STORED = [STORE, 'valet.photos.v1', 'valet.exactSkin', 'valet.welcome.v1', 'valet.start.v1'];
 
   const SAMPLERS = [
     { key: 'white', label: 'White reference', sub: 'plain printer paper, held by your face — corrects the light' },
@@ -230,6 +235,7 @@
 
   /* ---------- Persistence ---------- */
   function save() {
+    if (V.erased) return;   // everything was just erased and the page is about to open afresh (main.js)
     try { localStorage.setItem(STORE, JSON.stringify(V.state)); } catch (e) { /* storage unavailable */ }
   }
   function load() {
@@ -237,6 +243,7 @@
     try { s = JSON.parse(localStorage.getItem(STORE)); } catch (e) { /* ignore */ }
     // Nothing saved yet: start empty; the You tab offers the demo profile.
     if (!s || !s.samples) return;
+    V.stored = true;
     upgrade(s);
     glassesToOutfit(s);
     // A period that no longer exists (the 2020s revival was removed) falls back to today's classic.

@@ -85,6 +85,12 @@ interface ValetApp {
   byId: any;
   cleanProfile: any;
   coreRows: any;
+  /** forgets the You tab's photo (you.js, 1.49) */
+  clearPhoto: any;
+  /** the names Valet stores under; whether a stored profile was found at load; whether everything was just erased (1.49) */
+  STORED: string[];
+  stored?: boolean;
+  erased?: boolean;
   dropPairPick: any;
   keepPairPick: any;
   esc: any;

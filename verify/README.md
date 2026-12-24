@@ -578,3 +578,42 @@ Following the study is the same in 1.47, so none of these breaks it; with that t
 | deep, typed in | Charcoal `#3d4045` | Stone `#c9bfa8` |
 
 In each, the three parts are the colour (`pairFace`), its two lists (`pairLists`) and the same in the panel's text (`pairs`). The new lists equal, line for line, what the old record already held for that colour (`pairsByFace`), and the text outside them is unchanged. Nothing is left over, so the record was re-made.
+
+# What erasing leaves in the browser (1.49)
+
+Until 1.49 "Erase my profile" left the background skin check's saved results in the browser (`valet.exactSkin`), each filed under the colouring it was worked out for; so did the demo and an opened file, and a check still running saved its result afterwards. The finding is in `verify/REGISTER-PENDING.md`.
+
+**What it does now:**
+- **Erasing or replacing the profile** (`applyState`, `js/ui/main.js`) stops the check, removes every saved result and the ones in memory, and clears the photo: its pixels, the magnifier's, the marks, the file in the field. An answer already on its way from a stopped check is neither used nor saved. A season switch or an edit keeps the results. The cost: a photo profile opened again is checked again, in the background.
+- **Results left by an earlier version:** the first time the page opens, results saved by another version are removed, all of them. The profile's own could not have been used either: results count only for the version that saved them, since 1.41. So it does not need to tell whose they are.
+- **Erase everything** removes the five names in `V.STORED` (`js/ui/core.js`), one by one, never the whole storage, because other pages share the address. Then the page opens afresh. Opening the page with nothing stored now stores nothing; before, it wrote an empty profile at once. Another window with Valet open opens afresh too, since it would write its profile back at its next change.
+- **Colours from photos:** closing that window now also drops the canvas that showed the photo.
+
+**The line under the buttons** says in short what stays; its link (`#privacy`) opens section 17, which has the full list.
+
+**Tests:** `tests/stored.js` (every name a script stores under is in the list; three built-in mutations) and eight parts of `tools/smoke.py` (`--erase` alone, about 3 minutes), over http, with an invented profile whose colours are nowhere else in Valet and two entries that are not Valet's. "Left" means any of its colours in any stored value.
+
+**In Firefox** (`--erase --firefox`, Playwright's Firefox 162.0.1): the same eight parts, 0 problems. 1.48's page, erasing that keeps the results, a late answer used and no save guard fail there too. The other browser tools run in Chromium only.
+
+**Mutation checks** (`smoke.py --erase --page`, on copies; each fails, exit 1, and only in the part named):
+
+| copy | fails on |
+|---|---|
+| 1.48's page | seven of the eight parts; the eighth, a season and an edit keeping the results, was right before |
+| erasing keeps the results | Erase my profile; erased while the skin is checked |
+| the demo keeps them | the demo over a profile |
+| a file keeps them | a file over a profile |
+| a late answer is used | erased while the skin is checked: the result is saved |
+| the check is not stopped | the same: not stopped |
+| the photo is not cleared | the photo on the page |
+| results of another version stay | results left by 1.48 |
+| an edit removes the results | a season and an edit keep them |
+| a name missing from the list | Erase everything: the photo crops are left |
+| opening the page stores an empty profile | Erase everything: the profile's entry is back |
+| the whole storage emptied | Erase everything: the entries that are not Valet's are gone |
+| a save allowed before the page opens afresh | Erase everything: the profile is back |
+| the second window not told | Erase everything: its profile comes back |
+| one word of the line changed | Erase my profile: the line is not as agreed |
+| the line's link goes nowhere | the same: the Privacy section is not shown |
+| on a phone the tab bar covers the section's heading | the same, at 390 pixels only |
+| the Privacy section leaves out the Fit tab | the same: it is not named |

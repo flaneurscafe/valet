@@ -9,13 +9,16 @@ and the depth it names), opens every tab and presses every visible button in it 
 import, export, print or save), opens and closes the Colours from photos window, then opens Fit
 and presses each garment. Uploads a generated summer photo, with and without its own white paper, and checks that
 the skin shown is the skin the background check judges. Checks the colour What goes together opens on, on the wide
-window, against a fresh load: after edits, seasons, replaced profiles and the end of the skin check. Reports any error the page writes to the console. Nothing is saved; it uses a fresh browser each time.
+window, against a fresh load: after edits, seasons, replaced profiles and the end of the skin check. Checks there too
+what erasing the profile, replacing it and Erase everything leave in the browser. Reports any error the page writes to the console. Nothing is saved; it uses a fresh browser each time.
 
 Needs Python 3 and Playwright, once:  pip install playwright && python -m playwright install chromium
 Run from the project folder:          python tools/smoke.py
                                       python tools/smoke.py --summer   (only the Summer skin control and the summer photo)
                                       python tools/smoke.py --summer --page <dir>/index.html   (another tree's page)
                                       python tools/smoke.py --pairs    (only What goes together's opening colour; --page too)
+                                      python tools/smoke.py --erase    (only what erasing leaves; --page too)
+                                      python tools/smoke.py --erase --firefox   (the same in Firefox; python -m playwright install firefox)
 Exit code 1 if there was an error, or the page never finished (tools/settle.py).
 The mutation check of the Summer skin control (1.47): on 1.46's page it must fail, for its disabled "My own"
 and missing choices:  git archive v1.46 | tar -x -C <dir>, then the last command above.
@@ -33,6 +36,8 @@ INDEX = pathlib.Path(sys.argv[sys.argv.index('--page') + 1]).resolve() if '--pag
 PAGE = INDEX.as_uri()
 SUMMER_ONLY = '--summer' in sys.argv
 PAIRS_ONLY = '--pairs' in sys.argv
+ERASE_ONLY = '--erase' in sys.argv
+FIREFOX = '--firefox' in sys.argv
 SKIP = r'/delete|remove|clear|reset|import|export|print|save|photo|undo|start over/i'
 
 # The Summer skin control (1.47): four choices, every one a button that does something (until 1.47 "My own" was
@@ -221,6 +226,125 @@ async def pair_face(browser, ctx):
     for c in contexts: await c.close()
     return errs
 
+# What erasing leaves in the browser (1.49). An invented profile whose colours are nowhere else in Valet, stored with
+# everything else Valet keeps and one entry that is not Valet's; its skin is checked in the background once, in winter
+# and summer, and every case starts from that. "Left" is any of its colours in any stored value.
+MINE = {'white': '#ebe3d9', 'skin': '#e2b397', 'hair': '#6a4c39', 'eyes': '#6e818d'}
+OWN = {'name': 'Invented', 'samples': MINE, 'manual': {}, 'named': {}, 'useWhite': True, 'hairStyle': 'short', 'season': 'winter', 'measurements': {'height': 181, 'chest': 101}, 'shape': {'shoulders': 'square'},
+  'study': {'face': '#1d2a44', 'accent': None, 'below': None, 'active': 'face'}, 'combos': [{'name': 'one', 'face': '#1d2a44', 'accent': None, 'below': '#ece4d2'}], 'theme': '#1d2a44', 'period': 'classic',
+  'fitCheck': {'kind': 'jacket', 'want': 'modern', 'mode': 'measure', 'ref': {'jacket': {'chest': '112'}}, 'sizes': {'jacket': [{'n': '50', 'v': {'chest': '114'}}]}},
+  'myColours': [{'id': 'c1', 'name': 'My blue', 'hex': '#334a6b', 'paper': True, 'photo': 'p1', 'added': '2026-12-01'}],
+  'garments': [{'id': 'g1', 'name': 'A shirt', 'slot': 'shirt', 'own': True, 'added': '2026-12-01', 'piece': {'hex': '#ffffff'}}]}
+STAYS = ['outfit', 'wardrobe', 'garments', 'myColours', 'study', 'combos', 'theme', 'fitCheck', 'season', 'period']   # what the line under the buttons says stays
+CROPS = json.dumps([{'id': 'p1', 'added': '2026-12-01', 'crop': 'data:image/jpeg;base64,/9j/4AAQSkZJRg==', 'white': None, 'points': [{'c': 'c1', 'x': 1, 'y': 1}]}])
+OTHER = {'blog.theme': 'dark', 'valetparking': 'not Valet\'s'}
+STORE_NOW = "() => Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)]))"
+# a check that cannot be stopped, so its answer always comes too late; what was asked of it is kept
+LATE = "(() => { window.__late = { stopped: 0, answers: 0 }; const W = window.Worker; window.Worker = function (u, o) { const w = new W(u, o); w.terminate = () => { window.__late.stopped++; }; w.addEventListener('message', () => setTimeout(() => { window.__late.answers++; }, 50)); return w; }; })()"
+
+# the line under the buttons, and what the Privacy section it links to must name, each thing Valet keeps
+ERASE_LINE = ('Erase my profile erases only your colouring, measurements and body shape. Everything else stays, such as your outfits, garments, colours and Fit entries. '
+              'Erase everything removes all that Valet keeps in this browser.')
+KEPT = ['colouring', 'measurements', 'body shape', 'the outfit', 'saved outfits', 'My garments', 'My colours', 'small crop', 'the study', 'saved combinations', 'theme colour',
+        'Fit tab', 'the season', 'the period', 'skin check', 'the welcome']
+async def erasing(browser, ctx):
+    errs = []; page = serve(INDEX.parent); contexts = []
+    async def window(stored=None, first=None):
+        c = await browser.new_context(accept_downloads=True, **ctx); contexts.append(c)
+        if stored: await c.add_init_script('if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); const s = ' + json.dumps(stored) + '; Object.keys(s).forEach(k => localStorage.setItem(k, s[k])); }')
+        if first: await c.add_init_script(first)
+        return await tab(c)
+    async def tab(c):
+        pg = await c.new_page()
+        pg.on('pageerror', lambda e: errs.append('error: ' + str(e)))
+        pg.on('console', lambda m: errs.append('console: ' + m.text) if m.type == 'error' else None)
+        await arm(pg); await pg.goto(page + '#you'); await settled(pg, 'opening the page', skin=False); return pg
+    store = lambda pg: pg.evaluate(STORE_NOW)
+    left = lambda s: sorted({f'{w} in {k}' for k, v in s.items() for w, h in MINE.items() if h in v.lower()})
+    checks = lambda s: [json.loads(e[0]) for e in json.loads(s['valet.exactSkin'])['entries']] if 'valet.exactSkin' in s else []
+    async def twice(pg, sel): await pg.evaluate("s => { const b = document.querySelector(s); b.click(); if (b.dataset.armed) b.click(); }", sel); await settled(pg, sel, skin=False)
+    async def file(pg, p): await pg.locator('#importInput').set_input_files({'name': 'p.json', 'mimeType': 'application/json', 'buffer': json.dumps(p).encode()}); await pg.wait_for_function("h => window.VAPP.state.samples.skin === h", arg=p['samples']['skin']); await settled(pg, 'a file', skin=False)
+    async def season(pg, s): await pg.evaluate("s => document.querySelector('#season button[data-season=' + s + ']').click()", s); await settled(pg, s)
+    def case(what, bad):
+        part(f'Erasing: {what}, ' + (f'{len(bad)} problems' if bad else 'as it should')); errs.extend(f'Erasing, {what}: {b}' for b in bad)
+
+    # a season switch and an edit keep the saved results
+    pg = await window(dict(OTHER, **{'valet.photos.v1': CROPS, 'valet.welcome.v1': '1', 'valet.start.v1': '1'})); await file(pg, OWN); await settled(pg, 'the skin check')
+    await pg.evaluate("() => { window.VAPP.showTab('outfit'); document.querySelector('#ovSave [data-save=new]').click(); window.VAPP.showTab('you'); }")
+    one = checks(await store(pg)); await season(pg, 'summer'); await season(pg, 'winter')
+    await pg.evaluate("() => { const r = document.querySelector('#redness'); r.value = 'some'; r.dispatchEvent(new Event('change', { bubbles: true })); }"); await settled(pg, 'an edit', skin=False); s = await store(pg)
+    bad = [] if len(one) == 1 and [c['season'] for c in checks(s)] == ['summer', 'winter'] else [f'{len(one)} results, then {len(checks(s))}: not winter\'s and summer\'s']
+    case('a season and an edit keep the saved results', bad)
+    if bad:   # every case below starts from those results
+        for c in contexts: await c.close()
+        return errs
+    p = json.loads(s['valet.profile.v1']); p['redness'] = 'none'; s['valet.profile.v1'] = json.dumps(p); FULL = s
+    if len(p['wardrobe']) != 1 or len(left(FULL)) < 8: errs.append(f'Erasing: the profile to erase is not as meant ({len(p["wardrobe"])} outfits, {left(FULL)}), so this proves nothing')
+
+    def stayed(s):
+        now = json.loads(s['valet.profile.v1']); return [f'{k} did not stay' for k in STAYS if now.get(k) != p.get(k)] + ([] if s.get('valet.photos.v1') == CROPS else ['the photo crops did not stay'])
+    others = lambda s: [f'{k}, not Valet\'s, is gone or changed' for k, v in OTHER.items() if s.get(k) != v]
+    # erased: at once and after a reload; and the line under the buttons, on a phone too
+    pg = await window(FULL); await twice(pg, '#clearBtn'); s = await store(pg); bad = left(s) + stayed(s) + others(s) + (['the skin check\'s results are still stored'] if checks(s) else [])
+    await pg.reload(); await settled(pg, 'a reload'); bad += [x + ', after a reload' for x in left(await store(pg))]
+    for w in (1280, 390):
+        await pg.set_viewport_size({'width': w, 'height': 844})
+        for once in ('first', 'second'):   # the link works again after coming back to the tab
+            t = await pg.evaluate("() => { const e = document.querySelector('#eraseWhat'); return e && e.offsetParent && e.getBoundingClientRect().right <= innerWidth ? e.textContent : ''; }")
+            if t != ERASE_LINE: bad.append(f'the line under the buttons is not as agreed, at {w} pixels: {t!r}')
+            await pg.evaluate("() => { const a = document.querySelector('#eraseWhat a'); if (a) a.click(); }"); await settled(pg, 'the link to Privacy', skin=False)
+            t, top = await pg.evaluate("() => { const e = document.querySelector('#h-privacy'), r = e.querySelector('h2').getBoundingClientRect(), at = document.elementFromPoint(r.left + 5, r.top + 3); return [e.offsetParent ? e.textContent : '', r.top < innerHeight / 2 && !!at && at.tagName === 'H2']; }")
+            if not top: bad.append(f'the line\'s link does not show the Privacy section from its heading, the {once} time, at {w} pixels')
+            bad += [f'the Privacy section does not name {x}' for x in KEPT if x not in t]
+            await pg.evaluate("window.VAPP.showTab('you')"); await settled(pg, 'back on the You tab', skin=False)
+    case('Erase my profile', bad)
+    # replaced
+    pg = await window(FULL); await twice(pg, '#loadDemo'); s = await store(pg); case('the demo over a profile', left(s) + others(s))
+    pg = await window(FULL); await file(pg, PHOTO); s = await store(pg); case('a file over a profile', left(s) + others(s))
+    # erased while the check runs, and its answer comes all the same
+    pg = await window({k: v for k, v in FULL.items() if k != 'valet.exactSkin'}, LATE); going = await pg.evaluate("() => !!window.VAPP.skinChecking"); await twice(pg, '#clearBtn')
+    stopped = await pg.evaluate("() => window.__late.stopped"); await pg.wait_for_function("() => window.__late.answers > 0", timeout=180000); await settled(pg, 'the late answer'); s = await store(pg)
+    case('erased while the skin is checked', left(s) + ([] if going else ['no check was running, so this proves nothing']) + ([] if stopped else ['the check was not stopped']) + (['a result was saved'] if 'valet.exactSkin' in s else []))
+    # the photo on the page
+    PIXELS = "() => ['photoCanvas', 'loupe'].map(i => { const c = document.getElementById(i); return c.width && c.height ? [...c.getContext('2d').getImageData(0, 0, c.width, c.height).data].some(x => x) : false; }).concat(document.querySelector('#photoInput').files.length > 0, !document.querySelector('#canvasWrap').hidden)"
+    pg = await window(FULL); bad = []
+    for how in ['#clearBtn', '#loadDemo']:
+        await pg.locator('#photoInput').set_input_files({'name': 'me.png', 'mimeType': 'image/png', 'buffer': png([(60, 40, 300, 360, SKIN_SEEN)])}); await settled(pg, 'a photo', '#canvasWrap:not([hidden])', skin=False)
+        await pg.locator('#photoCanvas').hover(); before = await pg.evaluate(PIXELS); await twice(pg, how); after = await pg.evaluate(PIXELS)
+        if not all(before): bad.append(f'the photo was not shown ({before}), so this proves nothing')
+        bad += [f'{how}: {w} is still there' for w, x in zip(['the photo', 'the magnifier\'s picture', 'the file', 'the photo\'s frame'], after) if x]
+    case('the photo on the page', bad)
+    # results left behind by 1.48, with the profile erased and with one
+    old = json.dumps(dict(json.loads(FULL['valet.exactSkin']), version='1.48')); none = json.dumps(dict(p, samples={k: None for k in MINE}, measurements={}))
+    pg = await window(dict(FULL, **{'valet.exactSkin': old, 'valet.profile.v1': none})); bad = left(await store(pg))
+    pg = await window(dict(FULL, **{'valet.exactSkin': old})); s = await store(pg); bad += ['1.48\'s results stay beside a profile'] if '"1.48"' in s.get('valet.exactSkin', '') else []
+    pg = await window(FULL); bad += [] if len(checks(await store(pg))) == 2 and not await pg.evaluate("() => !!window.VAPP.skinChecking") else ['this version\'s results were not kept for the next visit']
+    case('results left by 1.48', bad)
+    # everything: the window, Cancel, the file, then the button; with a second window of Valet open
+    pg = await window(FULL); two = await tab(pg.context); bad = []; await pg.bring_to_front(); was = await store(pg)   # opening the page writes the profile back, tidied
+    await pg.evaluate("() => { const b = document.querySelector('#eraseAllBtn'); if (b) b.click(); }")
+    if not await pg.evaluate("() => { const o = document.querySelector('#eraseOv'); return !!o && !o.hidden; }"): bad.append('no window asks first')
+    else:
+        order = await pg.evaluate("() => [...document.querySelectorAll('#eraseOv .ov-actions button')].map(b => b.id)")
+        if order != ['eraseSave', 'eraseGo', 'eraseCancel']: bad.append(f'the file is not offered first: {order}')
+        await pg.click('#eraseCancel')
+        if await store(pg) != was: bad.append('Cancel changed what is stored')
+        await pg.click('#eraseAllBtn')
+        async with pg.expect_download() as d: await pg.click('#eraseSave')
+        saved = json.loads(pathlib.Path(await (await d.value).path()).read_text())
+        if saved['samples']['skin'] != MINE['skin'] or await store(pg) != was: bad.append('the file does not hold the profile, or saving it erased something')
+        # with a save in the moment before the page opens afresh, as a timer or the skin check could make one
+        async with pg.expect_navigation(): await pg.evaluate("() => { document.querySelector('#eraseGo').click(); window.VAPP.save(); }")
+        await settled(pg, 'everything erased'); await settled(two, 'the second window'); s = await store(pg)
+        if s != OTHER: bad.append(f'stored after it: {sorted(s)}')
+        if not await pg.evaluate("() => { const e = document.querySelector('#welcomeErased'); return !!e && !!e.offsetParent && !location.search; }"): bad.append('the page does not say that everything was erased')
+        await pg.reload(); await settled(pg, 'a reload'); s = await store(pg)
+        if s != OTHER: bad.append(f'stored after a reload: {sorted(s)}')
+        await two.evaluate("() => { document.querySelector('#season button[data-season=summer]').click(); }"); await settled(two, 'the second window, a change'); bad += [x + ', from a second window' for x in left(await store(pg))]
+    case('Erase everything', bad)
+    for c in contexts: await c.close()
+    return errs
+
 async def run(browser, name, ctx):
     c = await browser.new_context(**ctx); pg = await c.new_page(); errs = []
     done = lambda: settled(pg, f'{name}, after a click')   # every read waits for the page to finish (tools/settle.py), never a fixed time
@@ -312,11 +436,12 @@ VIEWS = [('wide', {'viewport': {'width': 1280, 'height': 900}}), ('phone', {'vie
 async def main():
     errs = []
     async with async_playwright() as p:
-        b = await p.chromium.launch()
+        b = await (p.firefox if FIREFOX else p.chromium).launch()
         if not SUMMER_ONLY:   # on the wide window only: nothing in it depends on the width
-            try: errs += await pair_face(b, VIEWS[0][1])
-            except NotSettled as e: errs.append(str(e))
-        for name, ctx in [] if PAIRS_ONLY else VIEWS:
+            for c in ([] if ERASE_ONLY else [pair_face]) + ([] if PAIRS_ONLY else [erasing]):
+                try: errs += await c(b, VIEWS[0][1])
+                except NotSettled as e: errs.append(str(e))
+        for name, ctx in [] if PAIRS_ONLY or ERASE_ONLY else VIEWS:
             errs += await run(b, name, ctx)
             try: errs += await summer_photo(b, name, ctx)
             except NotSettled as e: errs.append(str(e))   # the problems found before it are still listed

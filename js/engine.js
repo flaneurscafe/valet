@@ -700,6 +700,8 @@
     has: function (key) { return EXACT.has(key); },
     get: function (key) { return EXACT.get(key) || null; },
     set: function (key, tiers) { EXACT.set(key, tiers); },
+    /** Forget every profile's result: the profile was erased or replaced (js/ui/main.js, 1.49). */
+    clear: function () { EXACT.clear(); WORD_FACES.clear(); },
     tiers: exactTiers,
     /** Node and the tests: judge a photo's range whole at once, as the page does in the background. */
     settle: function (profile) {

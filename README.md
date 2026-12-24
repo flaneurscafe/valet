@@ -50,6 +50,7 @@ Every outfit rule has one entry in the `RULES` table in `js/rules.js`: its name 
 - combinations from the literature (`tests/canon.js`): outfits Flusser and Gentleman's Gazette endorse or call mistakes, each with its source and page, which Valet must judge as the source does;
 - the Palette and the Dresser agree at the face (`tests/agree.js`), the colour rules never contradict each other (`tests/consistency.js`), and the Dresser's verdicts keep their promises: classics never fail, colours that fight never read as working, a colour marked "depends" is always said to depend (`tests/verdicts.js`); and Fit and Proportion keep theirs: the same body entered two ways gives the same answer, the cut holds within the tape's error, every tab gives the same sleeve (`tests/fitcheck.js`);
 - What goes together opens on the same colour as a fresh load does, unless one was chosen (`tests/pairface.js`);
+- every name Valet stores under in the browser is in the list that Erase everything removes (`tests/stored.js`);
 - the rule scenarios (`tests/scenarios.js`), a stress test of thousands of random outfits (`tests/stress.js`), and a regression test that compares 800 fixed outfits with a stored record (`tests/regression.js`).
 - taste (`tests/taste.js`): how often Valet agrees with a well-dressed eye, on outfits Gentleman's Gazette's presenters wear in published photos (colours only; no photos or names are kept). A number to watch, not a test to pass: it never fails the run, and it lists the looks whose verdict moved since it was recorded (`--update` to record).
 
