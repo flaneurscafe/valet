@@ -9,7 +9,7 @@
   const V = window.VAPP;
   const { $, $$, D, E, VC, coreRows, esc, save, showTab } = V;
   const ST = window.VSTUDY;
-  Object.assign(V, { fillSelects, nameOf, renderColour, study, tt, warmPairs });
+  Object.assign(V, { dropPairPick, fillSelects, keepPairPick, nameOf, renderColour, study, tt, warmPairs });
 
   /* ---------- Palette tab ---------- */
   /* The one way a tier is shown in lists, swatches and rows. */
@@ -681,10 +681,14 @@
      the same as putting the pair in the study and reading the marks). Under it, a few tested
      combinations of three, all from the core palette. Pair results are kept until the profile
      or season changes. ---- */
-  let pairFace = null; let pairStudyFace; let pairCache = Object.assign(ST.newCache(), { key: null });
+  let pairPick = ST.newPick(); let pairCache = Object.assign(ST.newCache(), { key: null });
   // the analysis is rebuilt whenever anything in the profile or the season changes, so it is the key
   function pairKey() { return V.analysis; }
   const fresh = function () { if (pairCache.key !== pairKey()) pairCache = Object.assign(ST.newCache(), { key: pairKey() }); };
+  // a colour chosen near the face (study.js, newPick): dropped with the profile it was chosen for (main.js, applyState),
+  // and as soon as a change takes it out of the core palette, whichever tab is open (main.js, update)
+  function dropPairPick() { pairPick = ST.newPick(); }
+  function keepPairPick() { ST.keepPick(pairPick, V.analysis); }
   function coreSets() { return ST.coreSets(V.analysis); }
   function tested() { return ST.tested(V.analysis, nameOf, pairCache); }
   function judgePair(c) { fresh(); return ST.judgePair(c, V.analysis, nameOf, pairCache); }
@@ -708,10 +712,8 @@
       return;
     }
     const S = coreSets();
-    // follow the study: when a core colour is put near the face there, the lists switch to it
-    const sf = study().face, sfCore = sf && S.face.some(function (c) { return c.hex === sf; });
-    if (sf !== pairStudyFace) { pairStudyFace = sf; if (sfCore) pairFace = sf; }
-    if (!pairFace || !S.face.some(function (c) { return c.hex === pairFace; })) pairFace = sfCore ? sf : S.face[0].hex;
+    // the colour somebody chose here or in the study, else the first of the palette, never kept (study.js, faceFor)
+    const pairFace = ST.faceFor(pairPick, study().face, V.analysis);
     const chip = function (c, cls, title, attrs) {
       return '<button type="button" class="gl-c' + (cls ? ' ' + cls : '') + '" data-hex="' + c.hex + '"' + (attrs || '') + (title ? ' title="' + esc(title) + '"' : '') + '><i style="background:' + c.hex + '"></i>' + esc(c.name) + '</button>';
     };
@@ -746,7 +748,7 @@
         return '<li><button type="button" class="combo-open" data-t="' + i + '" title="Put it in the study"><span class="combo-sw"><i style="background:' + t.face.hex + '"></i><i style="background:' + t.accent.hex + '"></i><i style="background:' + t.below.hex + '"></i></span>' +
           '<span class="combo-name">' + esc(t.face.name) + ', ' + esc(t.accent.name) + ' accent, ' + esc(t.below.name) + ' below</span><span class="combo-m ok">✓</span></button></li>';
       }).join('') + V.say('</ul><p class="small muted">Each passes every rule of the study: near the face, the accent, below the belt. Click one to put it in the study, then save it or send it to the Dresser. To test any other pair yourself, put a colour in the study, choose another place, and read the palette: a plain swatch goes with what is there, "!" bends a rule, struck through clashes.</p>', '</ul><p class="small muted">Each passes every rule of the study: near the face, the accent, below the belt. Tap one to put it in the study, then save it or send it to the Dresser. To test any other pair yourself, put a colour in the study, choose another place, and read the palette: a plain swatch goes with what is there, "!" bends a rule, struck through clashes.</p>') : '');
-    $$('.pair-pick button', box).forEach(function (b) { b.addEventListener('click', function () { pairFace = b.dataset.hex; renderPairs(); }); });
+    $$('.pair-pick button', box).forEach(function (b) { b.addEventListener('click', function () { pairPick.hex = b.dataset.hex; renderPairs(); }); });
     // the colour goes into the study beside this face colour; the study's other place stays,
     // unless the study had another colour near the face, when it is emptied with it
     $$('.pair-lists button', box).forEach(function (b) {

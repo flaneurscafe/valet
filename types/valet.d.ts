@@ -85,6 +85,8 @@ interface ValetApp {
   byId: any;
   cleanProfile: any;
   coreRows: any;
+  dropPairPick: any;
+  keepPairPick: any;
   esc: any;
   fillSelects: any;
   glassesToOutfit: any;

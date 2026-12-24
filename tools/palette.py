@@ -100,8 +100,9 @@ async def main():
             pg.on('pageerror', lambda e: errs.append(str(e)))
             await arm(pg); await pg.goto(PAGE); await settled(pg, f'{name}, opening the page')
             await pg.evaluate("document.querySelector('#welcomeDemo').click()")
-            # the demo's Palette is drawn first, every time: What goes together keeps the colour near the face it chose for
-            # the profile before, when the new palette has it too. The demo's own skin check is not waited for
+            # the demo's Palette is drawn first, every time: until 1.48 What goes together kept the demo's first colour for
+            # the next profile, and the record held that in three colourings; now nothing of the demo may show in what is
+            # read. The demo's own skin check is not waited for
             await pg.evaluate("document.querySelector('.tabs [data-tab=colour]').click()"); await settled(pg, f'{name}, the demo first', skin=False)
             await pg.evaluate(SET, prof); await settled(pg, name)
             rec[name] = {'profile': prof, 'state': await pg.evaluate("(() => { const s = JSON.parse(JSON.stringify(window.VAPP.state)); delete s.outfit; delete s.wardrobe; delete s.garments; return s; })()"), 'page': await pg.evaluate(READ)}

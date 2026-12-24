@@ -162,7 +162,8 @@ Part A's register of every threshold has not been built yet. Findings to enter w
   | season to season, all 12 switches | the demo; the owner's profile | 0 of 12; 0 of 12 |
   | one profile replaced by another, winter | the grid and the demo, every ordered pair | 16,603 of 83,232 (20%) |
 
-  These use the skin's range as the page first shows it, before the background check has judged all of a photo's range. Whether that check ending can leave a colour over in the same way was not measured.
+  These use the skin's range as the page first shows it, before the background check has judged all of a photo's range. Whether that check ending can leave a colour over in the same way was not measured then; since measured (1.48): on the 228 photos and the demo in winter it never moves the opening colour, so in practice it does not, though it changes the palette on 96 and takes a colour out of it on 85.
 - **On the page** (Chromium, over http, the skin check finished): four profiles in winter, each replaced by each other one, against a fresh load: 6 of 12 differ. From the demo to `tools/palette.py`'s "warm, typed in" it stays on Charcoal `#3d4045`, where a fresh load opens on `#f7f6f2`.
 - **It also reached a test:** which list is drawn first depends on the machine's load, so `tools/palette.py` differed in 3 parts under load while its waits were being replaced. It now draws the demo first. That steadies the tool; it does not fix the page.
 - **To fix, in its own release (1.48, the owner's decision):** an automatic pick is worked out again for each profile; a colour picked by hand or set from the study is kept while the new palette still has it.
+- **Status, 1.48:** fixed, with the owner's refined rule. See `verify/README.md`, "verify/pairface.js".

@@ -36,6 +36,7 @@
       // and the same for your garments
       garments: window.VCLOSET.normGarments(Array.isArray(s.garments) ? s.garments : V.state.garments)
     };
+    V.dropPairPick();   // a colour chosen in What goes together belongs to the profile it was chosen for (1.48)
     syncInputs(); update();
   }
   function syncInputs() {
@@ -64,7 +65,7 @@
      palette is rebuilt from it with the current rules, and any colour whose tier differs from the
      saved palette is listed. A file with a palette but no colouring gets its colouring from the
      palette, as set by hand. */
-  const VERSION = '1.47';
+  const VERSION = '1.48';
   function paletteFor(season) {
     const a = E.analyseProfile(E.seasonProfile(V.state, season)); if (!a) return null;
     const r1 = function (x) { return Math.round(x * 10) / 10; };
@@ -216,6 +217,7 @@
   function update(keepSamplers) {
     V.analysis = E.analyseProfile(E.seasonProfile(V.state));
     checkExactSkin();
+    V.keepPairPick();
     warmPairs();
     renderSeason();
     save();

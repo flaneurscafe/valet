@@ -525,3 +525,56 @@ If that never comes, the tool stops with exit code 1 and says what was still ope
 - **Without Playwright** or its Chromium the run fails at once, exit code 1, before the other tests start.
 - **Mutation check:** one wrong thing in each tool, on a copy: a letter added to one tested combination in `palette.json`, to one fix's label in `fixes.json` and to one line in `flows.json`, and one wrong expected text in `smoke.py`. All four were marked failed, each with exit code 1 and its count, and the run ended with exit code 1.
 - **The time:** 27.1 minutes for the whole run, 32 of 32 ticked, on 12 cores beside other work (load 0.9 at the start, 11.3 at the end). `fixes.py` took 1,626 s and `consistency.js` 1,471 s; `smoke.py` 258, `palette.py` 224 and `flows.py` 42. Without the browser tools it was 14.0 minutes for 1.47, on a quiet machine (load 0.5 to 1.1), so the two are not like for like. This run was on a copy of the tree, so it recorded no commit. Alone, `fixes.py` took 16.1 minutes (load 8.1 to 4.3), so a release run cannot be shorter than that.
+
+# verify/pairface.js: the colour near the face What goes together opens on (1.48)
+
+Until 1.48 the Palette's "What goes together" kept the colour it had opened on as if somebody had chosen it, so after a season switch or another profile it could stay on the old one's (`verify/REGISTER-PENDING.md`). No tier, mark or verdict changes in 1.48, only which colour's lists are shown first.
+
+**The rule** (`js/study.js`, `newPick`, `keepPick`, `faceFor`):
+1. With nothing chosen, the first colour of the core palette, worked out again after every change and not kept.
+2. A colour chosen by hand is kept through edits and season switches while the core palette has it.
+3. When the palette loses it, back to the automatic pick. It does not come back by itself, also when the change was made with another tab open.
+4. When the whole profile is replaced (the demo, a file, erasing: all three go through `applyState`, `js/ui/main.js`), a chosen colour is dropped.
+5. A colour put near the face in the study is followed, as before: it becomes the chosen one, and while it stays in the study it comes before the first of the palette.
+
+**Before and after** (nothing chosen, the study empty; `--old` runs 1.47's line):
+
+| change | 1.47 | 1.48 |
+|---|---|---|
+| season to season, 60 grid skins picked by name | 0 of 720 | 0 of 720 |
+| season to season, 228 grid photos | 96 of 2,736 | 0 of 2,736 |
+| season to season, the demo; the owner's profile | 0 of 12; 0 of 12 | 0 of 12; 0 of 12 |
+| one profile replaced by another, winter, the grid and the demo | 16,603 of 83,232 | 0 of 83,232 |
+
+```
+node verify/pairface.js [--old] [--profile file.json]     # about 2 minutes; counts only
+```
+
+**The tests:**
+- `tests/pairface.js` (new, Node): 18 cases over the five lines and the end of the skin check, then season switches and replaced profiles over the grid (36 of 288 profiles before a commit, all of them at release). The same cases with 1.47's line must fail, inside the test itself.
+- `tools/smoke.py --pairs` (part of `smoke.py`, so of the release run): 6 parts in Chromium, over http, on the wide window. It uses the page's own controls: the demo's button, a file opened, erasing, the season switch, redness, the chips, the study. What it compares with is a new window given the same stored profile.
+
+**The end of the background skin check.** On the grid's 228 photos and the demo, in winter, judging the whole range changes the core palette on 96 and takes a colour out of it on 85, but never moves the colour it opens on. So `smoke.py` has two cases:
+- a real one: on the photo `#ffe2d4`, Mint is chosen while the check runs and is no longer in the palette when it ends; the page goes to what a fresh load opens on;
+- a made one: the demo's real answer, with Mid grey said to be safe. The palette then opens on Mid grey and still has Charcoal, where 1.47's line stays.
+
+**Mutation checks** (`smoke.py --pairs --page`, on copies):
+
+| copy | fails | on |
+|---|---|---|
+| 1.47's page | 7 problems, 4 of 6 parts | nothing chosen (a file over the demo, its summer); a chosen colour after the demo, a file, erasing; a colour lost with another tab open; the end of the check |
+| 1.48 with 1.47's line back (the page keeps its own pick) | 2 problems, 2 parts | nothing chosen, its summer; the end of the check |
+| without the call in `applyState` | 2 problems, 1 part | a chosen colour after the demo and a file |
+| without the call in `update` | 1 problem, 1 part | a colour lost with another tab open |
+
+Following the study is the same in 1.47, so none of these breaks it; with that taken out of `faceFor`, `tests/pairface.js` fails.
+
+**The records.** Compared before anything was re-made: `flows.json` 0 differences in 170 steps; `palette.json` 9 differences in 98 parts, three in each of three colourings. `tools/palette.py` shows the demo first, so the record itself held the demo's Charcoal `#3d4045`, left over:
+
+| colouring | opened on | opens on, the first of its own palette |
+|---|---|---|
+| demo, skin set by hand | Charcoal `#3d4045` | Mid grey `#8e9196` |
+| warm, typed in | Charcoal `#3d4045` | White `#f7f6f2` |
+| deep, typed in | Charcoal `#3d4045` | Stone `#c9bfa8` |
+
+In each, the three parts are the colour (`pairFace`), its two lists (`pairLists`) and the same in the panel's text (`pairs`). The new lists equal, line for line, what the old record already held for that colour (`pairsByFace`), and the text outside them is unchanged. Nothing is left over, so the record was re-made.

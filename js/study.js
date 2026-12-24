@@ -85,6 +85,25 @@
     const sm = E.summary(a), uniq = function (l) { const seen = {}; return l.filter(function (c) { const k = c.hex.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }); };
     return { face: uniq(sm.neutrals.concat(sm.colours, sm.deliberate)), accent: uniq(sm.colours.concat(sm.deliberate, sm.neutrals)), below: uniq(sm.neutrals.concat(sm.below)) };
   }
+  /* The colour near the face What goes together is about (1.48). pick holds only a colour somebody chose:
+     clicked there, or put near the face in the study. With none, the page takes the first of the core palette
+     and does not keep it, so it is worked out again after every change (until 1.48 it was kept as if chosen,
+     and a new profile could open on the old one's colour).
+     - keepPick, after every change of profile or season: a chosen colour the core palette no longer has is
+       forgotten, and does not come back by itself when a later change brings the colour back.
+     - faceFor, when the lists are drawn: a colour newly put near the face in the study becomes the chosen one,
+       and while nothing else is chosen the study's colour is taken before the first of the palette.
+     - newPick, when the whole profile is replaced: nothing is chosen, and the study is read afresh. */
+  function newPick() { return { hex: null, study: undefined }; }
+  function hasFace(a, hex) { return !!(a && hex) && coreSets(a).face.some(function (c) { return c.hex === hex; }); }
+  function keepPick(pick, a) { if (pick.hex && !hasFace(a, pick.hex)) pick.hex = null; }
+  function faceFor(pick, studyFace, a) {
+    const inCore = hasFace(a, studyFace);
+    if (studyFace !== pick.study) { pick.study = studyFace; if (inCore) pick.hex = studyFace; }
+    keepPick(pick, a);
+    if (!pick.hex && inCore) pick.hex = studyFace;
+    return pick.hex || coreSets(a).face[0].hex;
+  }
   /* Which colours could pass in one place, given the others: one fitFor judges every library colour
      at once. A colour must be 'ok' there to pass the study, so this only skips colours that would
      fail; each survivor is still judged in full (judgePair). */
@@ -281,5 +300,5 @@
   }
 
   window.VSTUDY = { dayNote: dayNote, openTests: openTests, moveWhy: moveWhy, tierMoves: tierMoves, PLACES: PLACES, placeBy: placeBy, studyOutfit: studyOutfit, fitMarks: fitMarks, placeProblems: placeProblems, comboVerdict: comboVerdict,
-    settledLine: settledLine, newCache: newCache, judgePair: judgePair, isNeutralHex: isNeutralHex, mergeNear: mergeNear, marked: marked, coreSets: coreSets, pairList: pairList, tested: tested, tierGroups: tierGroups };
+    settledLine: settledLine, newCache: newCache, judgePair: judgePair, isNeutralHex: isNeutralHex, mergeNear: mergeNear, marked: marked, coreSets: coreSets, newPick: newPick, keepPick: keepPick, faceFor: faceFor, pairList: pairList, tested: tested, tierGroups: tierGroups };
 })();
