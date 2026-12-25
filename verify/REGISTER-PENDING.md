@@ -140,7 +140,7 @@ Part A's register of every threshold has not been built yet. Findings to enter w
 - **What triggers it:** anything that runs the page's `update()`, not only the season: loading the page with a profile, the demo, the season, hair style, hair, eyes or skin picked by name, redness (all measured); and by the code also under-eye, undertone, vividness, the daylight tests, the white-paper switch, a colour read from a photo, the sliders, and importing a profile. Not an outfit change in the Dresser (0 freezes), nor a first visit with no profile.
   - **Twice for a photo profile** seen for the first time: once after the change, and again when the background skin check ends and the page updates.
   - A return to a season seen before costs it again: the result is kept for one state of the profile only.
-- **Also seen, not traced:** the change itself holds the page before this work starts, 0.06–1.12 s at 4× (load 0.4–1.7). Redness is the longest at 1.12 s, a skin picked by name 0.89–0.92 s, a season seen before 0.06–0.07 s. The fix below does not touch that.
+- **Also seen, not traced then (since traced: "The profile card scores the library again", the last entry):** the change itself holds the page before this work starts, 0.06–1.12 s at 4× (load 0.4–1.7). Redness is the longest at 1.12 s, a skin picked by name 0.89–0.92 s, a season seen before 0.06–0.07 s. The fix below does not touch that.
 - **What else it does:** in the Dresser, the line under "Any colour" that says whether the colour works with the outfit is filled 120 ms after a redraw, and stays blank while this work runs. No wrong text is shown.
 - **Proposed fix, its own later release, not coded:** short slices, not a worker.
   - The work is 407 small calls to `fitFor` for the demo, the longest 6.5 ms at 4× (load 6.4), so it can stop between calls and let the page answer. Run in the same order, with the same cache, it gives the same result; it starts again if the profile changes under it.
@@ -182,3 +182,35 @@ Part A's register of every threshold has not been built yet. Findings to enter w
 - **The other erase buttons do what they say:** Delete all (garments), Delete on a garment, a saved outfit or a colour, ✕ on a combination, Clear the study, and Forget on a photo each remove their own thing, on the page (a deleted colour's photo crop stays, in view, with its own ×). No button empties everything.
 - **Proposed fix, its own release, before the freeze fix; not coded:** erasing or replacing the profile stops a running check and removes the check's saved results; erasing also clears the hidden photo and its field; the button's question, a line under the buttons, and section 17 say plainly what stays. Tests: after erasing, no storage key holds any of the erased colours, also when erased during the check and after the demo or a file; mutation checks with each step taken out.
 - **Status, 1.49:** fixed, with Erase everything added (the owner's decision). See `verify/README.md`, "What erasing leaves in the browser". Still open: the message after opening a file names three of the things kept when the file lacks them, not the study, combinations, theme, period or Fit entries.
+
+## What goes together: the old lists stay on the page, and drawing the new ones is a second block (found 2026-12-25, on 1.49)
+
+Two more parts of the freeze above, found while planning its fix.
+
+- **The old lists stay.** With the Palette open, after a season switch or a change to the profile, "What goes together" goes on showing the lists of the season or profile before, with nothing to say so, until the new ones are ready. `renderPairs` (`js/ui/palette.js:706`) writes "Working out…" only when the box is empty, so only the first time.
+  - **Seen** (`verify/hold.py lists 4 5`: the demo, 390 × 844, 4×, load 3.4): on 10 of 10 season switches, for 1.4 to 3.1 s, and all 10 then changed to other text. At load 14.5: 6 of 6, for 3.0 to 6.7 s.
+  - For most of that time the page is frozen, so little can be done with the old lists; but they can be read, and they are another season's answer.
+- **A second block.** `verify/freeze.py` times the tested combinations (`tested()`). The two lists under the colour near the face (`pairList`, `js/study.js:114`) are judged after them, in the same go, and it does not count them: 21 to 147 ms a list at 4×. A click on another colour near the face runs the same work in one piece: 5 to 243 ms (load 3.4 for both).
+- **To fix, in 1.50 with the freeze (the owner's decision):** the lists come off the page at once when the season or the profile changes; when only the background skin check has ended, they stay, marked as still being checked, until the new ones are ready. The lists are worked out in the same short slices as the combinations, also after a click.
+
+## The profile card scores the library again and again after a change (found 2026-12-25, on 1.49)
+
+This is the block "seen, not traced" in the freeze entry: what the change itself does before What goes together starts. A measurement only.
+
+- **What:** a change to a reading Valet has not judged before holds the page 0.4 to 1.8 s at 4×. 80 to 96% of that is the profile card (`renderProfileCard`, `js/ui/you.js:731`), which `update()` draws again after every change. `verify/hold.py trace 4 3` (the demo, 390 × 844, load 5.5 to 7.2; the three repeats, then the card's share of the middle one):
+
+  | change | You tab open | Palette open | Dresser open |
+  |---|---|---|---|
+  | a season not seen before | 368, 373, 560 ms; card 349 | 582, 614, 988 ms; card 490 | 434, 642, 658 ms; card 511 |
+  | redness | 574, 580, 713 ms; card 550 | 1271, 1290, 1340 ms; card 1113 | 613, 748, 849 ms; card 662 |
+  | a skin picked by name | 1030, 1035, 1096 ms; card 990 | 1324, 1470, 1814 ms; card 1181 | 1008, 1088, 1219 ms; card 978 |
+  | back to a season or a redness seen before | 22 to 35 ms; card 16 to 20 | 74 to 167 ms; card 15 to 24 | 86 to 163 ms; card 17 to 19 |
+
+- **Why it is slow:** for a reading whose skin range has not been judged whole, each colour is judged at many skins close to yours, there and then. For a photo that lasts until the background check ends; going back is quick because that result is kept.
+- **Why it is done so often:** the card scores the 82 library colours four times for each change: for "Next check that would change most" (`nextCheck`), for the core palette (`summary`), and for "Winter and summer" (`seasonCompare`) once for each of the two. In winter and in summer three of the four are the same reading, so 82 × 2 = 164 scores would do. With the scores the page asks for each made once, the card came out the same, character for character, and at load 2.6 a season not seen before took 194 to 196 ms instead of 354 to 357 (`verify/hold.py repeat` does the same; its own runs were at load 9 to 11, where times spread too much to compare).
+- **Does it need to run on every change? No:**
+  - The card is on the You tab only. With the Palette or the Dresser open it is worked out for nobody to see, and could wait until the You tab opens. On the Palette this saves less than the card's share, because the Palette needs the current season's scores itself.
+  - "Winter and summer" compares the same two readings whatever season is shown, so a season switch does not change it, unless a background check has ended since.
+  - The rest does depend on the change, and is needed once when the You tab is open.
+- **What it does not do:** nothing on the page is wrong. The page answers late.
+- **Not fixed by 1.50,** which slices only What goes together. After it, this will be the longest hold left. For the owner to place.
