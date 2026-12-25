@@ -91,6 +91,8 @@ interface ValetApp {
   STORED: string[];
   stored?: boolean;
   erased?: boolean;
+  /** What goes together is being worked out (palette.js, 1.50): the browser tools wait for it */
+  pairsWorking?: boolean;
   dropPairPick: any;
   keepPairPick: any;
   esc: any;

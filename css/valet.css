@@ -932,6 +932,8 @@ body.ov-open { overflow: hidden; }
 .combo-rm:hover, .combo-rm:focus-visible { color: var(--bad); }
 
 /* What goes together */
+/* the lists on the page while the next ones are worked out (palette.js, renderPairs) */
+.pairs-lists.waiting { opacity: 0.5; }
 .pair-pick { margin: 0.3rem 0 0.5rem; }
 .pair-pick button.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
 .pair-for { font: 0.85rem var(--sans); margin: 0.2rem 0 0.3rem; }

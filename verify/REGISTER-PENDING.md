@@ -147,6 +147,7 @@ Part A's register of every threshold has not been built yet. Findings to enter w
   - A worker would have to load the engine and rebuild the analysis for each change, and send names and verdicts back: more code to keep in step for the same result.
   - To prove: the trios and every stored verdict equal today's on the 288 grid skins, the demo and the owner's profile, in all four seasons; the Palette's record unchanged; no single hold by this work over 50 ms at 4×, with the load noted; and a mutation check that puts the one-piece version back and must fail.
 - **Place in the queue, proposed:** right after the tooling commit, before the interface review and the tan box. About 1 to 1.4 s at 4×, after every change and twice for a new photo, is long enough to feel broken on a phone; the change is small and shows nothing new; the browser tools will by then check it at release; and the tan box adds background work, so more updates that would each set it off.
+- **Status, 1.50:** fixed. What goes together is worked out in slices of about 12 ms, and the page answers between them. See `verify/README.md`, "What goes together in slices". The printed palette card still finishes what is left in one go (the owner's decision: later).
 
 ## "What goes together" keeps the opening colour of the profile shown before (found 2026-12-23, on 1.47)
 
@@ -192,6 +193,7 @@ Two more parts of the freeze above, found while planning its fix.
   - For most of that time the page is frozen, so little can be done with the old lists; but they can be read, and they are another season's answer.
 - **A second block.** `verify/freeze.py` times the tested combinations (`tested()`). The two lists under the colour near the face (`pairList`, `js/study.js:114`) are judged after them, in the same go, and it does not count them: 21 to 147 ms a list at 4×. A click on another colour near the face runs the same work in one piece: 5 to 243 ms (load 3.4 for both).
 - **To fix, in 1.50 with the freeze (the owner's decision):** the lists come off the page at once when the season or the profile changes; when only the background skin check has ended, they stay, marked as still being checked, until the new ones are ready. The lists are worked out in the same short slices as the combinations, also after a click.
+- **Status, 1.50:** fixed, as decided.
 
 ## The profile card scores the library again and again after a change (found 2026-12-25, on 1.49)
 

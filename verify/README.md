@@ -617,3 +617,59 @@ Until 1.49 "Erase my profile" left the background skin check's saved results in 
 | the line's link goes nowhere | the same: the Privacy section is not shown |
 | on a phone the tab bar covers the section's heading | the same, at 390 pixels only |
 | the Privacy section leaves out the Fit tab | the same: it is not named |
+
+# What goes together in slices (1.50)
+
+Until 1.49 What goes together was worked out in one block after every change of profile or season, and the page did not answer meanwhile. The findings are in `verify/REGISTER-PENDING.md` ("The page freezes for a moment", "What goes together: the old lists stay on the page").
+
+**How it works now:**
+- **Steps** (`js/study.js`, the `...Steps` functions): the same rules as before, written as generators that pause before every `fitFor` and every check. `pairList`, `tested` and `comboVerdict` are those steps run to the end, so there is one copy of the rules.
+- **One job** (`js/ui/palette.js`, `startPairs`), for one analysis: first the two lists, then the tested combinations, in slices of about 12 ms. With the Palette open it starts at once; otherwise in idle time after the same 600 ms as before. The slices follow each other by messages, not timers or idle calls: in Chromium, 30 slices of 12 ms took 362 ms by messages, 459 ms by timers and 1,400 ms by idle calls.
+- **A change of profile or season** stops the job and takes the old lists and combinations off in the same moment. "Working out which of your core colours go together…" stands in their place.
+- **The end of the background skin check** changes no profile, so everything stays, under the Palette's own "Checking your exact skin…" line, and changes once, when all of the new is ready. That line now also stands over the lists while the check runs.
+- **Another colour near the face** is marked at once. The lists on the page say which colour they are for, so they stay, dimmed, until the new ones replace them. A second tap drops the first one's work. A colour put in the study does the same.
+- **No jump:** the panel keeps its height until all is ready, so nothing under it moves before the end.
+- **The keyboard:** redrawing gives the focus back to the same button, or, if it is gone, to the colour chosen near the face. (Until 1.49 every redraw lost it.)
+- **A screen reader** hears it from a line of its own (`#pairsSay`, `role="status"`, which waits for the reader to finish): "Working out which of your core colours go together…", or "Working out what goes with Navy…", only if it takes more than 300 ms, then "What goes together is ready." After the skin check: "What goes together is worked out again for your exact skin." The visible words are not announced, or they would be heard twice.
+- **The printed card** finishes what is left in one go.
+
+**The same answers.** The answers of 1.49 and 1.50 were compared on the 288 skins of the grid and the demo, each in four seasons: 716,073 verdicts, 46,240 lists and 5,838 combinations, worked out in one go and in slices (the two lists for each of 23,120 colours near the face were also stopped part-way, at random, and then finished), 0 differences. The maintainer's own profile, counts only: 2,484 verdicts, 160 lists, 24 combinations, 0 differences.
+
+**Tests:** `tests/slices.js` (no step holds more than one piece of work; the lists stopped after each of their steps, the combinations at 3 of 25 points, all at release) and seven parts of `tools/smoke.py` (`--slices`), at 390 × 844. The browser test holds the messages between slices, so it changes the season, the profile and the colour at chosen points and looks at every state in between, whatever the machine is doing. Every end state is compared with a fresh load.
+
+**Mutation checks** (`smoke.py --slices --page`, on copies; each fails, exit 1):
+
+| Taken out | Parts that fail |
+|---|---|
+| no cancelling, all three guards out: a job goes on for the old season | changed part-way |
+| the old lists left on the page | a new season; changed part-way; what a screen reader hears; changed on another tab |
+| the height is not kept | a new season |
+| the focus is not given back | the keyboard's place |
+| the end of the check takes the lists off | the skin check ends |
+| the lists stay after the check, unmarked | the skin check ends |
+| a second tap waits for the first | another colour near the face; the skin check ends |
+| a tapped colour is marked only with its lists | another colour near the face; the skin check ends |
+| nothing is said | what a screen reader hears |
+| one piece, as before | changed part-way; another colour near the face; the skin check ends |
+| 1.49's page | a new season; changed part-way; another colour near the face; the keyboard's place |
+
+The first copy takes out all three places that stop a job. With one of them left the page is right, so a copy with only two taken out passes the test.
+
+**The records** (compared, not re-made): `tools/palette.py` 0 differences in 98 parts, `tools/flows.py` 0 in 170 steps, `tools/fixes.py` 0 in 180 cases.
+
+**Time.** 1.49 and 1.50 in turn (`verify/freeze.py --palette --page`), one quiet machine, 1-minute load 0.5 to 1.9; the middle of three runs at 4× and of two at 1×, in ms.
+
+| From the change until everything is on the page (You tab: worked out) | 4×: 1.49 | 4×: 1.50 | | 1×: 1.49 | 1×: 1.50 |
+|---|---|---|---|---|---|
+| Palette open, to summer | 1,554 | 1,608 | +3% | 492 | 482 |
+| Palette open, to winter | 1,353 | 1,399 | +3% | 454 | 444 |
+| You tab open, to summer | 1,954 | 2,106 | +8% | 1,000 | 1,070 |
+| You tab open, to winter | 1,792 | 1,942 | +8% | 918 | 1,025 |
+| another colour near the face | 122 | 128 | +5% | 43 | 44 |
+| a colour put in the study | 211 | 232 | +10% | 60 | 76 |
+
+- **The longest block of this work** at 4×: 1,383 ms before, 18 ms now, over every run (the target was 50). At 1×: 454 and 14.
+- **The two lists** are there after 239 and 214 ms at 4× (1,554 and 1,353 before): they come first, the combinations after them.
+- **A tap on another colour** holds the page 3 ms at 4× (122 before).
+- **Why slices of 12 ms:** the maintainer's rule was 12 ms if everything takes at most 25% longer than in 1.49 at 4×, otherwise 24. The most is 10%. Slices of 24 ms, timed in the same run at 4×, were at most 4% quicker, with blocks up to 29 ms.
+- **One row is over 25% at 1×:** a colour put in the study, 16 ms longer (27%; two runs, 51 and 69 before, 75 and 77 now).

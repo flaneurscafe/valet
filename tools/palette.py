@@ -70,6 +70,7 @@ READ = r"""async () => {
   out.pairsByFace = {};
   for (const hex of [...document.querySelectorAll('#pairs .pair-pick .gl-c')].map(b => b.dataset.hex)) {
     document.querySelector('#pairs .pair-pick .gl-c[data-hex="' + hex + '"]').click();
+    await window.__settle.done('What goes with ' + hex);   // its lists are worked out in slices (1.50)
     out.pairsByFace[hex] = [...document.querySelectorAll('#pairs .gl-row[data-place] .gl-c')].map(b => b.closest('.gl-row').dataset.place + ' ' + b.className.replace('gl-c ', '') + ' ' + b.dataset.hex + ' ' + b.title);
   }
   out.combos = [...document.querySelectorAll('#combos .combo-open')].map(b => b.querySelector('.combo-m').textContent + ' ' + b.title);

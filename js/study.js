@@ -38,29 +38,43 @@
   // every library colour tried in the study's selected place, the others as they are (the palette marks)
   function fitMarks(st, a, nameOf) { return E.fitFor(studyOutfit(st, null, true, nameOf), a, (placeBy[st.active] || placeBy.face).slot); }
 
+  /* ---------- Work in steps (1.50) ----------
+     What goes together takes a moment, longer on a phone, so the page does it a little at a time. Each function
+     named ...Steps below is a generator that pauses (yield) before every piece of real work: one fitFor (every
+     library colour tried in one place) or one check of the colours together. What is already known is not paused for.
+     finish runs the steps to the end in one go; slice runs them until ms have passed on the clock now(), and always
+     at least one. placeProblems, comboVerdict, pairList and tested are the same steps finished, so there is one copy
+     of the rules, and stopping between steps cannot change an answer: a verdict is kept only once it is whole. */
+  function finish(steps) { let r = steps.next(); while (!r.done) r = steps.next(); return r.value; }
+  function slice(steps, ms, now) { const end = now() + ms; let r = steps.next(); while (!r.done && now() < end) r = steps.next(); return r; }
+
   /* A combination's places, each judged against the others (light-dark step, frame, near matches),
      grouped where they fail for the same reason, failures first. */
-  function placeProblems(c, a, nameOf) {
+  function placeProblems(c, a, nameOf) { return finish(placeSteps(c, a, nameOf)); }
+  function* placeSteps(c, a, nameOf) {
     const o = studyOutfit(c, null, false, nameOf), out = [];
     if (PLACES.filter(function (p) { return c[p.key]; }).length < 2) return out;
-    PLACES.forEach(function (p) {
-      if (!o[p.slot]) return;
+    for (const p of PLACES) {
+      if (!o[p.slot]) continue;
+      yield;
       const j = E.fitFor(o, a, p.slot).judge(o[p.slot].hex, o[p.slot].name);
       if (j && j.state !== 'ok') {
         const same = out.find(function (x) { return x.why === j.why; });
         if (same) { same.places.push(p.label); if (j.state === 'out') same.state = 'out'; }
         else out.push({ places: [p.label], state: j.state, why: j.why });
       }
-    });
+    }
     return out.sort(function (x, y) { return Number(y.state === 'out') - Number(x.state === 'out'); });
   }
   /* The study's judgement of a combination, the same as its place cards and its summary: the places
      against each other, and the colour rules between them as a group. The worst decides the mark:
      { st: 'ok' | 'meh' | 'no', mark: ✓ ! ✕, why: the first reason }. */
-  function comboVerdict(c, a, nameOf) {
+  function comboVerdict(c, a, nameOf) { return finish(comboSteps(c, a, nameOf)); }
+  function* comboSteps(c, a, nameOf) {
     const o = studyOutfit(c, null, false, nameOf), n = PLACES.filter(function (p) { return c[p.key]; }).length;
+    yield;
     const checks = E.checkOutfit(o, a).filter(function (x) { return x.group === 'colour' && x.id !== 'step' && x.id !== 'frame'; });
-    const pp = placeProblems(c, a, nameOf);
+    const pp = yield* placeSteps(c, a, nameOf);
     const fails = checks.filter(function (x) { return x.score < 0.5; }).length + pp.filter(function (x) { return x.state === 'out'; }).length;
     const warns = checks.filter(function (x) { return x.score >= 0.5 && x.score < 0.85; }).length + pp.filter(function (x) { return x.state !== 'out'; }).length;
     const worstCheck = checks.filter(function (x) { return x.score < 0.85; }).sort(function (x, y) { return x.score - y.score; })[0];
@@ -73,17 +87,21 @@
      one when the colouring changes); the search for combinations of three asks the same pairs many
      times. */
   function newCache() { return { v: {}, trios: null }; }
-  function judgePair(c, a, nameOf, cache) {
+  function judgePair(c, a, nameOf, cache) { return finish(judgeSteps(c, a, nameOf, cache)); }
+  function* judgeSteps(c, a, nameOf, cache) {
     const k = PLACES.map(function (p) { return c[p.key] || ''; }).join('|');
-    if (!(k in cache.v)) cache.v[k] = comboVerdict(c, a, nameOf);
+    if (!(k in cache.v)) cache.v[k] = yield* comboSteps(c, a, nameOf);
     return cache.v[k];
   }
   // a free colour (a neutral or a greyed colour), as the tiers and the colour rule count it (engine.js, freeColour; 1.26)
   const isNeutralHex = function (hex) { return E.freeColour(hex); };
-  // the core palette's colours for each place, without repeats
+  // the core palette's colours for each place, without repeats; worked out once for a colouring (asked for several times each time the lists are drawn)
+  const CORE = new WeakMap();
   function coreSets(a) {
+    if (CORE.has(a)) return CORE.get(a);
     const sm = E.summary(a), uniq = function (l) { const seen = {}; return l.filter(function (c) { const k = c.hex.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }); };
-    return { face: uniq(sm.neutrals.concat(sm.colours, sm.deliberate)), accent: uniq(sm.colours.concat(sm.deliberate, sm.neutrals)), below: uniq(sm.neutrals.concat(sm.below)) };
+    const sets = { face: uniq(sm.neutrals.concat(sm.colours, sm.deliberate)), accent: uniq(sm.colours.concat(sm.deliberate, sm.neutrals)), below: uniq(sm.neutrals.concat(sm.below)) };
+    CORE.set(a, sets); return sets;
   }
   /* The colour near the face What goes together is about (1.48). pick holds only a colour somebody chose:
      clicked there, or put near the face in the study. With none, the page takes the first of the core palette
@@ -111,40 +129,52 @@
   /* For a colour near the face, every other core colour in one place (accent or below), with its
      verdict. study: when it has this colour near the face, its other place is kept in each pair, so
      a combination can be built a step at a time. */
-  function pairList(place, face, study, a, nameOf, cache) {
+  function pairList(place, face, study, a, nameOf, cache) { return finish(listSteps(place, face, study, a, nameOf, cache)); }
+  function* listSteps(place, face, study, a, nameOf, cache) {
     const S = coreSets(a), other = place === 'accent' ? 'below' : 'accent', ctx = study && study.face === face ? study : null;
-    return S[place].filter(function (c) { return c.hex !== face; }).map(function (c) {
+    const out = [];
+    for (const c of S[place]) {
+      if (c.hex === face) continue;
       const o = { face: face }; o[place] = c.hex;
       if (ctx && ctx[other] && ctx[other] !== c.hex) o[other] = ctx[other];
-      return { c: c, v: judgePair(o, a, nameOf, cache) };
-    });
+      out.push({ c: c, v: yield* judgeSteps(o, a, nameOf, cache) });
+    }
+    return out;
+  }
+  // both lists for a colour near the face, as steps: { accent, below }
+  function* bothSteps(face, study, a, nameOf, cache) {
+    return { accent: yield* listSteps('accent', face, study, a, nameOf, cache), below: yield* listSteps('below', face, study, a, nameOf, cache) };
   }
   /* Tested combinations of three from the core palette, each passing every rule of the study: for
      each colour near the face, the best below the belt, then the best accent with both, spreading
      the accents and bottoms used. Three with a neutral near the face, three with a colour there. */
-  function tested(a, nameOf, cache) {
+  function tested(a, nameOf, cache) { return finish(testedSteps(a, nameOf, cache)); }
+  function* testedSteps(a, nameOf, cache) {
     if (cache.trios) return cache.trios;
     const S = coreSets(a), out = [], usedAcc = {}, usedBelow = {};
     const passes = function (byHex, hex) { const j = byHex[hex.toLowerCase()]; return !j || j.state === 'ok'; };
-    S.face.forEach(function (f) {
-      const okBelow = okInPlace({ face: f.hex }, 'below', a, nameOf);
-      const belows = S.below.filter(function (b) { return b.hex !== f.hex && passes(okBelow, b.hex) && judgePair({ face: f.hex, below: b.hex }, a, nameOf, cache).st === 'ok'; });
+    for (const f of S.face) {
+      yield;
+      const okBelow = okInPlace({ face: f.hex }, 'below', a, nameOf), belows = [];
+      for (const b of S.below) if (b.hex !== f.hex && passes(okBelow, b.hex) && (yield* judgeSteps({ face: f.hex, below: b.hex }, a, nameOf, cache)).st === 'ok') belows.push(b);
       // every (below, accent) that could pass, in the order the full search would meet them; the
       // first with the lowest cost that passes in full is the one the full search would keep
       const cands = [];
-      belows.sort(function (x, y) { return (usedBelow[x.hex] || 0) - (usedBelow[y.hex] || 0); }).slice(0, 3).forEach(function (b) {
+      for (const b of belows.sort(function (x, y) { return (usedBelow[x.hex] || 0) - (usedBelow[y.hex] || 0); }).slice(0, 3)) {
+        yield;
         const okAcc = okInPlace({ face: f.hex, below: b.hex }, 'accent', a, nameOf);
         S.accent.forEach(function (ac) {
           if (ac.hex === f.hex || ac.hex === b.hex || isNeutralHex(ac.hex) || !passes(okAcc, ac.hex)) return;
           cands.push({ face: f, accent: ac, below: b, cost: (usedAcc[ac.hex] || 0) * 2 + (usedBelow[b.hex] || 0), i: cands.length });
         });
-      });
+      }
       cands.sort(function (x, y) { return x.cost - y.cost || x.i - y.i; });
-      const best = cands.find(function (t) { return judgePair({ face: t.face.hex, accent: t.accent.hex, below: t.below.hex }, a, nameOf, cache).st === 'ok'; });
+      let best = null;
+      for (const t of cands) if ((yield* judgeSteps({ face: t.face.hex, accent: t.accent.hex, below: t.below.hex }, a, nameOf, cache)).st === 'ok') { best = t; break; }
       if (best) { out.push(best); usedAcc[best.accent.hex] = (usedAcc[best.accent.hex] || 0) + 1; usedBelow[best.below.hex] = (usedBelow[best.below.hex] || 0) + 1; }
-    });
+    }
     const neutral = out.filter(function (t) { return isNeutralHex(t.face.hex); }), colour = out.filter(function (t) { return !isNeutralHex(t.face.hex); });
-    cache.trios = neutral.slice(0, 3).concat(colour.slice(0, 3));
+    cache.trios = neutral.slice(0, 3).concat(colour.slice(0, 3));   // last: a cache with it is a finished one (tools/settle.py)
     return cache.trios;
   }
 
@@ -300,5 +330,5 @@
   }
 
   window.VSTUDY = { dayNote: dayNote, openTests: openTests, moveWhy: moveWhy, tierMoves: tierMoves, PLACES: PLACES, placeBy: placeBy, studyOutfit: studyOutfit, fitMarks: fitMarks, placeProblems: placeProblems, comboVerdict: comboVerdict,
-    settledLine: settledLine, newCache: newCache, judgePair: judgePair, isNeutralHex: isNeutralHex, mergeNear: mergeNear, marked: marked, coreSets: coreSets, newPick: newPick, keepPick: keepPick, faceFor: faceFor, pairList: pairList, tested: tested, tierGroups: tierGroups };
+    settledLine: settledLine, newCache: newCache, finish: finish, slice: slice, bothSteps: bothSteps, testedSteps: testedSteps, judgePair: judgePair, isNeutralHex: isNeutralHex, mergeNear: mergeNear, marked: marked, coreSets: coreSets, newPick: newPick, keepPick: keepPick, faceFor: faceFor, pairList: pairList, tested: tested, tierGroups: tierGroups };
 })();

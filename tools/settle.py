@@ -14,7 +14,7 @@ settled() returns when all of this holds, twice in a row:
     forgets its first click) and no idle work is queued;
   - What goes together is worked out for the profile and season now shown. This asks for the result itself (the
     Palette's cache, js/study.js newCache, holds its list for the current analysis), not for the timer that
-    starts the work, so it holds however the work is cut up;
+    starts the work, so it holds however the work is cut up; and no list of it is still on its way (V.pairsWorking, 1.50);
   - the background skin check is not running;
   - nothing on the open tab still says it is being worked out, no line there is waiting to be filled, and no
     picture is still loading.
@@ -53,6 +53,7 @@ ARM = r"""(() => {
     if (timers.size) out.push('timers due: ' + [...timers.values()].map(ms => ms + ' ms').join(', '));
     if (idle.size) out.push('idle work queued: ' + idle.size);
     if (V.skinChecking && !noSkin) out.push('the background skin check is running');
+    if (V.pairsWorking) out.push('What goes together is being worked out');
     if (V.analysis && !(S.cache && S.cache.key === V.analysis && S.cache.trios)) out.push('What goes together is not worked out for this profile and season');
     const panel = document.querySelector('.tab-panel.active');
     if (panel) {

@@ -3,7 +3,7 @@
 """Valet: what a change to the profile or season holds the page with, besides the one block verify/freeze.py times.
 A measurement, not a test: it prints, it judges nothing, and it changes the page only in its own browser.
 
-  lists   with the Palette open: how long the old season's What goes together stays on the page after a switch, how long
+  lists   before 1.50 only (since then: verify/freeze.py --palette). With the Palette open: how long the old season's What goes together stays on the page after a switch, how long
           each of its two lists takes to judge, and a click on another colour near the face
   trace   the change itself, before that work starts: Chromium's CPU profile of the click alone, on three tabs, with the
           share of the profile card (js/ui/you.js, renderProfileCard) and of its parts
@@ -13,11 +13,12 @@ The demo profile, 390 x 844, touch, over http from this machine; Chromium's CPU 
 prints the machine's 1-minute load: read the times with it.
 
 Needs Python 3 and Playwright, once:  pip install playwright && python -m playwright install chromium
-Run from the project folder:          python verify/hold.py lists|trace|repeat <slowdown> <repeats>
+Run from the project folder:          python verify/hold.py lists|trace|repeat <slowdown> <repeats> [<tree>]
+                                      (tree: another version's folder, git archive v1.49 | tar -x -C <dir>)
 """
 import asyncio, collections, os, pathlib, sys
 from playwright.async_api import async_playwright
-ROOT = pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT / 'tools'))
+HERE = pathlib.Path(__file__).resolve().parent.parent; ROOT = pathlib.Path(sys.argv[4]).resolve() if len(sys.argv) > 4 else HERE; sys.path.insert(0, str(HERE / 'tools'))
 from settle import arm, settled, serve, run
 MODE, RATE, N = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]); PAGE = serve(ROOT)
 load = lambda: round(os.getloadavg()[0], 1)
@@ -25,12 +26,14 @@ span = lambda l: f'{min(l):.0f} to {max(l):.0f} ms' if l else 'none'
 season = lambda s: f"document.querySelector('#season button[data-season={s}]').click()"
 redness = lambda v: "(() => { const e = document.querySelector('#redness'); e.value = " + v + "; e.dispatchEvent(new Event('change', { bubbles: true })); })()"
 ACTS = {'season, new (summer)': season('summer'), 'season, seen (winter)': season('winter'), 'redness, new': redness("[...e.options].map(o => o.value).find(v => v !== e.value)"), 'redness, back': redness("'none'"),
-        'skin picked by name': "[...document.querySelectorAll('.sampler[data-key=skin] [data-pick]')].filter(x => !/on|sel/.test(x.className))[1].click()"}
+        'skin picked by name': "[...document.querySelectorAll('.sampler[data-key=skin] [data-pick]')].filter(x => !/on|sel/.test(x.className))[1].click()",
+        'the You tab opened after it': "window.VAPP.showTab('you')"}
 TIMES = """addEventListener('DOMContentLoaded', () => { const S = window.VSTUDY; window.__m = [];
   ['tested', 'pairList'].forEach(k => { const f = S[k]; S[k] = function (a, n, c) { if (k === 'tested' && c && c.trios) return f.apply(this, arguments); const t = performance.now(); try { return f.apply(this, arguments); } finally { __m.push([k, performance.now() - t]); } }; }); })"""
 ONCE = """(() => { window.__once = false; window.__asked = 0; window.__diff = new Set(); const M = new Map();
   addEventListener('DOMContentLoaded', () => { const E = window.VENGINE, f = E.scoreColour; E.scoreColour = function (h, p) { const k = p && p.skinKey ? p.skinKey + E.exactSkin.has(p.skinKey) + h : null;
-    if (k) { __asked++; __diff.add(k); } if (!k || !__once) return f(h, p); if (!M.has(k)) M.set(k, f(h, p)); return M.get(k); }; }); })()"""
+    if (k) { __asked++; __diff.add(k); } if (!k || !__once) return f(h, p); if (!M.has(k)) M.set(k, f(h, p)); return M.get(k); };
+    const c = E.scoreCached; E.scoreCached = function (h, p) { if (p && p.skinKey && !(p._sc && p._sc[h])) { __asked++; __diff.add(p.skinKey + E.exactSkin.has(p.skinKey) + h); } return c(h, p); }; }); })()"""
 
 async def demo(b, tab, init=None):
     c = await b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
@@ -71,6 +74,7 @@ async def trace(b):
         for tab in ['you', 'colour', 'outfit']:
             c, g, d = await demo(b, tab); await d.send('Profiler.enable'); await d.send('Profiler.setSamplingInterval', {'interval': 500})
             for name, js in ACTS.items():
+                if tab == 'you' and 'You tab' in name: continue
                 await d.send('Profiler.start'); ms = await g.evaluate("s => { const t = performance.now(); (0, eval)(s); return performance.now() - t; }", js)
                 rows.setdefault((tab, name), []).append((ms, shares((await d.send('Profiler.stop'))['profile']), load())); await settled(g, name)
             await c.close()

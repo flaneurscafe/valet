@@ -27,6 +27,8 @@
     if (!placeBy[V.state.study.active]) V.state.study.active = 'face';
     return V.state.study;
   }
+  // said wherever marks are shown that the background skin check may still change (main.js, checkExactSkin)
+  const CHECKING = '<span class="pal-checking">Checking your exact skin… Valet is judging every colour against each skin your photo could be, in the background: the marks may change in a few seconds.</span>';
   const activePlace = function () { return placeBy[study().active]; };
   /* The study as an outfit for the rules. over: { place, hex } shows one colour in a place without
      keeping it; withActive gives the selected place a piece even when it is empty, so the palette can
@@ -87,7 +89,7 @@
     const atFace = scored.filter(function (s) { return s.tier <= 2; }).length, nDay = scored.filter(function (s) { return s.checkDaylight; }).length;
     // how settled it is, first (1.27): safe, a test settles it, or your exact skin (study.js, settledLine)
     let html = '<p class="pal-sum">' + (V.state.season !== 'winter' ? '<strong>' + V.state.season.charAt(0).toUpperCase() + V.state.season.slice(1) + '.</strong> ' : '') + esc(ST.settledLine(scored)) +
-      (V.skinChecking && V.analysis && V.skinChecking === V.analysis.skinKey ? ' <span class="pal-checking">Checking your exact skin… Valet is judging every colour against each skin your photo could be, in the background: the marks may change in a few seconds.</span>' : '') +
+      (V.skinChecking && V.analysis && V.skinChecking === V.analysis.skinKey ? ' ' + CHECKING : '') +
       ' ' + (scored.length - atFace) + ' of the ' + scored.length + ' named colours belong below the belt or in small doses. Colours alike on cloth are shown as one.</p>';
     if (palView === 'tier') {
       html += [1, 2, 3, 4].map(function (t) {
@@ -424,7 +426,7 @@
      (the tested ones, the saved ones and the study as it stands), and for each core colour near the
      face, the core colours that go with it. Saved combinations that fail are left out and counted. */
   function cardCombos(chip) {
-    if (pairCache.key !== pairKey()) pairCache = { key: pairKey(), v: {}, trios: null };
+    fresh();
     const sw = function (c) { return PLACES.filter(function (p) { return c[p.key]; }).map(function (p) { return chip(c[p.key], nameOf(c[p.key])); }).join(' '); };
     const key = function (c) { return PLACES.map(function (p) { return c[p.key] || ''; }).join('|'); };
     const seen = {}, rows = [];
@@ -465,7 +467,7 @@
      the face says so, with its versions that suit the face. */
   function cardTheme(chip) {
     const hex = themeHex(); if (!hex) return '';
-    if (pairCache.key !== pairKey()) pairCache = { key: pairKey(), v: {}, trios: null };
+    fresh();
     const t = E.themePalette(hex, V.analysis), plan = E.themeStudy(hex, V.analysis, t), S = coreSets();
     const name = nameOf(hex), place = plan.place === 'face' ? 'face' : 'below';
     const label = { face: 'Near the face', accent: 'Accent (tie, scarf, pocket square)', below: 'Below the belt' };
@@ -680,7 +682,7 @@
      core colour is tried with it, as an accent and below the belt, by the study's rules (so it is
      the same as putting the pair in the study and reading the marks). Under it, a few tested
      combinations of three, all from the core palette. Pair results are kept until the profile
-     or season changes. ---- */
+     or season changes. Its parts are drawn as they are worked out (renderPairs, below). ---- */
   let pairPick = ST.newPick(); let pairCache = Object.assign(ST.newCache(), { key: null });
   // the analysis is rebuilt whenever anything in the profile or the season changes, so it is the key
   function pairKey() { return V.analysis; }
@@ -690,84 +692,187 @@
   function dropPairPick() { pairPick = ST.newPick(); }
   function keepPairPick() { ST.keepPick(pairPick, V.analysis); }
   function coreSets() { return ST.coreSets(V.analysis); }
-  function tested() { return ST.tested(V.analysis, nameOf, pairCache); }
   function judgePair(c) { fresh(); return ST.judgePair(c, V.analysis, nameOf, pairCache); }
-  /* The tested combinations take a moment to work out, so they are worked out while the browser is
-     idle after the profile changes, and the Palette tab draws first and fills them in after. */
-  let pairsLater = 0; let warmLater = 0;
-  function warmPairs() {
-    // wait until the profile has stopped changing (a slider being dragged), then use idle time
+  // the tested combinations at once, for the printed card: what is left of them is done in one go
+  const trioSteps = function () { return pairCache.steps || (pairCache.steps = ST.testedSteps(V.analysis, nameOf, pairCache)); };
+  function tested() { fresh(); return pairCache.trios || ST.finish(trioSteps()); }
+
+  /* The work behind What goes together, a little at a time (1.50; until then in one go, which held the page). One job
+     at a time, for one analysis: first the two lists for the colour near the face, then the tested combinations. Each
+     slice runs for about SLICE ms, then the page may answer a tap or draw before the next. A change of profile or season
+     stops the job and starts another; another colour near the face, or a change of the study, replaces only its lists.
+     With the Palette open it starts at once, otherwise when the browser is idle and the profile has not changed for
+     600 ms (a slider being dragged).
+     job: { a, lists: what is left of the lists' steps or null, sig: what they are for (listsFor), draw: called with
+     the lists, end: called when all is done }. V.pairsWorking tells the browser tools (tools/settle.py). */
+  const SLICE = 12, clock = function () { return performance.now(); }, soon = new MessageChannel();
+  /** @type {{ a: any, lists: any, sig: string, draw: (l: any) => void, end: () => void } | null} */
+  let job = null;
+  let warmLater = 0, idleLater = 0, posted = false;
+  function stopPairs() {
     clearTimeout(warmLater);
+    if (idleLater) window.cancelIdleCallback(idleLater);
+    idleLater = 0; job = null; V.pairsWorking = false;
+  }
+  function startPairs(j) { stopPairs(); job = j; V.pairsWorking = true; nextSlice(); }
+  // a message, not a timer: a browser makes repeated timers wait 4 ms each, and idle calls far longer
+  function nextSlice() { if (!posted) { posted = true; soon.port2.postMessage(0); } }
+  soon.port1.onmessage = function () { posted = false; if (job) pairSlice(job); };
+  function pairSlice(j) {
+    if (j.a !== V.analysis) { stopPairs(); return; }
+    if (j.lists) {
+      const r = ST.slice(j.lists, SLICE, clock);
+      if (r.done) { j.lists = null; j.draw(r.value); }
+    } else if (!pairCache.trios) ST.slice(trioSteps(), SLICE, clock);
+    if (j.lists || !pairCache.trios) nextSlice(); else { stopPairs(); j.end(); }
+  }
+  // which lists: the colour near the face, and the study's other places when it has that colour there
+  function listsFor(face, st) { return [face].concat(st.face === face ? [st.accent || '', st.below || ''] : []).join('|'); }
+  const nothing = function () { /* worked out ahead of need: nothing to draw */ };
+  function warmPairs() {
+    if (job && job.a === V.analysis) return;
+    stopPairs();
     warmLater = setTimeout(function () {
-      const a = V.analysis, run = function () { if (a && a === V.analysis) { fresh(); tested(); } };
-      if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 2000 }); else run();
+      const run = function () {
+        idleLater = 0;
+        if (!V.analysis || job) return;
+        fresh(); if (pairCache.trios) return;
+        // the colour the lists will open on, asked without choosing it: a copy of the choice
+        const st = Object.assign({}, V.state.study), face = ST.faceFor(Object.assign({}, pairPick), st.face, V.analysis);
+        startPairs({ a: V.analysis, lists: ST.bothSteps(face, st, V.analysis, nameOf, pairCache), sig: '', draw: nothing, end: nothing });
+      };
+      if (window.requestIdleCallback) idleLater = requestIdleCallback(run, { timeout: 2000 }); else run();
     }, 600);
   }
+
+  /* What the panel shows, part by part: the colours near the face, the lists, the tested combinations. listsOf and
+     triosOf: the analysis each was worked out for, or null when it is not on the page; skin: the colouring they are for
+     (engine.js, skinKey: the profile's colouring and the season); face, trios: what its buttons act on; study: the
+     study's colour near the face when it was drawn. */
+  const NONE = { skin: null, listsOf: null, triosOf: null, face: null, trios: [], study: undefined };
+  let shown = NONE, tapped = false;
+  /* Draws What goes together. What is known is drawn at once; the rest follows in slices:
+     - another profile or season: the old lists and combinations go at once, and "Working out" stands in their place;
+     - the same colouring judged again, when the background skin check ends: everything stays, under the Palette's
+       "Checking your exact skin" line, and changes once, when all of the new is ready;
+     - another colour near the face, or a change of the study: the colour is marked at once, and the lists on the page,
+       which say which colour they are for, stay, dimmed, until the new ones replace them.
+     While anything is still to come the panel keeps its height, so nothing under it moves until the end. */
   function renderPairs() {
-    const box = $('#pairs'); if (!box || !V.analysis) return;
+    const box = $('#pairs'), a = V.analysis; if (!box || !a) return;
     fresh();
-    if (!pairCache.trios) {
-      if (!box.innerHTML) box.innerHTML = '<h3>What goes together</h3><p class="small muted">Working out which of your core colours go together…</p>';
-      clearTimeout(pairsLater); pairsLater = setTimeout(function () { tested(); renderPairs(); }, 30);
-      return;
-    }
-    const S = coreSets();
-    // the colour somebody chose here or in the study, else the first of the palette, never kept (study.js, faceFor)
-    const pairFace = ST.faceFor(pairPick, study().face, V.analysis);
-    const chip = function (c, cls, title, attrs) {
-      return '<button type="button" class="gl-c' + (cls ? ' ' + cls : '') + '" data-hex="' + c.hex + '"' + (attrs || '') + (title ? ' title="' + esc(title) + '"' : '') + '><i style="background:' + c.hex + '"></i>' + esc(c.name) + '</button>';
+    const st = Object.assign({}, study()), face = ST.faceFor(pairPick, st.face, a), sig = listsFor(face, st);
+    const chosen = tapped || shown.study !== st.face; tapped = false;
+    if (job && job.sig === sig && job.a === a) return;   // on its way
+    if (!$('.pairs-top', box)) box.innerHTML = '<div class="pairs-top"></div><div class="pairs-check"></div><div class="pairs-lists"></div><div class="pairs-trios"></div>';
+    if (shown.skin !== a.skinKey) shown = Object.assign({}, NONE, { skin: a.skinKey });
+    shown.study = st.face;
+    const steps = ST.bothSteps(face, st, a, nameOf, pairCache), first = steps.next();   // stops before any work, so done only if all is known
+    const again = !!shown.listsOf && shown.listsOf !== a && !chosen, ready = first.done && !!pairCache.trios;
+    let lists = first.done ? first.value : null;
+    const draw = function () {
+      keepFocus(box, function () {
+        put($('.pairs-top', box), topHtml(face));
+        if (lists) { put($('.pairs-lists', box), listsHtml(face, st, lists)); shown.listsOf = a; shown.face = face; }
+        else if (!shown.listsOf) put($('.pairs-lists', box), '<p class="small muted">' + WORKING + '</p>');
+        if (pairCache.trios) { put($('.pairs-trios', box), triosHtml(pairCache.trios)); shown.triosOf = a; shown.trios = pairCache.trios; }
+        else if (!shown.triosOf) put($('.pairs-trios', box), shown.listsOf ? '<p class="small muted">Working out the tested combinations…</p>' : '');
+      });
+      $('.pairs-lists', box).classList.toggle('waiting', !lists && !!shown.listsOf);
+      drawCheck();
     };
+    // the Palette's own line, while the check runs and until everything on the panel is judged with its answer
+    const drawCheck = function () {
+      const old = [shown.listsOf, shown.triosOf].some(function (x) { return x && x !== a; });
+      put($('.pairs-check', box), old || V.skinChecking === a.skinKey ? '<p class="small">' + CHECKING + '</p>' : '');
+    };
+    if (!ready && !box.style.minHeight && box.offsetHeight) box.style.minHeight = box.offsetHeight + 'px';
+    if (ready || !again) draw(); else drawCheck();
+    const end = function () { box.style.minHeight = ''; sayPairs(again ? 'What goes together is worked out again for your exact skin.' : '', again); };
+    if (ready) { stopPairs(); end(); return; }
+    if (!again) sayPairs(shown.listsOf ? 'Working out what goes with ' + nameOf(face) + '…' : WORKING, false, true);
+    startPairs({ a: a, lists: lists ? null : steps, sig: sig, draw: function (l) { lists = l; if (!again) draw(); }, end: function () { draw(); end(); } });
+  }
+  const WORKING = 'Working out which of your core colours go together…';
+  // a part is written only when it changes, so its buttons stay the same ones
+  const written = new WeakMap();
+  function put(el, html) { if (written.get(el) !== html) { el.innerHTML = html; written.set(el, html); } }
+  /* Redrawing keeps the keyboard's place: the button that had the focus has it again, or, when it is gone, the colour
+     chosen near the face. */
+  function keepFocus(box, draw) {
+    const had = /** @type {HTMLElement} */ (document.activeElement), inside = had && had !== box && box.contains(had), row = /** @type {HTMLElement | null} */ (inside && had.closest('.gl-row'));
+    const same = function (b) { const r = /** @type {HTMLElement | null} */ (b.closest('.gl-row')); return b.id === had.id && b.dataset.hex === had.dataset.hex && b.dataset.k === had.dataset.k && (r ? r.dataset.place : '') === (row ? row.dataset.place : ''); };
+    draw();
+    if (!inside || box.contains(had)) return;
+    const to = $$('button', box).find(same) || $('.pair-pick .on', box);
+    if (to) to.focus({ preventScroll: true });
+  }
+  /* For a screen reader: a line of its own that is only heard (index.html, #pairsSay, role=status, so it waits for the
+     reader to finish). It says that the lists are being worked out only if that takes more than 300 ms, and then that
+     they are ready. The visible words are not a live region, or everything would be said twice. */
+  let sayLater = 0, said = false;
+  function sayPairs(text, always, working) {
+    const el = $('#pairsSay'); clearTimeout(sayLater);
+    if (working) { sayLater = setTimeout(function () { said = true; el.textContent = text; }, 300); return; }
+    if (said || always) el.textContent = text || 'What goes together is ready.';
+    said = false;
+  }
+
+  const pairChip = function (c, cls, title, attrs) {
+    return '<button type="button" class="gl-c' + (cls ? ' ' + cls : '') + '" data-hex="' + c.hex + '"' + (attrs || '') + (title ? ' title="' + esc(title) + '"' : '') + '><i style="background:' + c.hex + '"></i>' + esc(c.name) + '</button>';
+  };
+  function topHtml(face) {
+    return '<h3>What goes together</h3>' +
+      V.say('<p class="small muted">Your core palette says what suits you, one colour at a time. Choose one for near the face, and every other core colour is tried with it as an accent and below the belt, by the same rules as the study. Point at a colour for the reason.</p>', '<p class="small muted">Your core palette says what suits you, one colour at a time. Choose one for near the face, and every other core colour is tried with it as an accent and below the belt, by the same rules as the study. Tap a colour for the reason.</p>') +
+      '<div class="gl-chips pair-pick" role="radiogroup" aria-label="Colour near the face">' + coreSets().face.map(function (c) { return pairChip(c, c.hex === face ? 'on' : '', null, ' role="radio" aria-checked="' + (c.hex === face) + '"'); }).join('') + '</div>' +
+      // said once here rather than in every note (skin.js leaves it out of the study's)
+      '<p class="small muted">A clash with your skin fails an outfit only when it holds for every skin close to yours; one that depends on your exact skin is a note.</p>';
+  }
+  function listsHtml(face, st, lists) {
     // When the study has this colour near the face, each list is judged with the study's other
     // place in it too, so a combination can be built a step at a time: face, then below, then accent.
-    const st0 = study(), ctx = st0.face === pairFace ? st0 : null;
-    const sort = function (place) { return ST.pairList(place, pairFace, st0, V.analysis, nameOf, pairCache); };
+    const ctx = st.face === face ? st : null;
     const withOther = function (place) {
       const other = place === 'accent' ? 'below' : 'accent';
       return ctx && ctx[other] ? ' <span class="pair-ctx">with ' + esc(nameOf(ctx[other])) + (other === 'below' ? ' below the belt' : ' as the accent') + ', from the study</span>' : '';
     };
-    const group = function (title, list, place) {
-      const by = function (st) { return list.filter(function (x) { return x.v.st === st; }); };
-      const ok = by('ok'), meh = by('meh'), no = by('no');
+    const group = function (title, place) {
+      const row = function (st, words) {
+        const l = lists[place].filter(function (x) { return x.v.st === st; });
+        return l.length ? '<div class="pl-row"><span class="pl-lab ' + st + '">' + words + '</span><div class="gl-chips">' + l.map(function (x) { return pairChip(x.c, 'pk-' + st, x.v.why); }).join('') + '</div></div>' : '';
+      };
       return '<div class="gl-row" data-place="' + place + '"><div class="gl-h"><strong>' + title + '</strong>' + withOther(place) + '</div><div class="pair-lists">' +
-        (ok.length ? '<div class="pl-row"><span class="pl-lab ok">✓ goes with it</span><div class="gl-chips">' + ok.map(function (x) { return chip(x.c, 'pk-ok', x.v.why); }).join('') + '</div></div>' : '') +
-        (meh.length ? '<div class="pl-row"><span class="pl-lab meh">! with care</span><div class="gl-chips">' + meh.map(function (x) { return chip(x.c, 'pk-meh', x.v.why); }).join('') + '</div></div>' : '') +
-        (no.length ? '<div class="pl-row"><span class="pl-lab no">✕ not with it</span><div class="gl-chips">' + no.map(function (x) { return chip(x.c, 'pk-no', x.v.why); }).join('') + '</div></div>' : '') +
-        '</div></div>';
+        row('ok', '✓ goes with it') + row('meh', '! with care') + row('no', '✕ not with it') + '</div></div>';
     };
-    const f = S.face.find(function (c) { return c.hex === pairFace; });
-    const trios = tested();
-    box.innerHTML = '<h3>What goes together</h3>' +
-      V.say('<p class="small muted">Your core palette says what suits you, one colour at a time. Choose one for near the face, and every other core colour is tried with it as an accent and below the belt, by the same rules as the study. Point at a colour for the reason.</p>', '<p class="small muted">Your core palette says what suits you, one colour at a time. Choose one for near the face, and every other core colour is tried with it as an accent and below the belt, by the same rules as the study. Tap a colour for the reason.</p>') +
-      '<div class="gl-chips pair-pick" role="radiogroup" aria-label="Colour near the face">' + S.face.map(function (c) { return chip(c, c.hex === pairFace ? 'on' : '', null, ' role="radio" aria-checked="' + (c.hex === pairFace) + '"'); }).join('') + '</div>' +
-      // said once here rather than in every note (skin.js leaves it out of the study's)
-      '<p class="small muted">A clash with your skin fails an outfit only when it holds for every skin close to yours; one that depends on your exact skin is a note.</p>' +
-      '<p class="pair-for">With <strong>' + esc(f.name) + '</strong> near the face:</p>' +
-      group('Accent (tie, scarf, pocket square)', sort('accent'), 'accent') + group('Below the belt', sort('below'), 'below') +
-      '<div class="pair-actions"><button type="button" class="btn ghost small" id="pairToStudy">Put ' + esc(f.name) + ' in the study, near the face</button></div>' +
-      (trios.length ? '<h4 class="outfit-h">Tested combinations from your core palette</h4><ul class="combos trios">' + trios.map(function (t, i) {
-        return '<li><button type="button" class="combo-open" data-t="' + i + '" title="Put it in the study"><span class="combo-sw"><i style="background:' + t.face.hex + '"></i><i style="background:' + t.accent.hex + '"></i><i style="background:' + t.below.hex + '"></i></span>' +
-          '<span class="combo-name">' + esc(t.face.name) + ', ' + esc(t.accent.name) + ' accent, ' + esc(t.below.name) + ' below</span><span class="combo-m ok">✓</span></button></li>';
-      }).join('') + V.say('</ul><p class="small muted">Each passes every rule of the study: near the face, the accent, below the belt. Click one to put it in the study, then save it or send it to the Dresser. To test any other pair yourself, put a colour in the study, choose another place, and read the palette: a plain swatch goes with what is there, "!" bends a rule, struck through clashes.</p>', '</ul><p class="small muted">Each passes every rule of the study: near the face, the accent, below the belt. Tap one to put it in the study, then save it or send it to the Dresser. To test any other pair yourself, put a colour in the study, choose another place, and read the palette: a plain swatch goes with what is there, "!" bends a rule, struck through clashes.</p>') : '');
-    $$('.pair-pick button', box).forEach(function (b) { b.addEventListener('click', function () { pairPick.hex = b.dataset.hex; renderPairs(); }); });
-    // the colour goes into the study beside this face colour; the study's other place stays,
-    // unless the study had another colour near the face, when it is emptied with it
-    $$('.pair-lists button', box).forEach(function (b) {
-      b.addEventListener('click', function () {
-        const place = b.closest('.gl-row').dataset.place, st = study();
-        if (st.face !== pairFace) { PLACES.forEach(function (p) { st[p.key] = null; }); st.face = pairFace; $('#comboName').value = ''; }
-        previewColour(null); selectPlaceColour(place, b.dataset.hex);
-      });
-    });
-    $('#pairToStudy').addEventListener('click', function () { selectPlaceColour('face', pairFace); });
-    $$('.trios .combo-open', box).forEach(function (b) {
-      b.addEventListener('click', function () {
-        const t = trios[+b.dataset.t], st = study();
-        st.face = t.face.hex; st.accent = t.accent.hex; st.below = t.below.hex; st.active = 'accent'; $('#comboName').value = '';
-        save(); renderStudy(); renderCombos(); markPalette(); renderTester(); renderStudySum(); V.syncChart();
-        $('#study').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      });
-    });
+    const name = coreSets().face.find(function (c) { return c.hex === face; }).name;
+    return '<p class="pair-for">With <strong>' + esc(name) + '</strong> near the face:</p>' +
+      group('Accent (tie, scarf, pocket square)', 'accent') + group('Below the belt', 'below') +
+      '<div class="pair-actions"><button type="button" class="btn ghost small" id="pairToStudy">Put ' + esc(name) + ' in the study, near the face</button></div>';
   }
+  function triosHtml(trios) {
+    return trios.length ? '<h4 class="outfit-h">Tested combinations from your core palette</h4><ul class="combos trios">' + trios.map(function (t, i) {
+      return '<li><button type="button" class="combo-open" data-t="' + i + '" data-k="' + [t.face.hex, t.accent.hex, t.below.hex].join('|') + '" title="Put it in the study"><span class="combo-sw"><i style="background:' + t.face.hex + '"></i><i style="background:' + t.accent.hex + '"></i><i style="background:' + t.below.hex + '"></i></span>' +
+        '<span class="combo-name">' + esc(t.face.name) + ', ' + esc(t.accent.name) + ' accent, ' + esc(t.below.name) + ' below</span><span class="combo-m ok">✓</span></button></li>';
+    }).join('') + V.say('</ul><p class="small muted">Each passes every rule of the study: near the face, the accent, below the belt. Click one to put it in the study, then save it or send it to the Dresser. To test any other pair yourself, put a colour in the study, choose another place, and read the palette: a plain swatch goes with what is there, "!" bends a rule, struck through clashes.</p>', '</ul><p class="small muted">Each passes every rule of the study: near the face, the accent, below the belt. Tap one to put it in the study, then save it or send it to the Dresser. To test any other pair yourself, put a colour in the study, choose another place, and read the palette: a plain swatch goes with what is there, "!" bends a rule, struck through clashes.</p>') : '';
+  }
+  // one listener for the whole panel: its parts are redrawn at different times
+  $('#pairs').addEventListener('click', function (e) {
+    const b = /** @type {HTMLElement} */ (e.target).closest('button'), face = shown.face; if (!b) return;
+    if (b.closest('.pair-pick')) { pairPick.hex = b.dataset.hex; tapped = true; renderPairs(); }
+    else if (b.id === 'pairToStudy') selectPlaceColour('face', face);
+    else if (b.closest('.pair-lists')) {
+      // the colour goes into the study beside this face colour; the study's other place stays,
+      // unless the study had another colour near the face, when it is emptied with it
+      const place = /** @type {HTMLElement} */ (b.closest('.gl-row')).dataset.place, st = study();
+      if (st.face !== face) { PLACES.forEach(function (p) { st[p.key] = null; }); st.face = face; $('#comboName').value = ''; }
+      previewColour(null); selectPlaceColour(place, b.dataset.hex);
+    } else if (b.closest('.trios')) {
+      const t = shown.trios[+b.dataset.t], st = study();
+      st.face = t.face.hex; st.accent = t.accent.hex; st.below = t.below.hex; st.active = 'accent'; $('#comboName').value = '';
+      save(); renderStudy(); renderCombos(); markPalette(); renderTester(); renderStudySum(); V.syncChart();
+      $('#study').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  });
   /* Put a colour in one place of the study and select that place. */
   function selectPlaceColour(place, hex) {
     const st = study(); st[place] = hex; st.active = place; save();

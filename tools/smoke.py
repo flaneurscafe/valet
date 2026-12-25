@@ -18,6 +18,7 @@ Run from the project folder:          python tools/smoke.py
                                       python tools/smoke.py --summer --page <dir>/index.html   (another tree's page)
                                       python tools/smoke.py --pairs    (only What goes together's opening colour; --page too)
                                       python tools/smoke.py --erase    (only what erasing leaves; --page too)
+                                      python tools/smoke.py --slices   (only What goes together worked out in slices; --page too)
                                       python tools/smoke.py --erase --firefox   (the same in Firefox; python -m playwright install firefox)
 Exit code 1 if there was an error, or the page never finished (tools/settle.py).
 The mutation check of the Summer skin control (1.47): on 1.46's page it must fail, for its disabled "My own"
@@ -25,6 +26,7 @@ and missing choices:  git archive v1.46 | tar -x -C <dir>, then the last command
 The mutation check of the summer photo: take 1.44's fix (skinWhite, in skinKey) out of a copy's js/engine.js; only
 the photo without paper must fail.
 The mutation check of the opening colour (1.48): --pairs on 1.47's page must fail.
+The mutation checks of the slices (1.50): --slices on 1.49's page must fail; the others are in verify/README.md.
 """
 import json, pathlib, struct, sys, zlib
 from playwright.async_api import async_playwright
@@ -37,6 +39,7 @@ PAGE = INDEX.as_uri()
 SUMMER_ONLY = '--summer' in sys.argv
 PAIRS_ONLY = '--pairs' in sys.argv
 ERASE_ONLY = '--erase' in sys.argv
+SLICES_ONLY = '--slices' in sys.argv
 FIREFOX = '--firefox' in sys.argv
 SKIP = r'/delete|remove|clear|reset|import|export|print|save|photo|undo|start over/i'
 
@@ -345,6 +348,139 @@ async def erasing(browser, ctx):
     for c in contexts: await c.close()
     return errs
 
+# What goes together, worked out a little at a time (1.50). GATE holds the messages between its slices (js/ui/palette.js,
+# nextSlice), so a change can be made at a chosen point of the work, whatever the machine is doing, and every state in
+# between can be looked at. On the phone's window: there the panel is longest, and a jump shows most.
+GATE = """(() => { const G = window.__gate = { hold: false, kept: [], ran: 0 }, P = MessagePort.prototype, post = P.postMessage;
+  P.postMessage = function (...a) { if (G.hold) G.kept.push([this, a]); else post.apply(this, a); };
+  G.step = async n => { for (let i = 0; i < n && G.kept.length; i++) { const [p, a] = G.kept.shift(); G.ran++; post.apply(p, a); await new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => r(); post.call(c.port2, 0); }); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); } };
+  G.open = () => { G.hold = false; G.kept.splice(0).forEach(([p, a]) => post.apply(p, a)); }; })()"""
+# what the panel shows: the lists (with the colour they are for) and the combinations, as text; and where things are (foot: how long
+# the page is, since on a phone the panel is the last thing on it: whatever came after it would move with that)
+PANEL = """() => { const box = document.querySelector('#pairs'), t = s => [...box.querySelectorAll(s)].map(e => e.innerText).join(' '), f = document.activeElement, e = box.querySelector('.pair-pick .on');
+  return { lists: t('.pair-for') + t('.pair-lists'), trios: t('.trios'), on: e && e.dataset.hex, says: t('.pal-checking') ? 'checking' : /Working out/.test(box.innerText) ? 'working' : '', dim: !!box.querySelector('.waiting'),
+    foot: document.documentElement.scrollHeight, y: Math.round(scrollY), heard: document.querySelector('#pairsSay') ? document.querySelector('#pairsSay').textContent : '', at: box.contains(f) ? (f.id || f.dataset.hex || f.dataset.k) : f.tagName, busy: !!window.VAPP.pairsWorking }; }"""
+async def slicing(browser, ctx):
+    errs = []; page = serve(INDEX.parent); contexts = []
+    async def window(stored=None, first=None):
+        c = await browser.new_context(**ctx); contexts.append(c); pg = await c.new_page()
+        pg.on('pageerror', lambda e: errs.append('error: ' + str(e)))
+        pg.on('console', lambda m: errs.append('console: ' + m.text) if m.type == 'error' else None)
+        if stored: await pg.add_init_script('if (!localStorage.length) { const s = ' + json.dumps(stored) + '; Object.keys(s).forEach(k => localStorage.setItem(k, s[k])); }')
+        await pg.add_init_script(GATE)
+        if first: await pg.add_init_script(first)
+        await arm(pg); await pg.goto(page); await settled(pg, 'opening the page', skin=False); await pg.evaluate(NO_WINDOWS); return pg
+    now = lambda pg: pg.evaluate(PANEL)
+    async def opened(pg, skin=True): await pg.evaluate("() => { window.VAPP.showTab('colour'); window.VAPP.showPalPane('pairs'); }"); await settled(pg, 'What goes together', '#pairs .pair-lists', skin=skin); await pg.evaluate("window.scrollTo(0, 300)"); return await now(pg)
+    async def fresh(pg, what):
+        """The same profile, study and season in a new window: what the panel must end on."""
+        q = await window(await pg.evaluate(STORE_NOW)); r = await opened(q); contexts.remove(q.context); await q.context.close(); return r
+    SEASON = "s => document.querySelector('#season button[data-season=' + s + ']').click()"
+    FACE = "h => document.querySelector('#pairs .pair-pick [data-hex=\"' + h + '\"]').click()"
+    hold = lambda pg: pg.evaluate("window.__gate.hold = true"); step = lambda pg, n=1: pg.evaluate("n => window.__gate.step(n)", n)
+    async def rest(pg, what):
+        """The rest of the work, one slice at a time: every state of the panel until it ends."""
+        seen = [await now(pg)]
+        for _ in range(3000):
+            if not await pg.evaluate("window.__gate.kept.length"): break
+            await step(pg); s = await now(pg)
+            if s != seen[-1]: seen.append(s)
+        await pg.evaluate("window.__gate.open()"); await settled(pg, what); seen.append(await now(pg)); return seen
+    same = lambda a, b: a['lists'] == b['lists'] and a['trios'] == b['trios'] and a['on'] == b['on']
+    def case(what, bad):
+        bad = sorted(set(bad)); part(f'What goes together in slices: {what}, ' + (f'{len(bad)} problems' if bad else 'as it should')); errs.extend(f'What goes together in slices, {what}: {b}' for b in bad)
+
+    pg = await window(); await pg.evaluate("document.querySelector('#welcomeDemo').click()"); winter = await opened(pg)
+    if not winter['trios'] or not winter['lists']: errs.append('What goes together in slices: nothing on the panel, so this proves nothing')
+    # a change of season with nothing else: the old lists go at once, nothing under the panel moves until the end
+    ends = {}
+    for s in ['summer', 'winter']:
+        await pg.evaluate(SEASON, s); await settled(pg, s); ends[s] = await fresh(pg, s)
+    was = await now(pg); await hold(pg); await pg.evaluate(SEASON, 'summer'); seen = await rest(pg, 'summer'); end = ends['summer']; bad = []
+    if len(seen) < 4: bad.append(f'only {len(seen)} states seen, so this proves nothing')
+    if was['lists'] == end['lists']: bad.append('both seasons give the same lists, so this proves nothing')
+    if any(s['lists'] not in ('', end['lists']) or s['trios'] not in ('', end['trios']) for s in seen): bad.append('the old season\'s lists or combinations are still on the page')
+    if seen[0]['says'] == '': bad.append('nothing says that they are being worked out')
+    if not same(seen[-1], end) or seen[-1]['says']: bad.append('it does not end as a fresh load does')
+    if any(s['foot'] != was['foot'] for s in seen[:-1] if s['busy']): bad.append(f"what is under the panel moves before the end: {sorted({s['foot'] for s in seen if s['busy']})}, from {was['foot']}")
+    if len({s['y'] for s in seen if s['busy']} | {was['y']}) > 1: bad.append('the page scrolls by itself')
+    case('a new season', bad)
+    # changed again part-way, after 0, 1, 2... slices: another season, a study colour with it, another profile
+    bad = []; mid = 0
+    for n in [0, 1, 2, 3, 5, 8, 13, 21]:
+        for s in ['summer', 'winter']:   # summer first, left after n slices for winter, and the other way round
+            other = 'winter' if s == 'summer' else 'summer'
+            await pg.evaluate(SEASON, 'autumn'); await settled(pg, 'autumn'); await hold(pg); await pg.evaluate(SEASON, s); await step(pg, n); mid += (await now(pg))['busy']
+            await pg.evaluate(SEASON, other); seen = await rest(pg, other)
+            if any(x['lists'] not in ('', ends[other]['lists']) or x['trios'] not in ('', ends[other]['trios']) for x in seen): bad.append(f'{s} left for {other}: lists of {s} are shown for {other}')
+            if not same(seen[-1], ends[other]): bad.append(f'{s} left for {other}: not what a fresh load shows')
+    if mid < 12: bad.append(f'only {mid} of 16 changes came part-way, so this proves little')
+    await pg.evaluate(SEASON, 'winter'); await settled(pg, 'winter'); await hold(pg); await pg.evaluate(SEASON, 'summer'); await step(pg, 4)
+    await pg.locator('#importInput').set_input_files({'name': 'p.json', 'mimeType': 'application/json', 'buffer': json.dumps(PHOTO).encode()}); await pg.wait_for_function("h => window.VAPP.state.samples.skin === h", arg=PHOTO['samples']['skin'])
+    a = await now(pg); await pg.evaluate("window.__gate.open()"); await settled(pg, 'a file part-way'); b = await now(pg)
+    if a['lists'] in (winter['lists'], ends['summer']['lists']) or not same(b, await fresh(pg, 'the file')): bad.append('a file opened part-way: the old profile\'s lists are shown or kept')
+    # the palette card printed part-way: it finishes the work, and is the card printed once all is done
+    PRINT = "() => { window.print = () => {}; document.querySelector('#printCardBtn').click(); return document.querySelector('#printCard').innerText; }"
+    await pg.evaluate(SEASON, 'autumn'); await settled(pg, 'autumn'); await hold(pg); await pg.evaluate(SEASON, 'winter'); await step(pg, 3); part_way = (await now(pg))['busy']; early = await pg.evaluate(PRINT); seen = await rest(pg, 'printed part-way')
+    if not part_way or not early or early != await pg.evaluate(PRINT) or not same(seen[-1], await fresh(pg, 'printed part-way')): bad.append(f'the card printed part-way ({part_way}) is not the one printed at the end, or the panel is wrong after it')
+    case('changed part-way', bad)
+    # another colour near the face: marked at once, its lists follow, a second tap cancels the first
+    pg = await window(); await pg.evaluate("document.querySelector('#welcomeDemo').click()"); was = await opened(pg); faces = await pg.evaluate(FACES); bad = []
+    want = {}
+    for h in [faces[-1], faces[-2]]:
+        await pg.evaluate("h => { const V = window.VAPP; V.state.study.accent = V.state.study.below = null; V.state.study.face = h; V.save(); }", h); want[h] = (await fresh(pg, h))['lists']
+    await pg.evaluate("() => { window.VAPP.state.study.face = '#c3d7ee'; window.VAPP.save(); }"); q = await window(await pg.evaluate(STORE_NOW)); was = await opened(q); await hold(q)
+    await q.evaluate(FACE, faces[-1]); a = await now(q); await step(q, 1); b = await now(q); await q.evaluate(FACE, faces[-2]); c = await now(q); seen = await rest(q, 'two taps')
+    if a['on'] != faces[-1] or c['on'] != faces[-2]: bad.append(f"the tapped colour is not marked at once ({a['on']}, {c['on']})")
+    if not (a['busy'] and b['busy'] and c['busy']): bad.append('the work was over before the second tap, so this proves nothing')
+    if any(s['lists'] not in (was['lists'], want[faces[-2]]) for s in [a, b, c] + seen): bad.append('lists that are neither the old colour\'s nor the new one\'s are shown')
+    if not all(s['dim'] for s in [a, b, c]): bad.append('the lists of the colour before are not dimmed')
+    if seen[-1]['lists'] != want[faces[-2]] or seen[-1]['trios'] != was['trios'] or seen[-1]['dim']: bad.append('it does not end on the second colour\'s lists')
+    if any(s['foot'] != was['foot'] for s in [a, b, c] + [s for s in seen if s['busy']]): bad.append('what is under the panel moves before the end')
+    case('another colour near the face', bad)
+    # the keyboard's place: on the colour pressed, on a list's button that puts a colour in the study, on a combination
+    bad = []; press = lambda s: q.evaluate("s => { const b = document.querySelector(s); b.focus({ preventScroll: true }); }", s)
+    for h in [faces[2], faces[3]]:
+        await hold(q); await press('#pairs .pair-pick [data-hex="' + h + '"]'); await q.keyboard.press('Enter'); s = await rest(q, 'a key')
+        if [x['at'] for x in s if x['at'] != h] or s[-1]['on'] != h: bad.append(f"Enter on a colour near the face: the focus goes to {sorted({x['at'] for x in s} - {h})}")
+    for place in ['accent', 'below']:
+        sel = f'#pairs .gl-row[data-place={place}] .pk-ok'; h = await q.evaluate("s => document.querySelector(s).dataset.hex", sel)
+        await hold(q); await press(sel); await q.keyboard.press('Enter'); s = await rest(q, 'a key on a list')
+        if [x['at'] for x in s if x['at'] != h]: bad.append(f"Enter on a colour of the lists: the focus goes to {sorted({x['at'] for x in s} - {h})}")
+    k = await q.evaluate("() => { const b = document.querySelectorAll('#pairs .trios button')[1]; b.focus({ preventScroll: true }); return b.dataset.k; }"); await hold(q); await q.keyboard.press('Enter'); s = await rest(q, 'a key on a combination')
+    if [x['at'] for x in s if x['at'] != k]: bad.append(f"Enter on a combination: the focus goes to {sorted({x['at'] for x in s} - {k})}")
+    case('the keyboard\'s place', bad)
+    # what a screen reader hears: that it is being worked out, if it takes more than 300 ms, then that it is ready
+    bad = []; heard = []; role = await q.evaluate("() => { const e = document.querySelector('#pairsSay'); return e && e.getAttribute('role') + ' ' + !!e.offsetParent; }")
+    for s in ['summer', 'winter']: await q.evaluate(SEASON, s); await settled(q, s)   # summer's skin check, over before it is listened to
+    await q.evaluate("() => { document.querySelector('#pairsSay').textContent = ''; }"); await hold(q); await q.evaluate(SEASON, 'summer'); heard.append((await now(q))['heard']); await q.wait_for_timeout(500); heard.append((await now(q))['heard']); await rest(q, 'heard'); heard.append((await now(q))['heard'])
+    if role != 'status true' or heard != ['', 'Working out which of your core colours go together…', 'What goes together is ready.']: bad.append(f'it hears {heard} ({role})')
+    case('what a screen reader hears', bad)
+    # worked out with another tab open, then shown complete as soon as the Palette opens
+    bad = []; await q.evaluate("window.VAPP.showTab('you')"); await q.evaluate(SEASON, 'autumn'); await settled(q, 'on another tab'); await hold(q); await q.evaluate("() => { window.VAPP.showTab('colour'); }"); a = await now(q); await q.evaluate("window.__gate.open()"); await settled(q, 'the Palette')
+    if a['busy'] or not same(a, await fresh(q, 'autumn')): bad.append('it is not complete when the Palette opens')
+    # and a season changed there, the Palette opened before any of it is done
+    await q.evaluate("window.VAPP.showTab('you')"); await hold(q); await q.evaluate(SEASON, 'winter'); await q.evaluate("window.VAPP.showTab('colour')"); s = await rest(q, 'opened early'); f = await fresh(q, 'winter')
+    if any(x['lists'] not in ('', f['lists']) for x in s) or not same(s[-1], f): bad.append('opened early, it shows the season before')
+    case('changed on another tab', bad)
+    # the background skin check ends: the lists stay, under the Palette's line, and change once
+    pg = await window(first=ANSWER); await pg.evaluate("document.querySelector('#welcomeDemo').click()"); was = await opened(pg, skin=False); await hold(pg); going = await pg.evaluate("() => !!window.VAPP.skinChecking"); bad = []
+    await pg.wait_for_function("() => !window.VAPP.skinChecking", timeout=180000); seen = await rest(pg, 'the check\'s answer'); f = await fresh(pg, 'after the check'); ran = await pg.evaluate("window.__gate.ran")
+    if not going or ran < 4 or not any(s['busy'] for s in seen): bad.append(f'the check was over before ({not going}) or the work was not seen ({ran} slices), so this proves nothing')
+    if was['says'] != 'checking': bad.append('nothing says that the check is running')
+    if was['lists'] == seen[-1]['lists']: bad.append('the answer changes nothing, so this proves nothing')
+    if any(not same(s, was) or s['says'] != 'checking' for s in seen if s['busy']): bad.append('the lists do not stay, marked, until the new ones are ready')
+    if any(s['foot'] != was['foot'] for s in seen if s['busy']): bad.append('what is under the panel moves before the end')
+    if not same(seen[-1], f) or seen[-1]['says']: bad.append('it does not end as a fresh load does')
+    if seen[-1]['heard'] != 'What goes together is worked out again for your exact skin.': bad.append(f"a screen reader hears {seen[-1]['heard']!r}")
+    # and with a tap in between: the new colour is marked at once, the Palette's line stays until the combinations are new too
+    pg = await window(first=ANSWER); await pg.evaluate("document.querySelector('#welcomeDemo').click()"); was = await opened(pg, skin=False); await hold(pg); await pg.wait_for_function("() => !window.VAPP.skinChecking", timeout=180000); await step(pg, 3)
+    h = [x for x in await pg.evaluate(FACES) if x != was['on'] and x != GREY][-1]; await pg.evaluate(FACE, h); a = await now(pg); seen = await rest(pg, 'a tap after the check')
+    if a['on'] != h or any(s['says'] != 'checking' for s in [a] + seen if s['busy']) or seen[-1]['says'] or seen[-1]['on'] != h or seen[-1]['trios'] != f['trios']: bad.append('a colour tapped before the new lists are ready: it is not marked at once, or the end is wrong')
+    case('the skin check ends', bad)
+    for c in contexts: await c.close()
+    return errs
+
 async def run(browser, name, ctx):
     c = await browser.new_context(**ctx); pg = await c.new_page(); errs = []
     done = lambda: settled(pg, f'{name}, after a click')   # every read waits for the page to finish (tools/settle.py), never a fixed time
@@ -437,11 +573,12 @@ async def main():
     errs = []
     async with async_playwright() as p:
         b = await (p.firefox if FIREFOX else p.chromium).launch()
-        if not SUMMER_ONLY:   # on the wide window only: nothing in it depends on the width
-            for c in ([] if ERASE_ONLY else [pair_face]) + ([] if PAIRS_ONLY else [erasing]):
-                try: errs += await c(b, VIEWS[0][1])
+        if not SUMMER_ONLY:   # on one window only: nothing in the first two depends on the width
+            for only, c, view in [(PAIRS_ONLY, pair_face, 0), (ERASE_ONLY, erasing, 0), (SLICES_ONLY, slicing, 1)]:
+                if not only and (PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY): continue
+                try: errs += await c(b, VIEWS[view][1])
                 except NotSettled as e: errs.append(str(e))
-        for name, ctx in [] if PAIRS_ONLY or ERASE_ONLY else VIEWS:
+        for name, ctx in [] if PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY else VIEWS:
             errs += await run(b, name, ctx)
             try: errs += await summer_photo(b, name, ctx)
             except NotSettled as e: errs.append(str(e))   # the problems found before it are still listed
