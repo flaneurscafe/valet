@@ -741,4 +741,4 @@ Until 1.52 the Skin, Hair and Eyes boxes on the You tab started from the photo's
 
 **The headings.** `tools/smoke.py --how` follows the 23 links in the contents of How it works on both windows: on 1.51's phone window 22 hide the heading, on 1.52's none.
 
-**The records.** `tests/flows.json` differs in its first step on each window only: the study starts empty. `tests/palette.json` gains the new field `photoNote` in its seven profiles; no tier, mark, list or card differs.
+**The records.** `tests/flows.json` differs in its first step on each window only: the study starts empty. `tests/palette.json` gains the new field `photoNote` in its seven profiles; no tier, mark, list or card differs. `tests/fixes.json` gains the same field in its one profile (added after the first release run on 1.52 stopped at it); none of its 180 cases differs.
