@@ -7,7 +7,7 @@
   'use strict';
   const V = window.VAPP;
   const { $, $$, D, E, HELPER_TEXT, MEASURES, SAMPLERS, VC, esc, infoBtn, save, showTab } = V;
-  Object.assign(V, { coreRows, refreshEffects, renderHair, renderMeasures, renderProfileCard, renderSamplers, renderSeason, showGuide });
+  Object.assign(V, { coreRows, refreshEffects, renderHair, renderMeasures, profileCardLater, renderProfileCard, showProfileCard, renderSamplers, renderSeason, showGuide });
 
   /* ---------- Samplers ----------
      Each feature can come from the photo or be chosen by name. A name stands for a typical colour
@@ -555,7 +555,9 @@
      at the face moves. Shown on the profile card. */
   function seasonCompare() {
     if (!V.state.samples.skin) return '';
-    const w = E.analyseProfile(E.seasonProfile(V.state, 'winter')), su = E.analyseProfile(E.seasonProfile(V.state, 'summer'));
+    // the season shown is one of the two readings already (spring has winter's skin): worked out once, not again (1.51)
+    const at = function (season) { return E.SKIN_OF[V.state.season] === season ? V.analysis : E.analyseProfile(E.seasonProfile(V.state, season)); };
+    const w = at('winter'), su = at('summer');
     if (!w || !su) return '';
     const groups = window.VSTUDY.tierMoves(w, su, D.colours, { a: 'winter', b: 'summer' });
     const n = groups.reduce(function (s, g) { return s + g.items.length; }, 0);
@@ -718,7 +720,7 @@
   }
   function nextCheck(a) {
     if (a.eyeClass === 'unconfirmed') return '<strong>Next:</strong> confirm your eye colour under Eyes. The photo suggests ' + esc(namedLabel('eyes', { id: a.eyeGuess }).toLowerCase()) + ', but a photo can misread eye colour; until you confirm it, your eyes do not set warm or cool.';
-    const scored = D.colours.map(function (c) { return E.scoreColour(c.hex, a); });
+    const scored = D.colours.map(function (c) { return E.scoreCached(c.hex, a); });
     const n = function (k) { return scored.filter(function (x) { return x[k]; }).length; };
     const opts = [['checkDaylight', 'the cool-against-warm check'], ['checkClarity', 'the vivid-against-greyed check'], ['checkPale', 'a colour as light as your skin against white']]
       .map(function (o) { return { n: n(o[0]), name: o[1] }; }).filter(function (o) { return o.n; }).sort(function (x, y) { return y.n - x.n; });
@@ -728,7 +730,15 @@
     return '<strong>Next check that would change most:</strong> ' + opts[0].name + ' (' + opts[0].n + ' colour' + (opts[0].n > 1 ? 's' : '') + ' near the face), under Daylight tests.' +
       (opts.length > 1 ? ' Then ' + opts.slice(1).map(function (o) { return o.name + ' (' + o.n + ')'; }).join(', ') + '.' : '') + skinNote;
   }
+  /* The card scores the library for two readings, so it is worked out only while the You tab is open (1.51; until then
+     after every change, whatever tab was open). After a change on another tab the old card is taken off at once and the
+     new one drawn when the tab is opened (core.js, showTab), so an old card can never be seen. */
+  let cardDue = false;
+  function profileCardLater() { cardDue = true; $('#profileCard').innerHTML = ''; }
+  function showProfileCard() { if (cardDue) renderProfileCard(); }
   function renderProfileCard() {
+    if (V.activeTab !== 'you') { profileCardLater(); return; }
+    cardDue = false;
     renderPaleTest();
     const card = $('#profileCard');
     if (!V.analysis) {

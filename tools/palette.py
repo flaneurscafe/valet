@@ -88,6 +88,7 @@ READ = r"""async () => {
   window.print = () => {};
   document.querySelector('#printCardBtn').click();
   out.card = txt(document.querySelector('#printCard')).split(today).join('TODAY');
+  V.showTab('you');   // the profile card is worked out on its own tab only (1.51)
   out.profile = txt(document.querySelector('#profileCard'));
   return out;
 }"""

@@ -283,6 +283,7 @@
     if (name === 'outfit') VWARD.render();
     if (name === 'proportion') V.renderProportion();
     if (name === 'fit') V.renderFit();
+    if (name === 'you' && V.showProfileCard) V.showProfileCard();   // worked out only while this tab is open (you.js, 1.51)
     if (name === 'you' && V.onYou) V.onYou();   // the start card, the first time (main.js)
     V.mountChart();
     try { history.replaceState(null, '', '#' + name + (name === 'colour' && V.palPane && V.palPane !== 'colours' ? '/' + V.palPane : '')); } catch (e) { /* file:// */ }

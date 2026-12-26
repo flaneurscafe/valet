@@ -77,7 +77,7 @@
   }
   const selHex = function () { return (study()[study().active] || '').toLowerCase(); };
   function renderPalette() {
-    const scored = D.colours.map(function (c) { return Object.assign({ name: c.name, family: c.family }, E.scoreColour(c.hex, V.analysis)); });
+    const scored = D.colours.map(function (c) { return Object.assign({ name: c.name, family: c.family }, E.scoreCached(c.hex, V.analysis)); });
     const sel = selHex();
     // by tier, colours alike on cloth are one swatch; by family, every library colour is shown
     const sw = function (items, merge) { return '<div class="swatches">' + (merge ? ST.mergeNear(items).map(function (m) { return swatchHtml(m.s, sel, m.also); }) : items.map(function (s) { return swatchHtml(s, sel); })).join('') + '</div>'; };
@@ -728,6 +728,12 @@
   }
   // which lists: the colour near the face, and the study's other places when it has that colour there
   function listsFor(face, st) { return [face].concat(st.face === face ? [st.accent || '', st.below || ''] : []).join('|'); }
+  // ahead of need: the library scored, then the lists for the colour they will open on, asked without choosing it (a copy of the choice)
+  function* aheadSteps(a) {
+    yield* ST.scoreSteps(a);
+    const st = Object.assign({}, V.state.study), face = ST.faceFor(Object.assign({}, pairPick), st.face, a);
+    return yield* ST.bothSteps(face, st, a, nameOf, pairCache);
+  }
   const nothing = function () { /* worked out ahead of need: nothing to draw */ };
   function warmPairs() {
     if (job && job.a === V.analysis) return;
@@ -737,9 +743,7 @@
         idleLater = 0;
         if (!V.analysis || job) return;
         fresh(); if (pairCache.trios) return;
-        // the colour the lists will open on, asked without choosing it: a copy of the choice
-        const st = Object.assign({}, V.state.study), face = ST.faceFor(Object.assign({}, pairPick), st.face, V.analysis);
-        startPairs({ a: V.analysis, lists: ST.bothSteps(face, st, V.analysis, nameOf, pairCache), sig: '', draw: nothing, end: nothing });
+        startPairs({ a: V.analysis, lists: aheadSteps(V.analysis), sig: '', draw: nothing, end: nothing });
       };
       if (window.requestIdleCallback) idleLater = requestIdleCallback(run, { timeout: 2000 }); else run();
     }, 600);

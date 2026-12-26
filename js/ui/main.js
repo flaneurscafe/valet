@@ -66,7 +66,7 @@
      palette is rebuilt from it with the current rules, and any colour whose tier differs from the
      saved palette is listed. A file with a palette but no colouring gets its colouring from the
      palette, as set by hand. */
-  const VERSION = '1.50';
+  const VERSION = '1.51';
   function paletteFor(season) {
     const a = E.analyseProfile(E.seasonProfile(V.state, season)); if (!a) return null;
     const r1 = function (x) { return Math.round(x * 10) / 10; };
@@ -278,7 +278,7 @@
     renderSeason();
     if (!starting || V.stored) save();   // opening the page with nothing stored stores nothing (1.49)
     if (!keepSamplers) renderSamplers(); else refreshEffects();
-    renderProfileCard();
+    if (starting) V.profileCardLater(); else renderProfileCard();   // at the start the tab is not known yet: drawn after route, below (1.51)
     if ($('#tab-colour').classList.contains('active')) renderColour();
     if (V.activeTab === 'outfit') VWARD.render();
     mountChart();
@@ -330,6 +330,7 @@
   });
   window.addEventListener('beforeprint', function () { $$('#howArticle details.sec-more').forEach(function (d) { d.open = true; }); });
   route(hash);
+  if (V.activeTab === 'you') V.showProfileCard();
   window.addEventListener('hashchange', function () { route((location.hash || '').slice(1)); });
   /* ---------- Welcome: what Valet is and how to use it ----------
      Shown once on the first visit, then from the version tag in the masthead. Escape, the close

@@ -19,6 +19,7 @@ Run from the project folder:          python tools/smoke.py
                                       python tools/smoke.py --pairs    (only What goes together's opening colour; --page too)
                                       python tools/smoke.py --erase    (only what erasing leaves; --page too)
                                       python tools/smoke.py --slices   (only What goes together worked out in slices; --page too)
+                                      python tools/smoke.py --card     (only the profile card; --page too)
                                       python tools/smoke.py --erase --firefox   (the same in Firefox; python -m playwright install firefox)
 Exit code 1 if there was an error, or the page never finished (tools/settle.py).
 The mutation check of the Summer skin control (1.47): on 1.46's page it must fail, for its disabled "My own"
@@ -40,6 +41,7 @@ SUMMER_ONLY = '--summer' in sys.argv
 PAIRS_ONLY = '--pairs' in sys.argv
 ERASE_ONLY = '--erase' in sys.argv
 SLICES_ONLY = '--slices' in sys.argv
+CARD_ONLY = '--card' in sys.argv
 FIREFOX = '--firefox' in sys.argv
 SKIP = r'/delete|remove|clear|reset|import|export|print|save|photo|undo|start over/i'
 
@@ -481,6 +483,59 @@ async def slicing(browser, ctx):
     for c in contexts: await c.close()
     return errs
 
+# The profile card (1.51): worked out only while the You tab is open, and each reading scored once. SCORED counts, for each reading
+# (the colouring with its season's skin), how often each library colour is scored: by the engine's own cache, or past it.
+SCORED = """(() => addEventListener('DOMContentLoaded', () => { const E = window.VENGINE, A = E.analyseProfile, C = E.scoreColour, lib = window.VDATA.colours.map(c => c.hex), N = window.__scored = { all: [], direct: [] };
+  const key = a => { const k = JSON.parse(a.skinKey); k.season = E.SKIN_OF[k.season]; return JSON.stringify(k); };
+  E.analyseProfile = function () { const a = A.apply(this, arguments); if (a && a.skinKey) N.all.push(a); return a; };
+  E.scoreColour = function (h, p) { if (p && p.skinKey && lib.includes(h)) N.direct.push(key(p) + h); return C.apply(this, arguments); };
+  N.count = () => { const n = {}, add = k => { n[k] = (n[k] || 0) + 1; }; N.all.forEach(a => lib.forEach(h => { if (a._sc && a._sc[h]) add(key(a) + h); })); N.direct.forEach(add);
+    const v = Object.values(n), r = { scores: v.length, again: v.filter(x => x > 1).length, readings: new Set(N.all.filter(a => a._sc).map(key)).size }; N.all.length = N.direct.length = 0; return r; }; }))()"""
+async def card(browser, ctx):
+    errs = []; page = serve(INDEX.parent); contexts = []
+    async def window(stored=None, at=''):
+        c = await browser.new_context(**ctx); contexts.append(c); pg = await c.new_page()
+        pg.on('pageerror', lambda e: errs.append('error: ' + str(e)))
+        pg.on('console', lambda m: errs.append('console: ' + m.text) if m.type == 'error' else None)
+        if stored: await pg.add_init_script('if (!localStorage.length) { const s = ' + json.dumps(stored) + '; Object.keys(s).forEach(k => localStorage.setItem(k, s[k])); }')
+        await pg.add_init_script(SCORED); await arm(pg); await pg.goto(page + at); await settled(pg, 'opening the page', skin=False); await pg.evaluate(NO_WINDOWS); return pg
+    CARD = "() => document.querySelector('#profileCard').innerHTML"
+    tab = lambda pg, t: pg.evaluate("t => window.VAPP.showTab(t)", t)
+    async def fresh(pg, what):
+        q = await window(await pg.evaluate(STORE_NOW), '#you'); await settled(q, what); r = await q.evaluate(CARD); contexts.remove(q.context); await q.context.close(); return r
+    def case(what, bad): part(f'The profile card: {what}, ' + (f'{len(bad)} problems' if bad else 'as it should')); errs.extend(f'The profile card, {what}: {b}' for b in bad)
+    SEASON = "s => document.querySelector('#season button[data-season=' + s + ']').click()"
+    CHANGES = {'summer': (SEASON, 'summer'), 'autumn': (SEASON, 'autumn'), 'spring': (SEASON, 'spring'), 'winter': (SEASON, 'winter'),
+               'redness': ("v => { const r = document.querySelector('#redness'); r.value = v; r.dispatchEvent(new Event('change', { bubbles: true })); }", 'some'), 'a skin by name': ("() => document.querySelectorAll('.sampler[data-key=skin] [data-pick]')[2].click()", None)}
+    async def start():
+        pg = await window(); await pg.evaluate("document.querySelector('#welcomeDemo').click()"); await tab(pg, 'you'); await settled(pg, 'the demo')
+        await pg.evaluate("() => { const s = document.querySelector('.sampler[data-key=skin]'); if (!s.classList.contains('active')) s.querySelector('.s-head').click(); }"); await settled(pg, 'the skin'); return pg
+    # changed on another tab: the old card is gone at once, and the You tab opens on the new one
+    pg = await start(); bad = []
+    for t, what in [('colour', 'summer'), ('outfit', 'redness'), ('fit', 'winter'), ('how', 'autumn'), ('colour', 'a skin by name'), ('outfit', 'spring')]:
+        old = await pg.evaluate(CARD); await tab(pg, t); await settled(pg, t); await pg.evaluate("window.__scored.count()")
+        await pg.evaluate(*CHANGES[what]); left = await pg.evaluate(CARD); await settled(pg, what); left2 = await pg.evaluate(CARD)
+        r = await pg.evaluate("window.__scored.count()"); await tab(pg, 'you'); now = await pg.evaluate(CARD)
+        if left or left2: bad.append(f'{what} with {t} open: a card is on the hidden tab ({"the old one" if left == old else "another"})')
+        if t in ('fit', 'how') and r['readings'] > 1: bad.append(f'{what} with {t} open: {r["readings"]} readings are scored for a card nobody sees')
+        if now == old or now != await fresh(pg, what): bad.append(f'{what} with {t} open: the You tab does not open on the card a fresh load shows')
+    await tab(pg, 'fit'); old = await pg.evaluate(CARD)
+    await pg.locator('#importInput').set_input_files({'name': 'p.json', 'mimeType': 'application/json', 'buffer': json.dumps(PHOTO).encode()}); await pg.wait_for_function("h => window.VAPP.state.samples.skin === h", arg=PHOTO['samples']['skin']); await settled(pg, 'a file'); left = await pg.evaluate(CARD); await tab(pg, 'you'); now = await pg.evaluate(CARD)
+    if left or now == old or now != await fresh(pg, 'a file'): bad.append('a file opened with Fit open: an old card')
+    case('changed on another tab', bad)
+    # each reading scored once for a change, with the You tab open
+    pg = await start(); bad = []
+    for what in ['summer', 'spring', 'autumn', 'winter', 'redness', 'a skin by name']:
+        await pg.evaluate("window.__scored.count()"); await pg.evaluate(*CHANGES[what]); r = await pg.evaluate("window.__scored.count()"); await settled(pg, what)
+        if r['scores'] < 160: bad.append(f"{what}: only {r['scores']} scores seen, so this proves nothing")
+        if r['again']: bad.append(f"{what}: {r['again']} of {r['scores']} scores are worked out again")
+    case('each reading scored once', bad)
+    # opened at another tab
+    q = await window(await pg.evaluate(STORE_NOW), '#fit'); await settled(q, 'opened at Fit'); left = await q.evaluate(CARD); await tab(q, 'you'); now = await q.evaluate(CARD)
+    case('opened at another tab', ([] if not left else ['the card is worked out for nobody']) + ([] if now and now == await fresh(pg, 'the same') else ['the You tab does not open on its card']))
+    for c in contexts: await c.close()
+    return errs
+
 async def run(browser, name, ctx):
     c = await browser.new_context(**ctx); pg = await c.new_page(); errs = []
     done = lambda: settled(pg, f'{name}, after a click')   # every read waits for the page to finish (tools/settle.py), never a fixed time
@@ -574,11 +629,11 @@ async def main():
     async with async_playwright() as p:
         b = await (p.firefox if FIREFOX else p.chromium).launch()
         if not SUMMER_ONLY:   # on one window only: nothing in the first two depends on the width
-            for only, c, view in [(PAIRS_ONLY, pair_face, 0), (ERASE_ONLY, erasing, 0), (SLICES_ONLY, slicing, 1)]:
-                if not only and (PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY): continue
+            for only, c, view in [(PAIRS_ONLY, pair_face, 0), (ERASE_ONLY, erasing, 0), (SLICES_ONLY, slicing, 1), (CARD_ONLY, card, 0)]:
+                if not only and (PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY): continue
                 try: errs += await c(b, VIEWS[view][1])
                 except NotSettled as e: errs.append(str(e))
-        for name, ctx in [] if PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY else VIEWS:
+        for name, ctx in [] if PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY else VIEWS:
             errs += await run(b, name, ctx)
             try: errs += await summer_photo(b, name, ctx)
             except NotSettled as e: errs.append(str(e))   # the problems found before it are still listed

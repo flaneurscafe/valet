@@ -42,7 +42,7 @@ const BROWSER = {
   'fixes.py': { unit: 'cases', holds: () => record('fixes.json').cases.length },
   'palette.py': { unit: 'parts', holds: () => sum(Object.values(record('palette.json')).map(c => 1 + Object.keys(c.page).length)) },   // each colouring's parts, and its profile
   'flows.py': { unit: 'steps', holds: () => sum(Object.values(record('flows.json')).map(v => v.length)) },
-  'smoke.py': { unit: 'parts', holds: () => 45 }   // 12 on each of two windows, 14 on the wide one only and 7 on the phone's only: a part added there is added here
+  'smoke.py': { unit: 'parts', holds: () => 48 }   // 12 on each of two windows, 17 on the wide one only and 7 on the phone's only: a part added there is added here
 };
 /** What is wrong with a browser tool's run, or null. */
 function wrong(f, code, text) {

@@ -13,13 +13,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Valet — dressing from theory</title>
 <meta name="description" content="Valet: a browser tool that works out which colours suit you from colour science and tailoring theory, and charts an outfit's lightness against your own colouring. Nothing leaves your browser.">
-<link rel="stylesheet" href="css/valet.css?v=1.50">
+<link rel="stylesheet" href="css/valet.css?v=1.51">
 </head>
 <body>
 <header class="masthead">
   <div class="brand">
     <h1>Valet</h1>
-    <p class="tagline">Dressing from theory, not from cases <button type="button" class="ver" id="verTag" title="What Valet is and how to use it">v1.50</button></p>
+    <p class="tagline">Dressing from theory, not from cases <button type="button" class="ver" id="verTag" title="What Valet is and how to use it">v1.51</button></p>
   </div>
   <div class="season-bar"><span class="flabel" id="seasonLabel">Season</span>
     <div class="seg" id="season" role="radiogroup" aria-labelledby="seasonLabel">
@@ -999,6 +999,7 @@
             <li>Until 1.26 the tiers, the colours-that-compete rule and the Palette's study each had their own definition of a neutral.</li>
             <li>Until 1.48 What goes together kept the colour near the face it had opened on as if you had chosen it, so after another profile or another season it could stay on the old one's first colour, where the page opened afresh showed another. The marks under it were right for the profile shown. Since 1.48 a colour nobody chose is worked out again after every change; one chosen by hand is kept while the palette has it, and forgotten when the palette loses it or the profile is replaced; one put near the face in the study is followed as before. Counted over 288 test colourings (<code>verify/pairface.js</code>): left over after 96 of 3,456 season switches before, 0 since. No tier, mark or verdict changes.</li>
             <li>Until 1.50 What goes together was worked out in one go after every change of profile or season, and the page did not answer until it was done: on a phone often a second or more. Meanwhile the lists of the season or profile before stayed on the page with nothing to say so. Since 1.50 it is worked out a little at a time, and the page answers in between. After a change of profile or season the old lists go at once and "Working out" stands in their place. When only the background check of your exact skin has ended, they stay, under the line that says it is running, until the new ones are ready. Another colour near the face is marked at once, and its lists follow. The lists and combinations it ends on are the same as before. No tier, mark or verdict changes.</li>
+            <li>Until 1.51 every change of profile or season worked out the profile card on the You tab, whatever tab was open, and scored the library four times for it although two of the four readings were the same. Since 1.51 each reading is scored once, and the card is worked out when the You tab is open. After a change on another tab the old card is taken off at once and the new one is drawn when you open the You tab. The card itself is unchanged.</li>
             <li>Up to version 1.16 half the high-contrast band was enough for the outfit's range.</li>
             <li>Up to version 1.16 dark trousers under a pale top hid a tonal top in the outfit's contrast.</li>
             <li>Until 1.29 a light-dark step under 80% of the face's bound failed, so a white shirt under a light grey knit, which the Style Guide recommends, was "One fix away" on most faces.</li>
@@ -1272,7 +1273,7 @@
         <summary>What it cannot do</summary>
         <p>A colour reading from a photo is only as good as the light it was taken in. Numbers cannot see one shoulder lower than the other, feel how a cloth hangs, or know how a house cuts its sizes, so the sizes are ranges to take into a fitting room, not a replacement for one. And it covers everyday dress, from casual to evening; the codes of black tie, white tie and morning dress are not checked. How it works, section 1, says more.</p>
       </details>
-      <p class="small muted">Version 1.50. Proportion and Fit are still being refined: their numbers are tailoring rules and survey averages, so treat them as a starting point and trust a garment that fits you.</p>
+      <p class="small muted">Version 1.51. Proportion and Fit are still being refined: their numbers are tailoring rules and survey averages, so treat them as a starting point and trust a garment that fits you.</p>
       <div class="wl-foot" id="welcomeFoot"></div>
       <div class="ov-actions">
         <button type="button" class="btn" id="welcomeStart">Set my colouring</button>
@@ -1309,51 +1310,51 @@
 </div>
 
 <div id="printCard" class="print-card" aria-hidden="true"></div>
-<script src="js/colour.js?v=1.50"></script>
-<script src="js/vision.js?v=1.50"></script>
-<script src="js/patterns.js?v=1.50"></script>
-<script src="js/measure-art.js?v=1.50"></script>
-<script src="js/data.js?v=1.50"></script>
-<script src="js/garments.js?v=1.50"></script>
-<script src="js/rules.js?v=1.50"></script>
-<script src="js/engine.js?v=1.50"></script>
-<script src="js/checks/skin.js?v=1.50"></script>
-<script src="js/checks/contrast.js?v=1.50"></script>
-<script src="js/checks/frame.js?v=1.50"></script>
-<script src="js/checks/colours.js?v=1.50"></script>
-<script src="js/checks/feet.js?v=1.50"></script>
-<script src="js/checks/square.js?v=1.50"></script>
-<script src="js/checks/accents.js?v=1.50"></script>
-<script src="js/checks/pattern.js?v=1.50"></script>
-<script src="js/checks/hat.js?v=1.50"></script>
-<script src="js/checks/whole.js?v=1.50"></script>
-<script src="js/checks/collar.js?v=1.50"></script>
-<script src="js/checks/lines.js?v=1.50"></script>
-<script src="js/checks/accessories.js?v=1.50"></script>
-<script src="js/suggest.js?v=1.50"></script>
-<script src="js/outfit.js?v=1.50"></script>
-<script src="js/dress.js?v=1.50"></script>
-<script src="js/study.js?v=1.50"></script>
-<script src="js/closet.js?v=1.50"></script>
-<script src="js/chart.js?v=1.50"></script>
-<script src="js/body.js?v=1.50"></script>
-<script src="js/proportion.js?v=1.50"></script>
-<script src="js/fit.js?v=1.50"></script>
-<script src="js/ui/why.js?v=1.50"></script>
-<script src="js/ui/photos.js?v=1.50"></script>
-<script src="js/ui/closet.js?v=1.50"></script>
-<script src="js/ui/dresser.js?v=1.50"></script>
-<script src="js/ui/dresser-saved.js?v=1.50"></script>
-<script src="js/ui/dresser-editor.js?v=1.50"></script>
-<script src="js/ui/dresser-acc.js?v=1.50"></script>
-<script src="js/ui/dresser-card.js?v=1.50"></script>
-<script src="js/ui/core.js?v=1.50"></script>
-<script src="js/ui/you.js?v=1.50"></script>
-<script src="js/ui/palette.js?v=1.50"></script>
-<script src="js/ui/chart-host.js?v=1.50"></script>
-<script src="js/ui/fit.js?v=1.50"></script>
-<script src="js/ui/shape.js?v=1.50"></script>
-<script src="js/ui/main.js?v=1.50"></script>
-<script src="js/ui/mobile.js?v=1.50"></script>
+<script src="js/colour.js?v=1.51"></script>
+<script src="js/vision.js?v=1.51"></script>
+<script src="js/patterns.js?v=1.51"></script>
+<script src="js/measure-art.js?v=1.51"></script>
+<script src="js/data.js?v=1.51"></script>
+<script src="js/garments.js?v=1.51"></script>
+<script src="js/rules.js?v=1.51"></script>
+<script src="js/engine.js?v=1.51"></script>
+<script src="js/checks/skin.js?v=1.51"></script>
+<script src="js/checks/contrast.js?v=1.51"></script>
+<script src="js/checks/frame.js?v=1.51"></script>
+<script src="js/checks/colours.js?v=1.51"></script>
+<script src="js/checks/feet.js?v=1.51"></script>
+<script src="js/checks/square.js?v=1.51"></script>
+<script src="js/checks/accents.js?v=1.51"></script>
+<script src="js/checks/pattern.js?v=1.51"></script>
+<script src="js/checks/hat.js?v=1.51"></script>
+<script src="js/checks/whole.js?v=1.51"></script>
+<script src="js/checks/collar.js?v=1.51"></script>
+<script src="js/checks/lines.js?v=1.51"></script>
+<script src="js/checks/accessories.js?v=1.51"></script>
+<script src="js/suggest.js?v=1.51"></script>
+<script src="js/outfit.js?v=1.51"></script>
+<script src="js/dress.js?v=1.51"></script>
+<script src="js/study.js?v=1.51"></script>
+<script src="js/closet.js?v=1.51"></script>
+<script src="js/chart.js?v=1.51"></script>
+<script src="js/body.js?v=1.51"></script>
+<script src="js/proportion.js?v=1.51"></script>
+<script src="js/fit.js?v=1.51"></script>
+<script src="js/ui/why.js?v=1.51"></script>
+<script src="js/ui/photos.js?v=1.51"></script>
+<script src="js/ui/closet.js?v=1.51"></script>
+<script src="js/ui/dresser.js?v=1.51"></script>
+<script src="js/ui/dresser-saved.js?v=1.51"></script>
+<script src="js/ui/dresser-editor.js?v=1.51"></script>
+<script src="js/ui/dresser-acc.js?v=1.51"></script>
+<script src="js/ui/dresser-card.js?v=1.51"></script>
+<script src="js/ui/core.js?v=1.51"></script>
+<script src="js/ui/you.js?v=1.51"></script>
+<script src="js/ui/palette.js?v=1.51"></script>
+<script src="js/ui/chart-host.js?v=1.51"></script>
+<script src="js/ui/fit.js?v=1.51"></script>
+<script src="js/ui/shape.js?v=1.51"></script>
+<script src="js/ui/main.js?v=1.51"></script>
+<script src="js/ui/mobile.js?v=1.51"></script>
 </body>
 </html>

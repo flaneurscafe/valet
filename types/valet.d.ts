@@ -116,7 +116,9 @@ interface ValetApp {
   onYou: any;
   renderHair: any;
   renderMeasures: any;
+  profileCardLater: any;
   renderProfileCard: any;
+  showProfileCard: any;
   renderProportion: any;
   renderSamplers: any;
   renderSeason: any;

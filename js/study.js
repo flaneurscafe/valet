@@ -45,6 +45,12 @@
      finish runs the steps to the end in one go; slice runs them until ms have passed on the clock now(), and always
      at least one. placeProblems, comboVerdict, pairList and tested are the same steps finished, so there is one copy
      of the rules, and stopping between steps cannot change an answer: a verdict is kept only once it is whole. */
+  /* The library scored for one colouring, a colour at a time (1.51): what the core palette is chosen from. Until 1.51 the
+     profile card had always done it before; now What goes together may be the first to ask. */
+  function* scoreSteps(a) {
+    if (a.skinExact) yield* E.wordFaceSteps(a);   // a word's range: its faces are read first, a few hundred of them
+    for (const c of window.VDATA.colours) if (!(a._sc && a._sc[c.hex])) { yield; E.scoreCached(c.hex, a); }
+  }
   function finish(steps) { let r = steps.next(); while (!r.done) r = steps.next(); return r.value; }
   function slice(steps, ms, now) { const end = now() + ms; let r = steps.next(); while (!r.done && now() < end) r = steps.next(); return r; }
 
@@ -252,7 +258,7 @@
     /** @type {{ [id: string]: any[] }} */
     const g = { gain: [], leave: [], step: [] };
     colours.forEach(function (c) {
-      const sa = E.scoreColour(c.hex, A), sb = E.scoreColour(c.hex, B);
+      const sa = E.scoreCached(c.hex, A), sb = E.scoreCached(c.hex, B);
       if (sa.tier === sb.tier) return;
       const id = sa.tier >= 3 && sb.tier <= 2 ? 'gain' : sa.tier <= 2 && sb.tier >= 3 ? 'leave' : sa.tier <= 2 && sb.tier <= 2 ? 'step' : null;
       if (id) g[id].push({ name: c.name, hex: c.hex, a: sa.tier, b: sb.tier, d: sb.score - sa.score, why: moveWhy(sa, sb, names) });
@@ -330,5 +336,5 @@
   }
 
   window.VSTUDY = { dayNote: dayNote, openTests: openTests, moveWhy: moveWhy, tierMoves: tierMoves, PLACES: PLACES, placeBy: placeBy, studyOutfit: studyOutfit, fitMarks: fitMarks, placeProblems: placeProblems, comboVerdict: comboVerdict,
-    settledLine: settledLine, newCache: newCache, finish: finish, slice: slice, bothSteps: bothSteps, testedSteps: testedSteps, judgePair: judgePair, isNeutralHex: isNeutralHex, mergeNear: mergeNear, marked: marked, coreSets: coreSets, newPick: newPick, keepPick: keepPick, faceFor: faceFor, pairList: pairList, tested: tested, tierGroups: tierGroups };
+    settledLine: settledLine, newCache: newCache, finish: finish, slice: slice, scoreSteps: scoreSteps, bothSteps: bothSteps, testedSteps: testedSteps, judgePair: judgePair, isNeutralHex: isNeutralHex, mergeNear: mergeNear, marked: marked, coreSets: coreSets, newPick: newPick, keepPick: keepPick, faceFor: faceFor, pairList: pairList, tested: tested, tierGroups: tierGroups };
 })();

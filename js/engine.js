@@ -490,7 +490,7 @@
      when its cell reaches into the range, not only when its own value lies in it. How that is decided:
      - a word's range, a surface (its rectangle of lightness and undertone): cut into triangles of sRGB values,
        each spanning at most an eighth of a step, and each triangle tested against the cells it could meet by the
-       separating-axis test (wordCells). The error is the triangles' departure from the curved surface: on the
+       separating-axis test (wordCellSteps). The error is the triangles' departure from the curved surface: on the
        test grid's 48 skin words and a profile (48,392 cells), against a 2400 × 600 grid of the surface, no
        sampled cell is missed and no cell listed lies more than 0.007 of a step beyond the surface, the grid's
        own spacing included (verify/skinall.js, tests/skinexact.js).
@@ -527,7 +527,10 @@
   }
   /** Every hex colour of a word's range: its rectangle of lightness and undertone (wordPoint) as triangles of
       sRGB values, each spanning at most an eighth of a step, and the cells each meets. */
-  function wordCells(lab) {
+  /* The next three are written as steps (yield) so that the page can read a word's range a little at a time in idle time
+     (js/study.js, scoreSteps; 1.51); inOne runs them to the end, for everything that needs the answer at once. */
+  function inOne(steps) { let r = steps.next(); while (!r.done) r = steps.next(); return r.value; }
+  function* wordCellSteps(lab) {
     const d = skinDoubtL(lab[0]), t = PARAMS.skinToneDoubt;
     const at = function (x, y) { return VC.labToRgbF(wordPoint(lab, x, y).lab); };
     const span = function (a, b) { return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2])); };
@@ -547,7 +550,7 @@
         if (!out.has(h) && triMeetsCell(T, c)) out.add(h);
       }
     };
-    for (let i = 0; i < NL; i++) for (let j = 0; j < NH; j++) { tri([g[i][j], g[i + 1][j], g[i + 1][j + 1]]); tri([g[i][j], g[i + 1][j + 1], g[i][j + 1]]); }
+    for (let i = 0; i < NL; i++) { yield; for (let j = 0; j < NH; j++) { tri([g[i][j], g[i + 1][j], g[i + 1][j + 1]]); tri([g[i][j], g[i + 1][j + 1], g[i][j + 1]]); } }
     return Array.from(out);
   }
   /** Every hex colour of a photo's range: the cells that come within ΔE2000 photoSkinErr of the reading. A cell
@@ -639,17 +642,18 @@
   }
   /** The range as points to read the face at, one per hex colour: a photo's (the features moved with the skin,
       by the same step) and a differing word's beside it, or a word's. */
-  function rangeVariants(regions) {
+  function rangeVariants(regions) { return inOne(variantSteps(regions)); }
+  function* variantSteps(regions) {
     const seen = new Set(), out = [];
-    regions.forEach(function (r) {
-      const hexes = r.kind === 'photo' ? photoCells(r.lab) : wordCells(r.lab);
+    for (const r of regions) {
+      const hexes = r.kind === 'photo' ? photoCells(r.lab) : yield* wordCellSteps(r.lab);
       hexes.forEach(function (h) {
         if (seen.has(h)) return;
         seen.add(h);
         const lab = VC.hexToLab(h);
         out.push(r.kind === 'photo' ? { lab: lab, shift: [lab[0] - r.lab[0], lab[1] - r.lab[1], lab[2] - r.lab[2]] } : { lab: lab });
       });
-    });
+    }
     return out;
   }
   /* The profile's fields the face is read from (analyseProfile): what the range's results are kept by. */
@@ -664,10 +668,12 @@
   // which side of the skin as read a face is: lighter (1), darker (2), or within a step of its lightness (4)
   function sideOf(face, skin) { const d = face.lab.skin[0] - skin[0]; return d > 1 ? 1 : d < -1 ? 2 : 4; }
   const WORD_FACES = new Map();   // a word profile's key → the faces read at every hex colour of its range (the last 8)
-  function wordFaces(p) {
+  function wordFaces(p) { return WORD_FACES.get(p.skinKey) || inOne(wordFaceSteps(p)); }
+  function* wordFaceSteps(p) {
     let f = WORD_FACES.get(p.skinKey);
     if (!f) {
-      f = rangeVariants(p.skinAim.regions).map(function (v) { return skinAt(p.skinAim.profile, v); });
+      f = [];
+      for (const v of yield* variantSteps(p.skinAim.regions)) { yield; f.push(skinAt(p.skinAim.profile, v)); }
       WORD_FACES.set(p.skinKey, f);
       if (WORD_FACES.size > 8) WORD_FACES.delete(WORD_FACES.keys().next().value);
     }
@@ -1553,7 +1559,7 @@
     // the helpers the files in js/checks/ share with this one
     kit: { SMALL_AT_NECK: SMALL_AT_NECK, freeColour: freeColour, dependsWhy: dependsWhy, dependsFails: dependsFails, ceilingFor: ceilingFor, VC: VC, G: G, PARAMS: PARAMS, FACE: FACE, SLOTS: SLOTS, P: P, SCALE_TEXT: SCALE_TEXT, round: round, look: look, seenColours: seenColours, bestAtFace: bestAtFace, skinReasons: skinReasons, stepOver: stepOver, scoreCached: scoreCached, okc: okc, wardrobeNeutral: wardrobeNeutral, hueDist: hueDist, samePattern: samePattern, suitWorn: suitWorn, colourName: colourName, framesOf: framesOf, frameWeight: frameWeight, frameTemp: frameTemp, watchRange: watchRange, isNeutral: isNeutral, tempWeigh: tempWeigh, tempSays: tempSays, outfitRange: outfitRange },
     analyseProfile: analyseProfile, bodyRatios: bodyRatios, scoreColour: scoreColour,
-    freeColour: freeColour, neutralCache: neutralCache, ceilingFor: ceilingFor, dependsAtFace: dependsAtFace, dependsOnTest: dependsOnTest, dependsOnSkin: dependsOnSkin, skinPointsFor: skinPointsFor, exactSkin: exactSkin, dependsWhy: dependsWhy, dependsFails: dependsFails, gainsWith: gainsWith, RULES: RULES, PARAMS: PARAMS, stepOver: stepOver, seenColours: seenColours, bestAtFace: bestAtFace, ruleOf: ruleOf, kindOf: kindOf, wardrobeNeutral: wardrobeNeutral, checkOutfit: checkOutfit, verdict: verdict, penalty: penalty, SECTIONS: SECTIONS, sectionOf: sectionOf, watchRange: watchRange, summary: summary, look: look, SLOTS: SLOTS, FACE: FACE, TIER_TEXT: TIER_TEXT, corrected: corrected, HAIR: HAIR, UNDERTONES: UNDERTONES, CLARITIES: CLARITIES, PALE_TESTS: PALE_TESTS, paleProbe: paleProbe,
+    freeColour: freeColour, neutralCache: neutralCache, ceilingFor: ceilingFor, dependsAtFace: dependsAtFace, dependsOnTest: dependsOnTest, dependsOnSkin: dependsOnSkin, skinPointsFor: skinPointsFor, wordFaceSteps: wordFaceSteps, exactSkin: exactSkin, dependsWhy: dependsWhy, dependsFails: dependsFails, gainsWith: gainsWith, RULES: RULES, PARAMS: PARAMS, stepOver: stepOver, seenColours: seenColours, bestAtFace: bestAtFace, ruleOf: ruleOf, kindOf: kindOf, wardrobeNeutral: wardrobeNeutral, checkOutfit: checkOutfit, verdict: verdict, penalty: penalty, SECTIONS: SECTIONS, sectionOf: sectionOf, watchRange: watchRange, summary: summary, look: look, SLOTS: SLOTS, FACE: FACE, TIER_TEXT: TIER_TEXT, corrected: corrected, HAIR: HAIR, UNDERTONES: UNDERTONES, CLARITIES: CLARITIES, PALE_TESTS: PALE_TESTS, paleProbe: paleProbe,
     okc: okc, hueDist: hueDist, scoreCached: scoreCached, round: round, G: G,
     echoes: echoes, outfitRange: outfitRange, tempWeigh: tempWeigh, tempSays: tempSays, hairShown: hairShown, frameWeight: frameWeight, frameTemp: frameTemp, framesOf: framesOf, skinClashes: skinClashes, skinReasons: skinReasons, seasonProfile: seasonProfile, TAN: TAN, SEASONS4: SEASONS4, SKIN_OF: SKIN_OF
   };

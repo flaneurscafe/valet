@@ -673,3 +673,47 @@ The first copy takes out all three places that stop a job. With one of them left
 - **A tap on another colour** holds the page 3 ms at 4× (122 before).
 - **Why slices of 12 ms:** the maintainer's rule was 12 ms if everything takes at most 25% longer than in 1.49 at 4×, otherwise 24. The most is 10%. Slices of 24 ms, timed in the same run at 4×, were at most 4% quicker, with blocks up to 29 ms.
 - **One row is over 25% at 1×:** a colour put in the study, 16 ms longer (27%; two runs, 51 and 69 before, 75 and 77 now).
+
+# The profile card, once (1.51)
+
+The finding is in `verify/REGISTER-PENDING.md`, "The profile card scores the library again and again after a change".
+
+**What changed** (`js/ui/you.js`):
+- **Each reading once.** "Next check", the core palette and "Winter and summer" now read the same scores (`E.scoreCached`). "Winter and summer" uses the reading of the season shown instead of making it again; spring has winter's skin. In autumn there are three readings: autumn, winter and summer.
+- **Only with the You tab open.** After a change on another tab the card is taken off the page at once (`profileCardLater`) and drawn when the You tab opens (`showProfileCard`, called by `showTab`). So the first opening of the You tab after such a change now takes the time the change took before. Nothing else reads the card; the printed cards have their own.
+- **What goes together** may now be the first to need the scores, so in idle time it scores the library a colour at a time (`scoreSteps`, `js/study.js`), after reading a word's range row by row (`wordFaceSteps`, `js/engine.js`: the same code as before, with places to pause).
+
+**The same card.** 1.50's card against 1.51's, letter for letter, in the four seasons, each both drawn with the You tab open and opened after the change was made on another tab: the 288 grid skins (2,304 cards), the demo (8) and the maintainer's own profile, counts only (8). With the background skin check finished: the demo (4) and four grid photos (16). 0 differ, and no old card was left.
+
+**Tests:** three parts of `tools/smoke.py` (`--card`), over http. A change on another tab (seven of them, on four tabs) leaves no card on the hidden tab, and the You tab then opens on the card a fresh load shows; no library colour is scored twice for one reading; opened at another tab, the page works out no card.
+
+**Mutation checks** (`smoke.py --card --page`, on copies; each fails, exit 1):
+
+| Taken out or put back | Parts that fail |
+|---|---|
+| an old card shown after a change on another tab | changed on another tab |
+| the old card left on the hidden tab until it is opened | changed on another tab; opened at another tab |
+| the card worked out whatever tab is open | changed on another tab |
+| the repeats back: the next check scores for itself | each reading scored once |
+| the repeats back: the season shown is read again for Winter and summer | each reading scored once |
+| the repeats back: Winter and summer score for themselves | each reading scored once |
+| worked out at the start for a tab not shown | opened at another tab |
+| 1.50's page | changed on another tab; each reading scored once; opened at another tab |
+
+**The records** (compared, not re-made): `tools/palette.py` 0 differences in 98 parts, `tools/flows.py` 0 in 170 steps, `tools/fixes.py` 0 in 180 cases.
+
+**Time.** `verify/hold.py` on 1.50 and 1.51, one quiet machine, 1-minute load 1.3 to 3.8, 4×, the middle of three runs: how long the change itself holds the page, in ms. Both with slices of 12 ms.
+
+| Change | You tab: 1.50 | 1.51 | Palette: 1.50 | 1.51 | Dresser: 1.50 | 1.51 |
+|---|---|---|---|---|---|---|
+| a season not seen before | 351 | 184 | 400 | 236 | 413 | 246 |
+| redness | 522 | 361 | 584 | 241 | 572 | 255 |
+| a skin picked by name | 922 | 559 | 1,169 | 352 | 994 | 344 |
+| back to a season seen before | 20 | 20 | 63 | 56 | 72 | 68 |
+| back to a redness seen before | 19 | 19 | 64 | 57 | 61 | 53 |
+| the You tab opened after a skin picked by name | | | 17 | 289 | 17 | 297 |
+
+- **The load while it was timed:** 0.5 to 3.8 over the whole run, 1.50's times above included. Above 2, in at least one of the three runs of a row: every row of 1.51 in this table (up to 3.8), and four rows of 1.50, all with the You tab open (up to 2.3): redness, a skin picked by name, and the two that go back. Load makes times longer, so it can only have made 1.51 look slower here. Everything else was taken at 2 or below: `hold.py repeat` and `freeze.py` (1.50's section, and the last line here).
+- **The scores asked for by the page** after a change, besides the core palette's own: 246 before, 164 now, all 164 different (`hold.py repeat`).
+- **What is left:** with the You tab open, the card's readings, each once. On another tab, the library scored once for the core palette. Opening the You tab after a change made elsewhere takes the card's time.
+- **What goes together** takes as long as in 1.50 (`freeze.py --palette`, the same run): longest block 19 ms, everything after 1,548 and 1,464 ms with the Palette open (1,608 and 1,399).

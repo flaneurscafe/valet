@@ -216,3 +216,4 @@ This is the block "seen, not traced" in the freeze entry: what the change itself
   - The rest does depend on the change, and is needed once when the You tab is open.
 - **What it does not do:** nothing on the page is wrong. The page answers late.
 - **Not fixed by 1.50,** which slices only What goes together. After it, this will be the longest hold left. For the owner to place.
+- **Status, 1.51:** fixed (the owner's decision: right after 1.50). See `verify/README.md`, "The profile card, once".
