@@ -21,6 +21,7 @@ Run from the project folder:          python tools/smoke.py
                                       python tools/smoke.py --slices   (only What goes together worked out in slices; --page too)
                                       python tools/smoke.py --card     (only the profile card; --page too)
                                       python tools/smoke.py --boxes    (only the colouring boxes; --page too)
+                                      python tools/smoke.py --how      (only the links to the sections of How it works; --page too)
                                       python tools/smoke.py --erase --firefox   (the same in Firefox; python -m playwright install firefox)
 Exit code 1 if there was an error, or the page never finished (tools/settle.py).
 The mutation check of the Summer skin control (1.47): on 1.46's page it must fail, for its disabled "My own"
@@ -29,7 +30,7 @@ The mutation check of the summer photo: take 1.44's fix (skinWhite, in skinKey) 
 the photo without paper must fail.
 The mutation check of the opening colour (1.48): --pairs on 1.47's page must fail.
 The mutation checks of the slices (1.50): --slices on 1.49's page must fail; the others are in verify/README.md.
-The mutation checks of 1.52: --boxes and --erase on 1.51's page must fail; --boxes also puts seven faults back itself.
+The mutation checks of 1.52: --boxes, --erase and --how on 1.51's page must fail; --boxes also puts seven faults back itself.
 """
 import json, pathlib, struct, sys, zlib
 from playwright.async_api import async_playwright
@@ -45,6 +46,7 @@ ERASE_ONLY = '--erase' in sys.argv
 SLICES_ONLY = '--slices' in sys.argv
 CARD_ONLY = '--card' in sys.argv
 BOXES_ONLY = '--boxes' in sys.argv
+HOW_ONLY = '--how' in sys.argv
 FIREFOX = '--firefox' in sys.argv
 SKIP = r'/delete|remove|clear|reset|import|export|print|save|photo|undo|start over/i'
 
@@ -698,6 +700,22 @@ async def boxes(browser, ctx):
     case('the question about colours set before 1.52', bad)
     return errs
 
+async def headings(pg, name):
+    errs = []; done = lambda: settled(pg, name + ', How it works', skin=False)
+    # How it works: every link in the contents shows its section from the heading, below the tabs (1.52)
+    await pg.evaluate("document.querySelector('.tabs [data-tab=how]').click()"); await done()
+    hid = []; links = await pg.evaluate("() => [...document.querySelectorAll('#howToc a[href^=\"#\"]')].map(a => a.getAttribute('href'))")
+    for h in links:
+        await pg.evaluate("h => document.querySelector('#howToc a[href=\"' + h + '\"]').click()", h); await done()
+        for _ in range(40):   # a smooth scroll is still moving
+            y = await pg.evaluate("() => scrollY"); await pg.wait_for_timeout(60)
+            if y == await pg.evaluate("() => scrollY"): break
+        ok = await pg.evaluate("h => { const s = document.querySelector(h), e = s.matches('h2,h3') ? s : s.querySelector('h2,h3') || s, r = e.getBoundingClientRect(), at = document.elementFromPoint(r.left + 5, r.top + 3); return r.top > -1 && r.top < innerHeight && !!at && (at === e || e.contains(at)); }", h)
+        if not ok: hid.append(h)
+    if hid or len(links) < 20: errs.append(f'{name}: How it works: {len(hid)} of {len(links)} links hide the heading: ' + ', '.join(hid[:5]))
+    part(f'{name}: How it works, {len(links)} links to a section, {len(hid)} with the heading hidden')
+    return errs
+
 async def run(browser, name, ctx):
     c = await browser.new_context(**ctx); pg = await c.new_page(); errs = []
     done = lambda: settled(pg, f'{name}, after a click')   # every read waits for the page to finish (tools/settle.py), never a fixed time
@@ -782,6 +800,7 @@ async def run(browser, name, ctx):
             if (b && !%s.test(b.textContent || '')) b.click(); }""" % SKIP, i)
         await done()
     part(f'{name}: Fit, {k} buttons')
+    errs += await headings(pg, name)
     await c.close()
     return errs
 
@@ -792,10 +811,12 @@ async def main():
         b = await (p.firefox if FIREFOX else p.chromium).launch()
         if not SUMMER_ONLY:   # on one window only: nothing in the first two depends on the width
             for only, c, view in [(PAIRS_ONLY, pair_face, 0), (ERASE_ONLY, erasing, 0), (SLICES_ONLY, slicing, 1), (CARD_ONLY, card, 0), (BOXES_ONLY, boxes, 0)]:
-                if not only and (PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY): continue
+                if not only and (PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY or HOW_ONLY): continue
                 try: errs += await c(b, VIEWS[view][1])
                 except NotSettled as e: errs.append(str(e))
         for name, ctx in [] if PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY else VIEWS:
+            if HOW_ONLY:
+                c = await b.new_context(**ctx); pg = await c.new_page(); await arm(pg); await pg.goto(PAGE); await settled(pg, 'opening the page', skin=False); await pg.evaluate(NO_WINDOWS); errs += await headings(pg, name); await c.close(); continue
             errs += await run(b, name, ctx)
             try: errs += await summer_photo(b, name, ctx)
             except NotSettled as e: errs.append(str(e))   # the problems found before it are still listed
