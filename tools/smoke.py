@@ -29,7 +29,7 @@ The mutation check of the summer photo: take 1.44's fix (skinWhite, in skinKey) 
 the photo without paper must fail.
 The mutation check of the opening colour (1.48): --pairs on 1.47's page must fail.
 The mutation checks of the slices (1.50): --slices on 1.49's page must fail; the others are in verify/README.md.
-The mutation checks of 1.52: --boxes on 1.51's page must fail; --boxes also puts seven faults back itself.
+The mutation checks of 1.52: --boxes and --erase on 1.51's page must fail; --boxes also puts seven faults back itself.
 """
 import json, pathlib, struct, sys, zlib
 from playwright.async_api import async_playwright
@@ -243,7 +243,7 @@ OWN = {'name': 'Invented', 'samples': MINE, 'manual': {}, 'named': {}, 'useWhite
   'fitCheck': {'kind': 'jacket', 'want': 'modern', 'mode': 'measure', 'ref': {'jacket': {'chest': '112'}}, 'sizes': {'jacket': [{'n': '50', 'v': {'chest': '114'}}]}},
   'myColours': [{'id': 'c1', 'name': 'My blue', 'hex': '#334a6b', 'paper': True, 'photo': 'p1', 'added': '2026-12-01'}],
   'garments': [{'id': 'g1', 'name': 'A shirt', 'slot': 'shirt', 'own': True, 'added': '2026-12-01', 'piece': {'hex': '#ffffff'}}]}
-STAYS = ['outfit', 'wardrobe', 'garments', 'myColours', 'study', 'combos', 'theme', 'fitCheck', 'season', 'period']   # what the line under the buttons says stays
+STAYS = ['outfit', 'wardrobe', 'garments', 'myColours', 'combos', 'theme', 'fitCheck', 'season', 'period']   # what the line under the buttons says stays
 CROPS = json.dumps([{'id': 'p1', 'added': '2026-12-01', 'crop': 'data:image/jpeg;base64,/9j/4AAQSkZJRg==', 'white': None, 'points': [{'c': 'c1', 'x': 1, 'y': 1}]}])
 OTHER = {'blog.theme': 'dark', 'valetparking': 'not Valet\'s'}
 STORE_NOW = "() => Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)]))"
@@ -251,7 +251,7 @@ STORE_NOW = "() => Object.fromEntries(Object.keys(localStorage).map(k => [k, loc
 LATE = "(() => { window.__late = { stopped: 0, answers: 0 }; const W = window.Worker; window.Worker = function (u, o) { const w = new W(u, o); w.terminate = () => { window.__late.stopped++; }; w.addEventListener('message', () => setTimeout(() => { window.__late.answers++; }, 50)); return w; }; })()"
 
 # the line under the buttons, and what the Privacy section it links to must name, each thing Valet keeps
-ERASE_LINE = ('Erase my profile erases only your colouring, measurements and body shape. Everything else stays, such as your outfits, garments, colours and Fit entries. '
+ERASE_LINE = ('Erase my profile erases your colouring, measurements and body shape, and empties the study. Everything else stays, such as your outfits, garments, colours, saved combinations and Fit entries. '
               'Erase everything removes all that Valet keeps in this browser.')
 KEPT = ['colouring', 'measurements', 'body shape', 'the outfit', 'saved outfits', 'My garments', 'My colours', 'small crop', 'the study', 'saved combinations', 'theme colour',
         'Fit tab', 'the season', 'the period', 'skin check', 'the welcome']
@@ -290,7 +290,7 @@ async def erasing(browser, ctx):
     if len(p['wardrobe']) != 1 or len(left(FULL)) < 8: errs.append(f'Erasing: the profile to erase is not as meant ({len(p["wardrobe"])} outfits, {left(FULL)}), so this proves nothing')
 
     def stayed(s):
-        now = json.loads(s['valet.profile.v1']); return [f'{k} did not stay' for k in STAYS if now.get(k) != p.get(k)] + ([] if s.get('valet.photos.v1') == CROPS else ['the photo crops did not stay'])
+        now = json.loads(s['valet.profile.v1']); return [f'{k} did not stay' for k in STAYS if now.get(k) != p.get(k)] + ([] if s.get('valet.photos.v1') == CROPS else ['the photo crops did not stay']) + (['the study is not empty'] if any((now.get('study') or {}).get(k) for k in ['face', 'accent', 'below']) else [])
     others = lambda s: [f'{k}, not Valet\'s, is gone or changed' for k, v in OTHER.items() if s.get(k) != v]
     # erased: at once and after a reload; and the line under the buttons, on a phone too
     pg = await window(FULL); await twice(pg, '#clearBtn'); s = await store(pg); bad = left(s) + stayed(s) + others(s) + (['the skin check\'s results are still stored'] if checks(s) else [])
@@ -307,8 +307,27 @@ async def erasing(browser, ctx):
             await pg.evaluate("window.VAPP.showTab('you')"); await settled(pg, 'back on the You tab', skin=False)
     case('Erase my profile', bad)
     # replaced
-    pg = await window(FULL); await twice(pg, '#loadDemo'); s = await store(pg); case('the demo over a profile', left(s) + others(s))
+    pg = await window(FULL); await twice(pg, '#loadDemo'); s = await store(pg); bad = left(s) + others(s) + [x for x in stayed(s) if 'outfit' not in x and 'season' not in x]   # the demo's frames go on the outfit
+    await pg.evaluate("window.VAPP.showTab('colour')"); await settled(pg, 'the Palette', skin=False)
+    if await pg.evaluate("() => ['face', 'accent', 'below'].some(k => window.VAPP.state.study[k])"): bad.append('the study on the Palette is not empty')
+    case('the demo over a profile', bad)
     pg = await window(FULL); await file(pg, PHOTO); s = await store(pg); case('a file over a profile', left(s) + others(s))
+    # what a file lacks is kept, and the line under the buttons names exactly that (1.52)
+    note = lambda pg: pg.evaluate("() => document.querySelector('#fileNote').textContent"); few = {k: OWN[k] for k in ['samples', 'manual', 'named']}; KEPT_SAID = ' Kept from before, because the file has none: '
+    said = lambda t: t.split(KEPT_SAID)[1] if KEPT_SAID in t else ''
+    rich = dict(json.loads(FULL['valet.profile.v1']), period='1930s', season='summer', fitMark=False, study=OWN['study']); rich['outfit'] = json.loads(json.dumps(rich['outfit'])); rich['outfit']['shirt']['hex'] = '#ffffff'; bad = []
+    async def opens(what, stored, p, want, study):
+        pg = await window({'valet.profile.v1': json.dumps(stored), 'valet.welcome.v1': '1', 'valet.start.v1': '1'} if stored else {'valet.welcome.v1': '1', 'valet.start.v1': '1'}); await file(pg, p); t = await note(pg)
+        if said(t) != want or 'yours were kept' in t or not t.startswith('Opened'): bad.append(f'{what}: it says {t!r}')
+        got = await pg.evaluate("() => (window.VAPP.state.study || {}).face || null")
+        if got != study: bad.append(f'{what}: the study holds {got}, not {study}')
+        return pg
+    pg = await opens('a file with the colouring only', rich, few, 'the outfit, 1 saved outfit, 1 garment, 1 of My colours, 1 saved combination, the theme colour, what you entered on the Fit tab, the period, the season and the choice not to mark colours against the study.', None)
+    bad += [f'{k} was named but not kept' for k in STAYS + ['fitMark'] if await pg.evaluate("k => window.VAPP.state[k]", k) != rich[k]]
+    await opens('a first file, with nothing to keep', None, few, '', None)
+    await opens('a file with some of it', rich, dict(few, garments=[], combos=[], period='classic', season='winter', fitMark=True, theme='#1d2a44', outfit=rich['outfit']), '1 saved outfit, 1 of My colours and what you entered on the Fit tab.', None)
+    await opens('a file with everything', rich, dict(rich, study=dict(OWN['study'], face='#5e1f2c')), '', '#5e1f2c')
+    case('what a file lacks is kept and named', bad)
     # erased while the check runs, and its answer comes all the same
     pg = await window({k: v for k, v in FULL.items() if k != 'valet.exactSkin'}, LATE); going = await pg.evaluate("() => !!window.VAPP.skinChecking"); await twice(pg, '#clearBtn')
     stopped = await pg.evaluate("() => window.__late.stopped"); await pg.wait_for_function("() => window.__late.answers > 0", timeout=180000); await settled(pg, 'the late answer'); s = await store(pg)

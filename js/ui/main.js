@@ -29,8 +29,9 @@
       season: window.VGARM.normSeason(s.season || V.state.season), summer: newSummer(s.summer),
       // the body's shape goes with its measurements, so erase and the demo reset it
       outfit: normOutfit(s.outfit || V.state.outfit),
-      // a profile without a wardrobe (the demo, an old file) keeps the one you have
-      wardrobe: normWardrobe(Array.isArray(s.wardrobe) ? s.wardrobe : V.state.wardrobe), study: s.study || V.state.study, shape: s.shape && typeof s.shape === 'object' ? s.shape : {},
+      // a profile without a wardrobe (the demo, an old file) keeps the one you have, and so for what follows (KEEPS names
+      // it), but not the study: its colours were chosen for the profile that goes, so it starts empty (1.52)
+      wardrobe: normWardrobe(Array.isArray(s.wardrobe) ? s.wardrobe : V.state.wardrobe), study: s.study || null, shape: s.shape && typeof s.shape === 'object' ? s.shape : {},
       period: s.period || V.state.period || 'classic', combos: Array.isArray(s.combos) ? s.combos.filter(function (c) { return c && typeof c.name === 'string' && ['face', 'accent', 'below'].every(function (k) { return c[k] == null || /^#[0-9a-f]{6}$/i.test(c[k]); }); }).slice(0, 24) : (V.state.combos || []), theme: s.theme || V.state.theme, fitCheck: window.VFIT.clean(s.fitCheck || V.state.fitCheck),
       // like the wardrobe: a profile without colours from photos keeps the ones you have
       myColours: window.VPHOTOS.cleanColours(Array.isArray(s.myColours) ? s.myColours : V.state.myColours),
@@ -108,17 +109,34 @@
     const m = w.filter(function (x) { return x && x.mark; }).length;
     return 'your profile and outfit, ' + n(w.length, 'saved outfit', 'saved outfits') + (m ? ' (' + m + ' marked)' : '') + ', ' + n(g.length, 'garment', 'garments') + ', ' + (c.length ? c.length + ' of My colours' : 'nothing in My colours');
   }
+  /* What applyState keeps when a file lacks it, in words, and only what there is to keep (1.52). Each entry: whether the
+     file has its own, as applyState reads it, and the words for what is there now ('' when nothing was set). */
+  const isList = function (v) { return Array.isArray(v); }, isSet = function (v) { return !!v; };
+  const count = function (one, many) { return function (v) { const n = (v || []).length; return n ? n + ' ' + (n === 1 ? one : many) : ''; }; };
+  const KEEPS = [
+    { key: 'outfit', has: isSet, words: function (v) { return JSON.stringify(normOutfit(v)) === JSON.stringify(normOutfit(null)) ? '' : 'the outfit'; } },
+    { key: 'wardrobe', has: isList, words: count('saved outfit', 'saved outfits') },
+    { key: 'garments', has: isList, words: count('garment', 'garments') },
+    { key: 'myColours', has: isList, words: count('of My colours', 'of My colours') },
+    { key: 'combos', has: isList, words: count('saved combination', 'saved combinations') },
+    { key: 'theme', has: isSet, words: function (v) { return v ? 'the theme colour' : ''; } },
+    { key: 'fitCheck', has: isSet, words: function (v) { return JSON.stringify(window.VFIT.clean(v)) === JSON.stringify(window.VFIT.clean(null)) ? '' : 'what you entered on the Fit tab'; } },
+    { key: 'period', has: isSet, words: function (v) { return v && v !== 'classic' ? 'the period' : ''; } },
+    { key: 'season', has: isSet, words: function (v) { return v && v !== 'winter' ? 'the season' : ''; } },
+    { key: 'fitMark', has: function (v) { return v !== undefined; }, words: function (v) { return v === false ? 'the choice not to mark colours against the study' : ''; } }
+  ];
+  function keptWords(s, now) { return KEEPS.map(function (k) { return k.has(s[k.key]) ? '' : k.words(now[k.key]); }).filter(Boolean); }
+  function listed(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
   function openFile(s, fileName) {
     if (!s || typeof s !== 'object' || (s.app && s.app !== 'valet')) throw new Error('not valet');
     const pal = s.palette && s.palette.winter ? s.palette : null;
     const hasColouring = !!(s.samples && (s.samples.skin || (s.named && s.named.skin)));
     const fromPalette = !hasColouring && pal && pal.winter.colouring && hexOk(pal.winter.colouring.skin);
     if (!hasColouring && !fromPalette && !s.outfit) throw new Error('empty');
-    // what the file itself holds, before it is made safe (which fills in empty lists)
-    const kept = ['wardrobe', 'garments', 'myColours'].filter(function (k) { return !Array.isArray(s[k]); });
     if (fromPalette) colouringFromPalette(s);
     cleanProfile(s);
     upgrade(s);
+    const kept = keptWords(s, V.state);
     applyState(s);
     const what = s.name ? '“' + s.name + '”' : fileName;
     let msg;
@@ -135,7 +153,7 @@
         : changed.length + ' colour' + (changed.length > 1 ? 's sit' : ' sits') + ' in a different tier from the saved palette' + (s.valet && s.valet !== VERSION ? ' (saved with Valet ' + s.valet + '; the rules have changed since)' : '') +
           '. The palette shown follows the current rules: ' + changed.slice(0, 8).join(', ') + (changed.length > 8 ? ' and ' + (changed.length - 8) + ' more' : '') + '.');
     }
-    msg += ' Valet now has ' + contents(V.state).replace('your profile and outfit, ', '') + '.' + (kept.length ? ' The file had no ' + kept.map(function (k) { return { wardrobe: 'saved outfits', garments: 'garments', myColours: 'My colours' }[k]; }).join(' or ') + ', so yours were kept.' : '');
+    msg += ' Valet now has ' + contents(V.state).replace('your profile and outfit, ', '') + '.' + (kept.length ? ' Kept from before, because the file has none: ' + listed(kept) + '.' : '');
     fileNote(msg);
   }
   function fileNote(msg) { const n = $('#fileNote'); n.textContent = msg || ''; n.hidden = !msg; }
@@ -159,7 +177,7 @@
     });
     e.target.value = '';
   });
-  $('#clearBtn').addEventListener('click', function (e) { confirmed(e.currentTarget, V.say('Erase only colouring and measurements? Click again', 'Erase only colouring and measurements? Tap again'), eraseProfile); });
+  $('#clearBtn').addEventListener('click', function (e) { confirmed(e.currentTarget, V.say('Erase your profile? Click again', 'Erase your profile? Tap again'), eraseProfile); });
   function eraseProfile() {
     applyState({}); fileNote('');
     $('#photoHint').textContent = 'No photo loaded. You can also set the colours by hand below.';

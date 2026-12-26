@@ -23,7 +23,7 @@
   const PLACES = ST.PLACES;   // the study's places and its decisions: js/study.js
   const placeBy = ST.placeBy;
   function study() {
-    if (!V.state.study) V.state.study = { face: '#c3d7ee', accent: null, below: '#8e9196', active: 'face' };
+    if (!V.state.study) V.state.study = { face: null, accent: null, below: null, active: 'face' };   // empty until the person fills it (1.52)
     if (!placeBy[V.state.study.active]) V.state.study.active = 'face';
     return V.state.study;
   }
