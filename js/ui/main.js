@@ -21,6 +21,7 @@
       measureFrom: Object.assign({}, s.measureFrom || {}),
       redness: s.redness || 'none', underEye: s.underEye || 'none', undertone: E.UNDERTONES.indexOf(s.undertone) >= 0 ? s.undertone : null,
         clarity: E.CLARITIES.indexOf(s.clarity) >= 0 ? s.clarity : null, paleTest: E.PALE_TESTS.indexOf(s.paleTest) >= 0 ? s.paleTest : null,
+      photoNote: V.photoNoteFor(Object.assign({ useWhite: true }, s), V.state.photoNote),   // what to ask about once (core.js, 1.52)
       eyeName: typeof s.eyeName === 'string' && window.VDATA.features.eyes.some(function (e) { return e.id === s.eyeName; }) ? s.eyeName : null,
       hairStyle: E.HAIR[s.hairStyle] ? s.hairStyle : 'short',
       manual: Object.assign({}, s.manual || {}),

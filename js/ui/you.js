@@ -66,7 +66,9 @@
   const summerOn = function () { return V.state.season === 'summer'; };
   /* Where a feature is kept: in summer, skin and its white paper live in their own store. */
   function store(key) { return summerOn() && (key === 'skin' || key === 'white') ? V.state.summer : V.state; }
-  function setSample(key, hex, byHand, named) {
+  /* Set again by the person: no longer to be asked about (core.js, photoPattern). */
+  function asked(key) { if (Array.isArray(V.state.photoNote)) V.state.photoNote = V.state.photoNote.filter(function (k) { return k !== key; }); }
+  function setSample(key, hex, byHand, named, keepAsk) {
     const st = store(key);
     st.samples[key] = hex; V.state.note = '';
     st.manual[key] = !!byHand;
@@ -75,6 +77,7 @@
     if (named) st.named[key] = named; else delete st.named[key];
     if (st === V.state.summer && key === 'skin') { V.state.summer.mode = hex ? 'own' : 'estimate'; summerAsk = null; }
     if (byHand) delete marks[key];
+    if (st === V.state && !keepAsk) asked(key);
   }
   /* The colour a sample stands for: a photo's sample corrected by its white paper, once, and a colour set by hand or
      by name as it is (engine.js, corrected). Every name, button, slider and picker below starts from this one, as the
@@ -87,7 +90,7 @@
     const c = trueColour('skin', 'winter'), w = V.state.named.skin || (c ? nearestNamed('skin', c) : null);
     return { tone: w ? w.tone : 'neutral' };
   }
-  function pickNamed(key, n) { setSample(key, namedHex(key, n), true, n); V.update(); }
+  function pickNamed(key, n, keepAsk) { setSample(key, namedHex(key, n), true, n, keepAsk); V.update(); }
   const dot = function (hex) { return '<i class="fx-dot" style="background:' + hex + '"></i>'; };
 
   /* One paragraph under each feature: what the current choice sets, and why that matters. */
@@ -248,7 +251,33 @@
   function startLch(key) {
     return VC.labToLch(VC.hexToLab(store(key).samples[key] ? trueColour(key) : namedHex(key, { skin: { id: 'light', tone: 'neutral' }, hair: { id: 'l4' }, eyes: { id: 'grey' } }[key])));
   }
+  /* The question about what may have been set wrongly before 1.52 (core.js, photoPattern): it names only what fits. In
+     summer the Skin box holds the summer skin, so the skin waits for the other seasons. */
+  function renderPhotoNote() {
+    const ask = Array.isArray(V.state.photoNote) ? V.state.photoNote.filter(function (k) { return k !== 'skin' || !summerOn(); }) : [];
+    const n = V.state.named, bald = V.state.hairStyle === 'none', has = function (k) { return ask.indexOf(k) >= 0; };
+    const b = function (t) { return '<strong>' + esc(t) + '</strong>'; }, skin = has('skin') && n.skin, hair = has('hair') && n.hair, eyes = has('eyes') && V.state.eyeName;
+    $('#photoAsk').hidden = !(skin || hair || eyes);
+    if (!(skin || hair || eyes)) return;
+    const hairWord = bald ? 'brow colour' : 'hair colour', hairName = hair && b(namedLabel('hair', n.hair)), both = skin && hair;
+    const eyeText = eyes && 'was suggested from the photo without counting the white paper. With it counted, your photo is closest to ' + b(namedLabel('eyes', { id: E.nearestEye(trueColour('eyes')) })) + '.';
+    const p = [];
+    if (skin || hair) {
+      p.push((skin ? b('Is your skin\'s depth right?') + ' It is set to ' + b(namedLabel('skin', { id: n.skin.id, tone: 'neutral' })) + '. Before version 1.52, choosing an undertone right after a photo could set a neighbouring depth, because the white paper was left out.' +
+        (hair ? ' The same could happen to your ' + hairWord + ', now set to ' + hairName + ', if you pressed one of its tone buttons.' : '')
+        : b('Is your ' + hairWord + ' right?') + ' It is set to ' + hairName + '. Before version 1.52, choosing one of its tone buttons right after a photo could set a neighbouring colour, because the white paper was left out.') +
+        ' Valet can\'t tell whether that happened here.');
+      p.push((both ? 'If you picked them yourself, they are fine as they are.' : 'If you picked the ' + (skin ? 'depth' : 'colour') + ' yourself, it is fine as it is.') + ' If you aren\'t sure, open the photo again, ' + V.say('click', 'tap') + ' the white paper' +
+        (both ? ', your cheek and your ' + (bald ? 'brows' : 'hair') + ', and see which names the Skin and ' + (bald ? 'Brows' : 'Hair') + ' boxes give.'
+          : skin ? ' and then your cheek, and see which depth the Skin box names.' : ' and then your ' + (bald ? 'brows' : 'hair') + ', and see which colour the ' + (bald ? 'Brows' : 'Hair') + ' box names.'));
+      if (eyes) p.push('Your eye colour, ' + b(namedLabel('eyes', { id: V.state.eyeName })) + ', ' + eyeText + ' If the name you chose is how your eyes look, keep it.');
+    } else p.push(b('Is your eye colour right?') + ' It is set to ' + b(namedLabel('eyes', { id: V.state.eyeName })) + '. Before version 1.52, that name ' + eyeText, 'If the name you chose is how your eyes look, it is fine as it is. If not, choose another under Eyes.');
+    p[p.length - 1] += ' Nothing changes unless you change it.';
+    $('#photoAskText').innerHTML = p.map(function (t) { return '<p>' + t + '</p>'; }).join('');
+  }
+  $('#photoAskClose').addEventListener('click', function () { V.state.photoNote = 'closed'; renderPhotoNote(); save(); });
   function renderSamplers() {
+    renderPhotoNote();
     const box = $('#samplers');
     box.innerHTML = SAMPLERS.map(function (s0) {
       let s = s0.bald && V.state.hairStyle === 'none' ? Object.assign({}, s0, s0.bald) : s0;
@@ -297,7 +326,7 @@
         b.addEventListener('click', function () {
           const cur = store(key).named[key] || (key === 'skin' ? summerTone() : {});
           // eyes from a photo keep the sample; the chip confirms their name
-          if (key === 'eyes' && V.state.samples.eyes && !V.state.named.eyes && !V.state.manual.eyes) { V.state.eyeName = b.dataset.pick; V.update(); return; }
+          if (key === 'eyes' && V.state.samples.eyes && !V.state.named.eyes && !V.state.manual.eyes) { V.state.eyeName = b.dataset.pick; asked('eyes'); V.update(); return; }
           if (key === 'eyes') V.state.eyeName = null;
           pickNamed(key, key === 'eyes' ? { id: b.dataset.pick } : { id: b.dataset.pick, tone: cur.tone || (key === 'skin' ? 'neutral' : 'natural') });
         });
@@ -306,7 +335,7 @@
         b.addEventListener('click', function () {
           // An undertone or tone needs a depth to apply to: keep the chosen one, or the nearest to the current colour.
           const st = store(key), cur = st.named[key] || (st.samples[key] ? nearestNamed(key, trueColour(key)) : key === 'skin' ? Object.assign({ id: 'light' }, summerTone()) : { id: 'l4' });
-          pickNamed(key, { id: cur.id, tone: b.dataset.tone });
+          pickNamed(key, { id: cur.id, tone: b.dataset.tone }, true);   // it keeps the depth or colour, so that is still to ask about
         });
       });
       const gr = $('[data-grey]', el);

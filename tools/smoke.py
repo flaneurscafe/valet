@@ -625,6 +625,58 @@ async def boxes(browser, ctx):
     for (what, a, b, kind), got in zip(BROKEN, results):
         if not got.get(kind): bad.append(f'mutation check: {what} is not caught ({ {k: len(v) for k, v in got.items()} })')
     case(f'{len(BROKEN)} faults put back are caught', bad)
+    # the question about colours set before 1.52: only what fits the pattern is named, it is closed for good, and it changes nothing
+    seen = {'white': '#ebe3d9', 'skin': '#ddad98', 'hair': '#6a4c39', 'eyes': '#6e818d'}; skin = {'skin': {'id': 'lightmedium', 'tone': 'pink'}}; hair = {'hair': {'id': 'l4', 'tone': 'ash'}}
+    old = lambda **k: dict({'name': 'Invented', 'samples': seen, 'manual': {'skin': True}, 'named': skin, 'useWhite': True, 'season': 'winter'}, **k)
+    ON = "() => { const e = document.querySelector('#photoAsk'); return !!e && !!e.offsetParent; }"
+    SAYS = "() => { const e = document.querySelector('#photoAsk'); return e && e.offsetParent ? [...e.querySelectorAll('p')].map(p => p.textContent).join(' ') : ''; }"
+    async def window(p):
+        c = await browser.new_context(**ctx); pg = await c.new_page(); pg.on('pageerror', lambda e: errs.append('error: ' + str(e)))
+        await pg.add_init_script("if (!localStorage.length) { localStorage.setItem('valet.welcome.v1', '1'); localStorage.setItem('valet.start.v1', '1'); localStorage.setItem('valet.profile.v1', " + json.dumps(json.dumps(p)) + "); }")
+        await arm(pg); await pg.goto(page + '#you'); await settled(pg, 'opening the page', skin=False); return pg
+    async def press(pg, sel): await pg.evaluate("s => { const b = document.querySelector(s); b.click(); if (b.dataset.armed) b.click(); }", sel); await settled(pg, sel, skin=False)
+    async def file(pg, p): await pg.locator('#importInput').set_input_files({'name': 'p.json', 'mimeType': 'application/json', 'buffer': json.dumps(p).encode()}); await pg.wait_for_function("n => window.VAPP.state.name === n", arg=p['name']); await settled(pg, 'a file', skin=False)
+    async def choose(pg, key, sel): await pg.evaluate("k => document.querySelector('.sampler[data-key=' + k + '] .s-head').click()", key); await press(pg, f'.sampler[data-key={key}] {sel}')
+    SET = "() => JSON.stringify([VAPP.state.samples, VAPP.state.named, VAPP.state.eyeName])"
+    # an eye colour whose name differs with and without the paper, found with the page's own functions: its photo sample, the name each gives;
+    # and one whose name is the same with both
+    q = await window(old(named={}, manual={})); near = await q.evaluate("""() => { const E = VENGINE, w = '#dde4ee'; let agrees = null; for (const e of VDATA.features.eyes) for (let r = 60; r < 150; r += 6) for (let g = 60; g < 150; g += 6) for (let b = 60; b < 150; b += 6) {
+        const raw = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join(''), c = E.corrected({ samples: { white: w, eyes: raw }, useWhite: true }, 'eyes'), n = h => { const l = window.VC.hexToLab(h); return VDATA.features.eyes.map(x => [window.VC.deltaE2000(l, window.VC.hexToLab(x.hex)), x]).sort((x, y) => x[0] - y[0])[0][1]; };
+        if (n(raw).id !== n(c).id && agrees) return { raw: raw, w: w, was: n(raw), now: n(c), agrees: agrees }; if (raw !== c && n(raw).id === n(c).id) agrees = { raw: raw, id: n(raw).id }; } return null; }"""); await q.context.close()
+    bad = [] if near else ['no eye colour whose name differs: this proves nothing']
+    photoEyes = dict(seen, white=near['w'], eyes=near['raw']); nothing = 'Nothing changes unless you change it.'; cant = "Valet can't tell whether that happened here. "
+    WHY_SKIN = "Is your skin's depth right? It is set to Light medium. Before version 1.52, choosing an undertone right after a photo could set a neighbouring depth, because the white paper was left out. "
+    HAIR_NAME = 'Ash medium brown'; HAIR_TOO = f'The same could happen to your hair colour, now set to {HAIR_NAME}, if you pressed one of its tone buttons. '
+    HAIR_ONLY = f"Is your hair colour right? It is set to {HAIR_NAME}. Before version 1.52, choosing one of its tone buttons right after a photo could set a neighbouring colour, because the white paper was left out. " + cant + "If you picked the colour yourself, it is fine as it is. If you aren't sure, open the photo again, click the white paper and then your hair, and see which colour the Hair box names. " + nothing
+    SKIN_ONLY = WHY_SKIN + cant + "If you picked the depth yourself, it is fine as it is. If you aren't sure, open the photo again, click the white paper and then your cheek, and see which depth the Skin box names. " + nothing
+    BOTH = WHY_SKIN + HAIR_TOO + cant + "If you picked them yourself, they are fine as they are. If you aren't sure, open the photo again, click the white paper, your cheek and your hair, and see which names the Skin and Hair boxes give. "
+    counted = f"was suggested from the photo without counting the white paper. With it counted, your photo is closest to {near['now']['name']}. "
+    EYES_TOO = f"Your eye colour, {near['was']['name']}, {counted}If the name you chose is how your eyes look, keep it. "
+    EYES_ONLY = f"Is your eye colour right? It is set to {near['was']['name']}. Before version 1.52, that name {counted}If the name you chose is how your eyes look, it is fine as it is. If not, choose another under Eyes. " + nothing
+    two = {'skin': True, 'hair': True}; none = dict(named={}, manual={}); eyes = dict(samples=photoEyes, eyeName=near['was']['id'])
+    CASES = {
+        'skin only': (old(), SKIN_ONLY), 'hair only': (old(named=hair, manual={'hair': True}), HAIR_ONLY), 'skin and hair': (old(named=dict(skin, **hair), manual=two), BOTH + nothing), 'neither': (old(**none), ''),
+        'eyes only': (old(**dict(none, **eyes)), EYES_ONLY), 'all three': (old(named=dict(skin, **hair), manual=two, **eyes), BOTH + EYES_TOO + nothing),
+        'brows': (old(named=hair, manual={'hair': True}, hairStyle='none'), HAIR_ONLY.replace('your hair colour', 'your brow colour').replace('your hair,', 'your brows,').replace('the Hair box', 'the Brows box')),
+        'eyes confirmed as both have it': (old(**dict(none, samples=dict(photoEyes, eyes=near['agrees']['raw']), eyeName=near['agrees']['id'])), ''),
+        'eyes confirmed as the corrected photo has it': (old(**dict(none, samples=photoEyes, eyeName=near['now']['id'])), ''), 'eyes confirmed as neither has it': (old(**dict(none, samples=photoEyes, eyeName=next(x for x in ['brown', 'hazel', 'green', 'blue'] if x not in (near['was']['id'], near['now']['id'])))), ''),
+        'no white paper': (old(named=dict(skin, **hair), manual=two, samples=dict(seen, white=None)), ''), 'the correction switched off': (old(named=dict(skin, **hair), manual=two, useWhite=False), ''),
+        'everything chosen by name': (old(named=dict(skin, **hair, eyes={'id': 'grey'}), manual=dict(two, eyes=True)), ''), 'a profile made since 1.52': (old(named=dict(skin, **hair), manual=two, photoNote=[]), '')}
+    async def one(what, p, want):
+        r = await window(p); was = await r.evaluate(SET); t = await r.evaluate(SAYS); await r.context.close(); r = await window(dict(old(**none), samples={k: None for k in seen})); await file(r, dict(p, name='Opened')); u = await r.evaluate(SAYS); now = await r.evaluate(SET); await r.context.close()
+        return ([f'{what}: it says {t!r}'] if t != want else []) + ([f'{what}, opened from a file: it says {u!r}'] if u != want else []) + ([f'{what}: something was changed'] if json.loads(was)[1:] != json.loads(now)[1:] or json.loads(now)[0] != p['samples'] else [])
+    for what, (p, want) in CASES.items(): bad += await one(what, p, want)
+    # what takes it away: closing it, or setting that feature again; an undertone or tone alone keeps the depth or colour, so it stays
+    pg = await window(CASES['skin and hair'][0]); await press(pg, '#season button[data-season=summer]'); bad += ['in summer it does not ask about the hair alone'] if await pg.evaluate(SAYS) != HAIR_ONLY else []
+    await press(pg, '#season button[data-season=winter]'); await choose(pg, 'skin', '[data-tone=golden]'); await pg.reload(); await settled(pg, 'a reload', skin=False); bad += ['an undertone alone, or a reload, took it away'] if await pg.evaluate(SAYS) != BOTH + nothing else []
+    await choose(pg, 'skin', '[data-pick=light]'); bad += ['the depth picked again, it does not ask about the hair alone'] if await pg.evaluate(SAYS) != HAIR_ONLY else []
+    await choose(pg, 'hair', '[data-pick=l4]'); bad += ['still asked after both were set again'] if await pg.evaluate(ON) else []; await pg.context.close()
+    pg = await window(CASES['eyes only'][0]); await choose(pg, 'eyes', f"[data-pick={near['now']['id']}]"); bad += ['still asked after the eyes were named again'] if await pg.evaluate(ON) else []; await pg.context.close()
+    pg = await window(CASES['all three'][0]); was = await pg.evaluate(SET); await press(pg, '#photoAskClose') if await pg.evaluate(ON) else None; gone = [await pg.evaluate(ON)]; await pg.reload(); await settled(pg, 'a reload', skin=False); gone.append(await pg.evaluate(ON)); same = await pg.evaluate(SET) == was
+    await file(pg, old(name='Another')); gone.append(await pg.evaluate(ON)); await press(pg, '#clearBtn'); await file(pg, old(name='A third')); gone.append(await pg.evaluate(ON)); await pg.context.close()
+    bad += ([f'closed, it came back (at once, after a reload, with an old file, after erasing: {gone})'] if any(gone) else []) + ([] if same else ['closing it changed the profile'])
+    r = await window(old(**dict(none, photoNote=[]))); await choose(r, 'skin', '[data-tone=pink]'); await choose(r, 'hair', '[data-tone=ash]'); bad += ['asked after buttons pressed in this version'] if await r.evaluate(ON) or not await r.evaluate("() => !!VAPP.state.named.skin && !!VAPP.state.named.hair") else []; await r.context.close()
+    case('the question about colours set before 1.52', bad)
     return errs
 
 async def run(browser, name, ctx):

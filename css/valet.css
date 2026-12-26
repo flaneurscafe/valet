@@ -123,6 +123,8 @@ input[type="color"] { width: 2.4rem; height: 2rem; padding: 0; border: 1px solid
 /* Photo */
 .photo-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin-bottom: 0.8rem; }
 .hint { font: 0.85rem var(--sans); color: var(--muted); }
+.photo-ask { border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 0.7rem 0.9rem; margin: 0 0 1rem; font: 0.9rem/1.5 var(--sans); }
+.photo-ask p { margin: 0 0 0.6rem; }
 .canvas-wrap { position: relative; border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; background: #000; margin-bottom: 0.8rem; }
 #photoCanvas { display: block; width: 100%; height: auto; cursor: crosshair; touch-action: none; }
 .marks { position: absolute; inset: 0; pointer-events: none; }

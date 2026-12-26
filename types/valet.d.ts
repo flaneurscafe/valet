@@ -84,6 +84,7 @@ interface ValetApp {
   analysis: any;
   byId: any;
   cleanProfile: any;
+  photoNoteFor: any;
   coreRows: any;
   /** forgets the You tab's photo (you.js, 1.49) */
   clearPhoto: any;

@@ -31,7 +31,7 @@
   if (V.touch) Array.prototype.forEach.call(document.querySelectorAll('[data-touch]'), function (el) { el.textContent = el.getAttribute('data-touch'); });
   // the outfit as data lives in js/outfit.js
   const O = window.VOUTFIT, isHex = O.isHex, DEFAULT_OUTFIT = O.DEFAULT_OUTFIT, normOutfit = O.normOutfit, normWardrobe = O.normWardrobe;
-  Object.assign(V, { showPalPane, cleanProfile, glassesToOutfit, infoBtn, load, newSummer, normOutfit, normWardrobe, openMeasures, save, showTab, showYouPane, upgrade });
+  Object.assign(V, { showPalPane, cleanProfile, photoNoteFor, glassesToOutfit, infoBtn, load, newSummer, normOutfit, normWardrobe, openMeasures, save, showTab, showYouPane, upgrade });
 
   const VC = window.VC, E = window.VENGINE, D = window.VDATA, CHART = window.VCHART;
   const $ = function (s, r) { return (r || document).querySelector(s); };
@@ -222,7 +222,7 @@
 
   V.state = {
     samples: { white: null, skin: null, hair: null, eyes: null }, manual: {},
-    useWhite: true, measurements: {}, measureFrom: {}, redness: 'none', underEye: 'none', undertone: null, clarity: null, paleTest: null, eyeName: null, hairStyle: 'short', grey: 0, named: {}, fitMark: true,
+    useWhite: true, measurements: {}, measureFrom: {}, redness: 'none', underEye: 'none', undertone: null, clarity: null, paleTest: null, eyeName: null, hairStyle: 'short', grey: 0, named: {}, fitMark: true, photoNote: [],
     season: 'winter', summer: newSummer(),
     outfit: normOutfit(null), wardrobe: [], study: null, shape: {}, period: 'classic',
     myColours: [],  // colours read from photos of your own clothes (js/ui/photos.js)
@@ -253,9 +253,29 @@
     s.myColours = window.VPHOTOS.cleanColours(s.myColours);
     s.garments = window.VCLOSET.normGarments(s.garments);
     s.grey = Math.max(0, Math.min(100, +s.grey || 0)); s.named = s.named || {};
-    s.fitMark = s.fitMark !== false;
+    s.fitMark = s.fitMark !== false; s.photoNote = photoNoteFor(s, null);
     s.season = window.VGARM.normSeason(s.season); s.summer = newSummer(s.summer);
     V.state = Object.assign(V.state, s);
+  }
+  /* Which of skin, hair and eyes to ask the person to check (1.52). Until then the boxes on the You tab read a photo's
+     sample before the white paper corrected it (you.js, trueColour). An undertone or hair tone pressed right after a photo
+     set the depth or hair colour of that sample and replaced it, so nobody can tell afterwards. What can be seen is the
+     pattern: a skin, or hair, chosen by name beside another feature from a photo that the paper corrects. The eyes keep
+     their sample, so for them it is exact: the confirmed name is the one the box suggested, and not the one the corrected
+     sample gives. Only a profile saved before 1.52 can have been set that way; those have no photoNote. It is the list
+     still to ask about, or 'closed' for good, whatever profile comes next. Valet only asks; it changes nothing itself. */
+  const ASKED = ['skin', 'hair', 'eyes'];
+  function photoPattern(s) {
+    const raw = s.samples || {}, manual = s.manual || {}, named = s.named || {};
+    const photo = function (k) { return !!raw[k] && !manual[k] && !named[k] && E.corrected(s, k) !== raw[k]; };
+    return ASKED.filter(function (k) {
+      if (k === 'eyes') return photo('eyes') && !!s.eyeName && s.eyeName === E.nearestEye(raw.eyes) && s.eyeName !== E.nearestEye(E.corrected(s, 'eyes'));
+      return !!named[k] && ASKED.some(function (o) { return o !== k && photo(o); });
+    });
+  }
+  function photoNoteFor(s, now) {
+    if (now === 'closed' || s.photoNote === 'closed') return 'closed';
+    return Array.isArray(s.photoNote) ? ASKED.filter(function (k) { return s.photoNote.indexOf(k) >= 0; }) : photoPattern(s);
   }
   /* Profiles from older versions, stored or opened from a file. */
   function upgrade(s) {
