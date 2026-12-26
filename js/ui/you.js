@@ -50,7 +50,7 @@
     eyes: { L: [10, 75], h: [0, 360, 'hue', ''], C: [0, 45] }
   };
   const WHY = {
-    skin: 'Your skin is what every colour is judged against. Its depth decides which colours separate from your face and which blend into it; its undertone decides whether warm or cool colours sit more easily beside it.',
+    skin: 'Your skin is what every colour is judged against. Its depth decides which colours separate from your face and which blend into it; its undertone shifts that colour only slightly. Warm or cool comes from your eyes.',
     hair: 'Hair frames the face. The light-dark step between hair and skin is most of what writers on men’s dress call your contrast, and the clothes beside your face look right when their own light-dark step is about as strong.',
     brows: 'With no hair, the brows are the darkest line left on the face, so they stand in for hair. They are a thin line, not a frame, and count a little less.',
     eyes: 'Eyes are small, so they matter most at talking distance. They add to your contrast, and repeating their colour in a shirt or tie is the oldest trick for drawing attention to them.'
@@ -76,10 +76,15 @@
     if (st === V.state.summer && key === 'skin') { V.state.summer.mode = hex ? 'own' : 'estimate'; summerAsk = null; }
     if (byHand) delete marks[key];
   }
+  /* The colour a sample stands for: a photo's sample corrected by its white paper, once, and a colour set by hand or
+     by name as it is (engine.js, corrected). Every name, button, slider and picker below starts from this one, as the
+     profile card and the palette do; until 1.52 most of them started from the sample as photographed. In summer
+     without a summer sample it is the skin worked out from winter. */
+  function trueColour(key, season) { return E.corrected(E.seasonProfile(V.state, season || (summerOn() ? 'summer' : 'winter')), key); }
   /* The undertone a summer skin starts from: the winter one. A tan darkens skin and adds a little
      red; it does not turn pink skin golden (Jiang et al. 2022: hue angle moved 0.5 to 2.4°). */
   function summerTone() {
-    const w = V.state.named.skin || (V.state.samples.skin ? nearestNamed('skin', E.corrected(V.state, 'skin')) : null);
+    const c = trueColour('skin', 'winter'), w = V.state.named.skin || (c ? nearestNamed('skin', c) : null);
     return { tone: w ? w.tone : 'neutral' };
   }
   function pickNamed(key, n) { setSample(key, namedHex(key, n), true, n); V.update(); }
@@ -157,7 +162,7 @@
   function summerSkinHtml(n) {
     const kind = summerKind(), pending = !!summerAsk;
     const opts = [['same', 'Hardly tan'], ['light', 'Light tan'], ['deeper', 'Deeper tan'], ['photo', 'From a summer photo']];
-    const w = E.corrected(E.seasonProfile(V.state, 'winter'), 'skin'), su = E.corrected(E.seasonProfile(V.state, 'summer'), 'skin');
+    const w = trueColour('skin', 'winter'), su = trueColour('skin', 'summer');
     const tone = n ? n.tone : summerTone().tone;
     let extra = '';
     if (kind === 'deeper') extra = '<div class="s-row"><span class="s-lab">The depth you reach by late August</span>' +
@@ -203,7 +208,7 @@
     }).join('') + '</div></div>';
   }
   function namedControls(key, raw) {
-    const n = store(key).named[key], near = raw ? nearestNamed(key, raw) : null, bald = V.state.hairStyle === 'none';
+    const n = store(key).named[key], near = raw ? nearestNamed(key, trueColour(key)) : null, bald = V.state.hairStyle === 'none';
     let h = '';
     if (key === 'skin') {
       const tone = n ? n.tone : near ? near.tone : summerTone().tone;
@@ -239,6 +244,10 @@
     if (raw && !n && near) h += '<p class="small muted">' + (store(key).manual[key] ? 'Set by hand' : 'From the photo') + '. Closest name: <strong>' + esc(namedLabel(key, near)) + '</strong>.</p>';
     return h;
   }
+  /* Where the sliders start, as [L, C, h]: the colour in force, or a middling one before there is any. */
+  function startLch(key) {
+    return VC.labToLch(VC.hexToLab(store(key).samples[key] ? trueColour(key) : namedHex(key, { skin: { id: 'light', tone: 'neutral' }, hair: { id: 'l4' }, eyes: { id: 'grey' } }[key])));
+  }
   function renderSamplers() {
     const box = $('#samplers');
     box.innerHTML = SAMPLERS.map(function (s0) {
@@ -246,9 +255,8 @@
       if (summerOn() && SEASON_LABEL[s.key]) s = Object.assign({}, s, SEASON_LABEL[s.key]);
       const st = store(s.key), raw = st.samples[s.key], act = V.activeSampler === s.key, n = st.named[s.key];
       // spring and autumn show the winter samples, which they are worked out from (engine.js, SKIN_OF)
-      const base = E.seasonProfile(V.state, summerOn() ? 'summer' : 'winter');
-      const derived = summerOn() && s.key === 'skin' && !raw ? base.samples.skin : null;
-      let shown = raw && s.key !== 'white' ? E.corrected(base, s.key) : raw || derived;
+      const colour = s.key === 'white' ? raw : trueColour(s.key), derived = summerOn() && s.key === 'skin' && !raw ? colour : null;
+      let shown = colour;
       const pigment = shown;
       if (s.key === 'hair' && shown) shown = E.hairShown(shown, V.state.grey || 0);
       const src = derived ? (V.state.summer.mode === 'same' ? 'same as winter' : 'estimated: a light tan') : !raw ? (summerOn() && s.key === 'white' && summerKind() !== 'photo' ? 'not needed' : 'not set') : n ? namedLabel(s.key, n) : st.manual[s.key] ? 'set by hand' : (s.key !== 'white' && pigment !== raw ? 'from the photo, corrected' : 'from the photo') +
@@ -258,7 +266,7 @@
         body = V.say('<div class="s-body"><p class="small muted">Click the paper in the photo. There is nothing to set by hand: without a photo, leave this empty.</p>', '<div class="s-body"><p class="small muted">Tap the paper in the photo. There is nothing to set by hand: without a photo, leave this empty.</p>') +
           (raw ? '<button type="button" class="btn ghost small" data-clear>Remove the white reference</button>' : '') + '</div>';
       } else if (act) {
-        const lch = VC.labToLch(VC.hexToLab(raw || namedHex(s.key, { skin: { id: 'light', tone: 'neutral' }, hair: { id: 'l4' }, eyes: { id: 'grey' } }[s.key]))), sl = SLIDERS[s.key];
+        const lch = startLch(s.key), sl = SLIDERS[s.key];
         const slider = function (id, label, v, r, lo, hi) {
           return '<label class="s-slider"><span>' + label + '</span><input type="range" data-ax="' + id + '" min="' + r[0] + '" max="' + r[1] + '" step="0.5" value="' + Math.max(r[0], Math.min(r[1], v)).toFixed(1) + '">' +
             '<span class="ends"><span>' + lo + '</span><span>' + hi + '</span></span></label>';
@@ -272,7 +280,7 @@
           slider('L', 'Lightness', lch[0], sl.L, 'darker', 'lighter') +
           slider('h', 'Hue', lch[2], sl.h, sl.h[2], sl.h[3]) +
           slider('C', 'Strength', lch[1], sl.C, 'greyer', 'more vivid') +
-          '<label class="s-exact">Exact colour <input type="color" value="' + (raw || '#cccccc') + '" aria-label="' + s.label + ' colour"></label></div></details></div>';
+          '<label class="s-exact">Exact colour <input type="color" value="' + (raw ? colour : '#cccccc') + '" aria-label="' + s.label + ' colour"></label></div></details></div>';
       }
       return '<div class="sampler' + (act ? ' active' : '') + '" data-key="' + s.key + '">' +
         '<button type="button" class="s-head" aria-expanded="' + act + '">' +
@@ -297,7 +305,7 @@
       $$('[data-tone]', el).forEach(function (b) {
         b.addEventListener('click', function () {
           // An undertone or tone needs a depth to apply to: keep the chosen one, or the nearest to the current colour.
-          const st = store(key), cur = st.named[key] || (st.samples[key] ? nearestNamed(key, st.samples[key]) : key === 'skin' ? Object.assign({ id: 'light' }, summerTone()) : { id: 'l4' });
+          const st = store(key), cur = st.named[key] || (st.samples[key] ? nearestNamed(key, trueColour(key)) : key === 'skin' ? Object.assign({ id: 'light' }, summerTone()) : { id: 'l4' });
           pickNamed(key, { id: cur.id, tone: b.dataset.tone });
         });
       });
@@ -306,17 +314,19 @@
         gr.addEventListener('input', function () {
           V.state.grey = parseFloat(gr.value);
           $('output', gr.parentNode).textContent = V.state.grey + '% · ' + greyWord(V.state.grey);
-          if (V.state.samples.hair) $('.sw', el).style.background = E.hairShown(E.corrected(V.state, 'hair'), V.state.grey);
+          if (V.state.samples.hair) $('.sw', el).style.background = E.hairShown(trueColour('hair'), V.state.grey);
           V.update(true);
         });
         gr.addEventListener('change', function () { V.update(); });
       }
       const fine = $('.s-fine', el);
       if (fine) fine.addEventListener('toggle', function () { fineOpen[key] = fine.open; });
+      // one slider moves one value: the other two stay as they are in the colour, not as their sliders round or clip them (1.52)
+      const at = $('input[data-ax]', el) ? startLch(key) : null;
       $$('input[data-ax]', el).forEach(function (inp) {
         inp.addEventListener('input', function () {
-          const v = {}; $$('input[data-ax]', el).forEach(function (i) { v[i.dataset.ax] = parseFloat(i.value); });
-          setSample(key, lchHex(v.L, v.C, v.h), true);
+          at['LCh'.indexOf(inp.dataset.ax)] = parseFloat(inp.value);
+          setSample(key, lchHex(at[0], at[1], at[2]), true);
           $('.sw', el).style.background = key === 'hair' ? E.hairShown(store(key).samples[key], V.state.grey || 0) : store(key).samples[key];
           $('.s-src', el).textContent = 'set by hand'; $('.s-src', el).classList.remove('unset');
           const ex = $('.s-exact input', el); if (ex) ex.value = store(key).samples[key];
