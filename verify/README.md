@@ -717,3 +717,28 @@ The finding is in `verify/REGISTER-PENDING.md`, "The profile card scores the lib
 - **The scores asked for by the page** after a change, besides the core palette's own: 246 before, 164 now, all 164 different (`hold.py repeat`).
 - **What is left:** with the You tab open, the card's readings, each once. On another tab, the library scored once for the core palette. Opening the You tab after a change made elsewhere takes the card's time.
 - **What goes together** takes as long as in 1.50 (`freeze.py --palette`, the same run): longest block 19 ms, everything after 1,548 and 1,464 ms with the Palette open (1,608 and 1,399).
+
+# The colouring boxes (1.52)
+
+Until 1.52 the Skin, Hair and Eyes boxes on the You tab started from the photo's sample before the white paper corrected it (`verify/REGISTER-PENDING.md`, 2026-12-26). Since 1.52 they take one colour from one function, `trueColour` in `js/ui/you.js`, which is the engine's own correction, the same one the profile card and the verdicts use.
+
+`tools/smoke.py --boxes` asks the page itself, with 150 invented photos: 30 skins (10 depths, 3 undertones), each with 5 papers, and eye and hair colours in turn. In every one:
+
+- the name in each box is the card's, and the three sliders and the colour picker start at the card's colour (the sliders to their half step, and inside their ends);
+- opening a box and its sliders changes nothing in the profile;
+- one slider moved changes that value and leaves the other two as they were;
+- each undertone button stores the card's depth, and the natural tone the card's hair colour;
+- saving and reading the profile back gives the same colours, before and after each of those, so nothing is corrected twice;
+- a summer photo with its own paper, and the winter skin shown in autumn, agree in the same way.
+
+**Without white paper:** 30 of them with the correction switched off pass the same test. Against 1.51's own page, 120 invented profiles (no paper, the correction off, paper blown out, paper in shadow) give the same three boxes, letter for letter apart from the corrected sentence about the undertone, and the same stored colours after every undertone and tone button. One thing differs with or without paper: moving a slider no longer rounds the other two to their sliders' steps, or cuts them to their ends.
+
+**Mutation checks,** part of the same run: the name, the buttons, the sliders and the picker each put back on the photo as taken; one slider setting all three; the correction applied twice where the boxes start; and applied again to a colour already set. Each is caught. 1.51's page fails.
+
+**The question about colours set before 1.52.** A profile saved before may hold a depth or a hair colour set by the fault, and nothing in it can tell, because the photo's own sample was replaced. It is asked about once: the skin, or the hair, if chosen by name beside another feature from a photo that the white paper corrects. The eyes keep their sample, and no button stored a name for them, but the box suggested one from the uncorrected sample; they are asked about only if the confirmed name is that suggestion and the corrected sample gives another (`photoPattern`, `js/ui/core.js`). A profile with skin and hair both set by a button and no eyes from the photo has only the paper left of it, so it is not asked. The same run checks the exact text for the skin only, the hair only (and brows), both, the eyes only, all three and neither, stored in the browser and opened from a file; that it stays silent without white paper, with the correction off, with every name chosen, with eyes confirmed otherwise, and for a profile made since 1.52; that it changes nothing; that setting a feature again takes that one out, while an undertone or tone alone, which keeps the depth or colour, does not; and that once closed it stays closed after a reload, an erase and another old file. Five faults put into copies of the page are caught: hair never asked about, hair always named, every confirmed eye name asked about, a tone counted as setting it again, and the closing forgotten.
+
+**The study and the message after opening a file.** `tools/smoke.py --erase` checks that the study is empty after the demo, an erase and a file without one, that saved combinations stay, and that the message names exactly what was kept: everything, some of it, nothing on a first visit, and nothing for a file that has it all. 1.51's page fails.
+
+**The headings.** `tools/smoke.py --how` follows the 23 links in the contents of How it works on both windows: on 1.51's phone window 22 hide the heading, on 1.52's none.
+
+**The records.** `tests/flows.json` differs in its first step on each window only: the study starts empty. `tests/palette.json` gains the new field `photoNote` in its seven profiles; no tier, mark, list or card differs.

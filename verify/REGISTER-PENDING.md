@@ -231,6 +231,7 @@ Found in the interface review of 1.51, on the page (Chromium, over http, invente
 - **What it does to a result:** one invented man (paper `#ebe3d9`, skin `#e2b397`, corrected `#eabea9`) is Light on the card. Pressing Pink stores Light medium. 10 of the 82 library colours then have another tier than with Light and Pink.
 - **What a saved profile keeps:** choosing a name replaces the skin's sample by the name's colour, so the photo's own sample is gone. A profile with white paper, hair or eyes from a photo and a skin chosen by name may have been set this way, or by picking the depth: the two look the same.
 - **To fix, in 1.52 (the owner's decision):** all of these start from the corrected colour. A stored depth is never changed silently.
+- **Status, 1.52:** fixed, in one place (`trueColour`, `js/ui/you.js`). A profile saved before is asked once about a skin or hair with the pattern above, and about an eye colour confirmed as the box wrongly suggested it (the eyes keep their sample, so there it can be told). See `verify/README.md`, "The colouring boxes".
 
 ## The Dresser's headline says "Clashes with your skin" over a check that is only a note (found 2026-12-26, on 1.51)
 
@@ -243,6 +244,7 @@ Found in the interface review of 1.51, on the page (Chromium, over http, invente
 
 - **What:** its first paragraph (`WHY.skin`, `js/ui/you.js:53`) ends "its undertone decides whether warm or cool colours sit more easily beside it". Since 1.24 the eyes and the daylight comparison decide that, and the skin's hue does not, as the last line of the same box says.
 - **To fix, in 1.52.**
+- **Status, 1.52:** fixed.
 
 ## Smaller things from the interface review (2026-12-26, on 1.51; no result is wrong)
 
@@ -250,5 +252,6 @@ Found in the interface review of 1.51, on the page (Chromium, over http, invente
   - The study is kept when the profile is replaced by the demo, by erasing, or by a file without a study, so the new palette is marked against the old profile's colours. It is to start empty; saved combinations stay.
   - The message after opening a file names saved outfits, garments and My colours only, and says "yours were kept" even when there were none. The outfit, study, combinations, theme, period and Fit entries are kept without a word.
   - On a phone, a jump to a section of How it works hides its heading under the tab bar (22 of 23 sections at 390 px, none at 1280).
+  - **Status, 1.52:** all three fixed. The study is also empty on a first visit, where it held light blue over mid grey.
 - **For 1.53:** the doubt about a colour is shown in several ways and words. On the Palette its reason is only in a tooltip, which a phone never shows, and "Why this colour" leaves it out. The marks on You have no key. Only the Palette says that the background skin check is running.
 - **Later:** "From a garment" is off for 8 of the 16 measurements, 6 of which have its text below; "Under the eyes: Some shadow" changes nothing; long texts before the first control on a phone; in spring and autumn the box titled Skin edits the winter skin; words a newcomer won't know, and "your measured colouring" said to someone who chose names.
