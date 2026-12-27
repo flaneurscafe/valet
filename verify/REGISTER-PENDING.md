@@ -239,6 +239,8 @@ Found in the interface review of 1.51, on the page (Chromium, over http, invente
 - **On the page:** one invented man, each of the 82 library colours as the shirt: 14 get the headline, 11 of them beside "0 fails". Saved outfits calls the one tried, a Greige shirt, "Works".
 - How it works describes the headline as it is ("whenever one is worn"), a rule written before a clash could be a note.
 - **To fix, in 1.53 (the owner's decision):** the headline follows the check: a note never says "Clashes". Drawings first.
+- **Added 2026-12-27:** (a) when the clash was only a note and another rule really failed, the headline still said "Swap the … and the rest can stay", which was untrue: 720 of 59,040 invented outfits. (b) The note's own sentence also began "Clashes with your skin … Swap it".
+- **Status, 1.53:** fixed, with both additions. One function says what a colour at the face is (`clashKind`, `js/engine.js`), and the check, the headline, the list and the chart ask it. No score, tier, verdict or fix differs. `tests/headline.js` holds them together.
 
 ## The Skin box says that the undertone decides warm or cool (found 2026-12-26, on 1.51)
 
@@ -253,5 +255,19 @@ Found in the interface review of 1.51, on the page (Chromium, over http, invente
   - The message after opening a file names saved outfits, garments and My colours only, and says "yours were kept" even when there were none. The outfit, study, combinations, theme, period and Fit entries are kept without a word.
   - On a phone, a jump to a section of How it works hides its heading under the tab bar (22 of 23 sections at 390 px, none at 1280).
   - **Status, 1.52:** all three fixed. The study is also empty on a first visit, where it held light blue over mid grey.
-- **For 1.53:** the doubt about a colour is shown in several ways and words. On the Palette its reason is only in a tooltip, which a phone never shows, and "Why this colour" leaves it out. The marks on You have no key. Only the Palette says that the background skin check is running.
+- **For 1.53 (done there, but for the skin check: You and the Dresser still don't say that it is running):** the doubt about a colour is shown in several ways and words. On the Palette its reason is only in a tooltip, which a phone never shows, and "Why this colour" leaves it out. The marks on You have no key. Only the Palette says that the background skin check is running.
 - **Later:** "From a garment" is off for 8 of the 16 measurements, 6 of which have its text below; "Under the eyes: Some shadow" changes nothing; long texts before the first control on a phone; in spring and autumn the box titled Skin edits the winter skin; words a newcomer won't know, and "your measured colouring" said to someone who chose names.
+
+## Found while drawing and building 1.53 (2026-12-27)
+
+- **A wrong mark, fixed in 1.53:** in the Dresser, while the piece worn broke or bent a rule, its own ✕ or "!" stood on every colour of the list open under it, also on those that work there (`.ov-piece.st-out .chip::before`, `css/valet.css`, there since the first public version). With a Tomato shirt on, White showed ✕ under the line "24 of the 82 colours work here". The line, the crossed-out colours and every verdict were right. The mark now stands on the piece's own chip only.
+- **Fixed in 1.53, no result was wrong:**
+  - The profile card named the skin's own depth at the top and the whole face's on the Depth bar, without saying that they differ. The bar is now "Depth of the whole face", and a line gives the skin's alone.
+  - Texts said "hover" or "point at", some of them on phones too. All now say "tap or click", and a tap or click opens the reason whatever the device reports.
+  - The reasons under Winter and summer could not be reached with the keyboard. They are buttons now.
+  - The doubt disc needed colour to be read, and only the cool-or-warm doubt had a mark on the Palette. Words replace it.
+  - On a touch screen the message a Dresser tile shows stayed for 4.5 seconds after another colour was chosen, over the page, so it could describe a colour no longer worn. A tap that changed a piece also showed the reason it had before. Now the message goes with the next tap or change, and a redrawn piece is read as it is.
+  - When a colour really failed and another rule failed too, the headline read "Swap the … and the rest can stay. 1 other rule fails too." It says "and the rest can stay" only when nothing else fails now.
+- **Open:**
+  - In the Dresser's colour list "!" stands on most colours: with a navy blazer and grey trousers, 61% of the library for the shirt, 52% for the jacket, 36% for the tie, 15% for the trousers (four invented men). (Not counting the fault above, which put it on all of them while the piece worn had a note.) It means that the colour would bend a rule with the rest of the outfit. One line above the list says so, and How it works ("What still works here"); neither says which rule before a colour is chosen. **To fix, in 1.55 (the owner's decision):** the list is sorted by reason, "Works here" open and the other groups folded.
+  - On a closed tile of the Dresser at phone width, the trousers' tier tag covers about 4 px of the line under it ("Mid grey, flannel"). The same in 1.52. **Later (the owner's decision).**
