@@ -13,7 +13,7 @@
    Python named in VALET_PYTHON, else ~/.local/share/valet-pw/bin/python, else python3. Without it the run fails. */
 'use strict';
 const { execFileSync, spawn } = require('child_process'), path = require('path'), fs = require('fs'), os = require('os');
-const FILES = ['version.js', 'scripts.js', 'stored.js', 'profile.js', 'units.js', 'outfit.js', 'closet.js', 'rules.js', 'why.js', 'boundaries.js', 'margin.js', 'tier4.js', 'tier4weights.js', 'seasondoubt.js', 'vivid.js', 'neutralcache.js', 'skinexact.js', 'scenarios.js', 'canon.js', 'stress.js', 'regression.js', 'taste.js', 'shared.js', 'continuity.js', 'agree.js', 'consistency.js', 'verdicts.js', 'fitcheck.js', 'headline.js', 'offers.js', 'byreason.js', 'palette.js', 'pairface.js', 'slices.js', 'fixes.js'];
+const FILES = ['version.js', 'scripts.js', 'stored.js', 'profile.js', 'units.js', 'outfit.js', 'closet.js', 'rules.js', 'letters.js', 'why.js', 'boundaries.js', 'margin.js', 'tier4.js', 'tier4weights.js', 'seasondoubt.js', 'vivid.js', 'neutralcache.js', 'skinexact.js', 'scenarios.js', 'canon.js', 'stress.js', 'regression.js', 'taste.js', 'shared.js', 'continuity.js', 'agree.js', 'consistency.js', 'verdicts.js', 'fitcheck.js', 'headline.js', 'offers.js', 'byreason.js', 'palette.js', 'pairface.js', 'slices.js', 'fixes.js'];
 const release = process.argv.indexOf('--release') >= 0;
 const ROOT = path.join(__dirname, '..');
 const git = args => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();

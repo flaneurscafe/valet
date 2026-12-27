@@ -14,6 +14,7 @@ Read this once from start to finish. After that, the checklists in sections 4 an
 > - **Page code** (`js/ui/`, `index.html`, `css/`): also `python tools/smoke.py` and `python tools/flows.py` (section 6). The Node tests do not open the page; the release run does, but that is late to find out.
 > - **The Palette or the colour rules** (`js/study.js`, `js/ui/palette.js`, `js/engine.js` top half): also `python tools/palette.py` (two minutes).
 > - **A printed card or print CSS:** also `python tools/printcheck.py` (a minute and a quarter): no page may end on a heading. `node tests/palette.js` replays its record in the Node tests.
+> - **A number that decides something** (anywhere in `js/` but `js/ui/`): `tests/letters.js` stops the commit until it is in `verify/register.json` with its letter, and `node tools/register.js` has written `verify/register.md` again.
 > - **A field of the stored profile** (`applyState`, `js/ui/main.js`; `V.state`, `js/ui/core.js`): `tests/profile.js` stops the commit until both records have it: `python tools/fixes.py --update` and `python tools/palette.py --update`, then read what else changed.
 > - **A fix, Keep this or Choose the best colours** (`js/dress.js`, `js/checks/`, `js/suggest.js`): also `node tests/fixes.js --all` (about 16 minutes), and `python tools/fixes.py` if the page should offer something new.
 > - **A release:** `node tools/release.js X`, an entry in the revision notes, the commit, then `node tests/run.js --release` on it before you tag (section 7). The pre-push hook refuses to push a `v*` tag on a commit the release run has not passed.
@@ -92,7 +93,7 @@ socks: { name: 'the socks', weight: 0.6, reason: 'takes the trousers\' colour fa
 sockFamilyHue: 35, sockLoudC: 0.2,   // B §10 socks in the trousers' colour family: hue within 35°; electric or neon from OKLCH chroma 0.2
 ```
 
-Never write a deciding number straight into `engine.js`. Name it here, so it can be found, argued with and tested.
+Never write a deciding number straight into `engine.js`. Name it here, so it can be found, argued with and tested. Then add it to `params` in `verify/register.json`, with the same value and letter, its source and the words of How it works that state it, and run `node tools/register.js`. The numbers that already stand bare in the code are in the same file, under `numbers` and `passages`; `tests/letters.js` fails on one that is in neither place.
 
 **c. The check**, in the file of `js/checks/` for its question: `skin.js`, `contrast.js`, `frame.js`, `colours.js`, `feet.js`, `square.js`, `accents.js`, `pattern.js`, `hat.js`, `whole.js` (sheen, formality, season), `collar.js`, `lines.js` (proportion) or `accessories.js`. Each is a classic script that registers one function with `E.part('name', function (ctx) { … })`; `checkOutfit` in `engine.js` runs them in the order of `ORDER`, and that is the order the findings are listed in. A new file needs three things: its name in `ORDER` (`js/engine.js`), a `<script>` tag after `engine.js` in `index.html` (`tests/scripts.js` fails if it is missing or out of order), and nothing else for the tests, which load the files through `tests/load.js`. Helpers shared with the engine come from `window.VENGINE.kit` (`look`, `scoreCached`, `okc`, `PARAMS`, `G`…), taken at the top of each file. Inside the function, from `ctx`, you have:
 
@@ -143,7 +144,7 @@ State the rule, its numbers and its sources. A web source gets `class="web"` on 
 
 **Check it against taste.** `node tests/taste.js` (also part of `tests/run.js`) judges about forty outfits that a well-dressed eye approved or crossed, and says which verdicts moved since it was recorded, towards or away from that eye. Do not tune a rule to this set alone: it is small and from one source. A change that moves several looks away from it needs a good reason, written in its passage. Record the new numbers with `node tests/taste.js --update` in the same commit.
 
-To **change a threshold only**: edit `PARAMS` and the number in its passage, then steps 8 to 10.
+To **change a threshold only**: edit `PARAMS`, the number in its passage and its entry in `verify/register.json` (then `node tools/register.js`), then steps 8 to 10.
 
 **Check a rule change against your own marks.** The regression test says what changed; your marks say whether it changed for the better. Before the change, save your profile from the You tab (the file holds your saved outfits and their marks) and run `node tools/marks.js valet-yourname.json`. Run it again after the change, on the same file. It lists every outfit where you and Valet disagree (you call it good and Valet fails it, or you call it bad and Valet passes it) and which rules caused it. A change that adds disagreements is a change for the worse on your own clothes, whatever the theory says; one that removes them, without adding others, is evidence for it. Keep the file outside the repository: it is yours.
 

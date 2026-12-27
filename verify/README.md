@@ -795,3 +795,17 @@ Until 1.52 the Skin, Hair and Eyes boxes on the You tab started from the photo's
 **Speed.** One redraw with the list open, 1.54 against 1.55 taken in turn (60 redraws each, on an invented profile): median 126 ms against 107 on a phone's window (390 px), 123 against 108 on a desktop's (1280 px). The machine was running other tests, so read it as no slower, not as faster.
 
 **Tests:** `tests/byreason.js`, four faults caught. `tools/smoke.py --sorted`, on both windows with real taps, clicks and keys, six faults put back are each caught.
+
+## Part A: the register of thresholds (2026-12-27)
+
+`register.json` lists the thresholds: the 72 of `PARAMS`, 200 bare numbers in the code and 29 tables or passages, each with its letter, what it is for, its source and population, and the words of How it works that state it. `register.md` is the same in tables, written by `node tools/register.js`. The second audit (`AUDIT-2.md`) found the bare ones; none was moved or changed.
+
+**The test:** `tests/letters.js`, in the pre-commit set (0.1 s). It reads every number of the 29 decision files (5,016) and fails on one that is neither in `PARAMS`, nor in the register, nor in the test's own list of numbers not counted, each with its reason. It compares `PARAMS` with the register: names, values, letters. It checks that the code and the page still say what the register quotes. 138 of the numbers are the scores of the checks themselves: how bad a failing is, all W; the lines they are judged by are in the register.
+
+**Open:** entries whose letter is in doubt, or where the page or a comment gives another. They pass, and are counted; `node tests/letters.js --open` lists them.
+
+**What it cannot see:** whether a letter is right, a 0, 1 or 2 that is a threshold, a number changed inside a table (only that the table is there), and the files that draw the page (`js/ui/`).
+
+**`trouserLoudC`** is recorded as W, 0.145, with the range 0.125 to 0.165. The range is the author's judgement of the comparison images. Of the 800 outfits of `tests/regression.js`, the note falls on 91 at 0.125, 64 at 0.135, 47 at 0.145, 32 at 0.155 and 23 at 0.165.
+
+**Mutation checks:** fifteen faults, each caught: a value, a letter or a name changed in `PARAMS`; a new bare number in a check; the ankle's 35, the assumed white of the eye and a verdict line changed; an entry taken out; a letter changed, unknown or without a source; the page's words changed; a table's first words changed; a new file in `js/`; `register.md` out of date.

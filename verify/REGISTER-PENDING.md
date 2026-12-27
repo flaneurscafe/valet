@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # Thresholds waiting for the register (Part A)
 
-Part A's register of every threshold has not been built yet. Findings to enter when it is are recorded here. Recording one changes nothing in Valet: each is a finding, not a fix.
+Part A's register of every threshold is `register.json` (27 December 2026; `register.md` to read), and the ankle step below is in it, marked open. This file keeps the findings recorded on the way. Recording one changes nothing in Valet: each is a finding, not a fix.
 
 ## The ankle step, 35 L* (found 2026-12-18, on 1.42)
 
