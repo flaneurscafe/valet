@@ -14,6 +14,7 @@ Read this once from start to finish. After that, the checklists in sections 4 an
 > - **Page code** (`js/ui/`, `index.html`, `css/`): also `python tools/smoke.py` and `python tools/flows.py` (section 6). The Node tests do not open the page; the release run does, but that is late to find out.
 > - **The Palette or the colour rules** (`js/study.js`, `js/ui/palette.js`, `js/engine.js` top half): also `python tools/palette.py` (two minutes).
 > - **A printed card or print CSS:** also `python tools/printcheck.py` (a minute and a quarter): no page may end on a heading. `node tests/palette.js` replays its record in the Node tests.
+> - **A field of the stored profile** (`applyState`, `js/ui/main.js`; `V.state`, `js/ui/core.js`): `tests/profile.js` stops the commit until both records have it: `python tools/fixes.py --update` and `python tools/palette.py --update`, then read what else changed.
 > - **A fix, Keep this or Choose the best colours** (`js/dress.js`, `js/checks/`, `js/suggest.js`): also `node tests/fixes.js --all` (about 16 minutes), and `python tools/fixes.py` if the page should offer something new.
 > - **A release:** `node tools/release.js X`, an entry in the revision notes, the commit, then `node tests/run.js --release` on it before you tag (section 7). The pre-push hook refuses to push a `v*` tag on a commit the release run has not passed.
 
