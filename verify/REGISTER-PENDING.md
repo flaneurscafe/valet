@@ -71,6 +71,8 @@ Part A's register of every threshold has not been built yet. Findings to enter w
 
 ## The fix buttons cut the suggestions to six before checking the fit (found 2026-12-19, on 1.45)
 
+**Fixed in 1.54**, with the two related places (measured in `verify/README.md`, "1.54").
+
 - **Where:** `js/dress.js:106`, in `fixesFor`: `E.suggest(eo, ctx.a, k, 6).find(… fitK.judge(…).state === 'ok')`. "Try <colour> <garment>" offers the first of the top six suggestions that fits the garment where it is. The six are cut before that filter, so a colour that fits but ranks seventh or lower is never offered. When none of the six fits, the piece gets no colour fix at all.
 - **Outfit 56** of `tests/fixes.json` (peach t-shirt, dusty pink bow tie, stone field jacket): the t-shirt's top six are all "care" in every season (winter: Sky blue, Mint, Petrol, Sage, Loden, Forest; summer and autumn: Sky blue, Mint, Petrol, Loden, Forest, Moss). So checks 0 (face), 1 (step) and 4 (harmony) offer no t-shirt colour, although Powder blue fits in winter and White in summer and autumn. Before 1.45, White was in the summer and autumn six; 1.45 made it depend on the demo's exact skin there, as in winter, and the suggestions put such colours later.
 - **How many, measured on 1.45** (`node verify/fixfinder.js --all`, the 60 outfits of `tests/fixes.json` in three seasons, the demo's photo range judged whole):

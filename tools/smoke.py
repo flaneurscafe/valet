@@ -22,6 +22,7 @@ Run from the project folder:          python tools/smoke.py
                                       python tools/smoke.py --card     (only the profile card; --page too)
                                       python tools/smoke.py --boxes    (only the colouring boxes; --page too)
                                       python tools/smoke.py --words    (only the words beside a colour and the reasons they open; --page too)
+                                      python tools/smoke.py --offers   (only the colours the Dresser offers; --page too)
                                       python tools/smoke.py --how      (only the links to the sections of How it works; --page too)
                                       python tools/smoke.py --erase --firefox   (the same in Firefox; python -m playwright install firefox)
 Exit code 1 if there was an error, or the page never finished (tools/settle.py).
@@ -50,6 +51,7 @@ CARD_ONLY = '--card' in sys.argv
 BOXES_ONLY = '--boxes' in sys.argv
 HOW_ONLY = '--how' in sys.argv
 WORDS_ONLY = '--words' in sys.argv
+OFFERS_ONLY = '--offers' in sys.argv
 FIREFOX = '--firefox' in sys.argv
 SKIP = r'/delete|remove|clear|reset|import|export|print|save|photo|undo|start over/i'
 
@@ -875,6 +877,61 @@ async def words(browser, ctx):
     case(f'on touch, the message about a piece after {n} kinds of change, {len(TIP_BROKEN)} faults put back', bad)
     return errs
 
+# The colours the Dresser offers (1.54): with ten outfits worn by the invented man (shirt, jacket, trousers, tie), "Swap for" and
+# "… as trousers instead" in the verdict and "Suggested for this outfit" in the editor hold what js/dress.js and js/suggest.js say
+# (tests/offers.js checks those by trying every colour), and none breaks a rule another colour would keep. Then the page of 1.53,
+# one place at a time, must fail.
+OFFERS = r"""async () => {
+  const V = VAPP, E = VENGINE, X = VDRESS, out = [], W = () => window.__settle.done('the colours offered'), $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const n = { swap: 0, none: 0, lower: 0, nolower: 0, sug: 0 }, hex = x => VDATA.colours.find(c => c.name === x).hex;
+  V.showTab('outfit'); await W();
+  for (const wear of ['Tomato, Navy, Mid grey', 'Cobalt, Navy, Khaki', 'Cream, Navy, Mid grey', 'Camel, French blue, Rose, Light blue', 'Sage, Saffron, Burgundy, Orange', 'Greige, Olive, Emerald, Cream', 'Dusty pink, Emerald, Cobalt, Ochre', 'Apricot, Rust, French blue, Tomato', 'Midnight, Saffron, Claret, Écru', 'Royal blue, Orange, Duck egg, Salmon']) {
+    const [s, j, t, tie] = wear.split(', '), o = V.state.outfit; o.jacket.on = true; o.tie.on = !!tie; o.shirt.hex = hex(s); o.jacket.hex = hex(j); o.trousers.hex = hex(t); if (tie) o.tie.hex = hex(tie); V.update(); await W();
+    const eo = VWARD.engineOutfit(), a = V.analysis, cl = E.skinClashes(eo, a, E.checkOutfit(eo, a)), at = wear + ': ';
+    cl.forEach((c, i) => {
+      const li = $$('.ov-clash li')[i], b = li.querySelector('[data-act=swap]'), l = li.querySelector('[data-act=lower]'), f = E.fitFor(eo, a, c.slot), want = X.offerFor(eo, a, c.slot);
+      if ((b ? b.dataset.hex : null) !== (want ? want.hex : null)) out.push('swap: ' + at + 'the ' + c.slot + ' is offered ' + (b ? b.textContent : 'nothing') + ', not ' + (want ? want.name : 'nothing'));
+      if (b && f.judge(b.dataset.hex, '').state !== 'ok' && f.n.ok) out.push('swap: ' + at + b.textContent + ' does not work, and another colour does');
+      b ? n.swap++ : n.none++;
+      if (c.kind === 'small' || c.slot === 'trousers' || c.patterned) return;
+      const w = X.lowerFor(eo, a, c.slot); l ? n.lower++ : n.nolower++;
+      if ((l ? l.dataset.hex : null) !== (w ? w.hex : null)) out.push('lower: ' + at + 'as trousers gives the ' + c.slot + ' ' + (l ? l.dataset.hex : 'nothing') + ', not ' + (w ? w.name : 'nothing'));
+    });
+    for (const k of ['shirt', 'jacket']) {
+      const p = $('.ov-piece[data-k=' + k + ']'); if (!p.classList.contains('open')) { p.querySelector('.ov-pick').click(); await W(); }
+      const f = E.fitFor(eo, a, k), got = $$('.sug-row .sug').map(b => b.dataset.hex), want = E.suggest(eo, a, k, 8, q => f.judge(q.hex, q.name).state !== 'out').map(q => q.hex); n.sug += got.length;
+      if (got.join() !== want.join()) out.push('editor: ' + at + got.length + ' suggested for the ' + k + ', not ' + want.length);
+      if (got.some(h => f.judge(h, '').state === 'out')) out.push('editor: ' + at + 'suggests a colour that breaks a rule');
+    }
+  }
+  if (!n.swap || !n.none || !n.lower || !n.sug) out.push('nothing offered: this proves nothing');
+  return { out, n };
+}"""
+OFFERS_BROKEN = [
+    ('Swap for without asking whether it fits, as until 1.53', 'js/ui/dresser.js', 'X.offerFor(o, a, c.slot, fitOf(c.slot, a, o))', 'E.suggest(o, a, c.slot, 1)[0]', 'swap'),
+    ('as trousers with the colour chosen for the old ones, as until 1.53', 'js/ui/dresser.js', '? X.lowerFor(o, a, c.slot) : null', '? best : null', 'lower'),
+    ('fourteen suggestions cut before the fit, as until 1.53', 'js/ui/dresser-editor.js', "E.suggest(DR.engineOutfit(), a, k, 8, function (q) { q.j = fitS.judge(q.hex, q.name); return q.j.state !== 'out'; })", "E.suggest(DR.engineOutfit(), a, k, 14).map(function (q) { return Object.assign(q, { j: fitS.judge(q.hex, q.name) }); }).filter(function (q) { return q.j.state !== 'out'; }).slice(0, 8)", 'editor'),
+]
+async def offers(browser, ctx):
+    errs = []; page = serve(INDEX.parent)
+    async def ask(view, change=None):
+        c = await browser.new_context(**view); pg = await c.new_page()
+        pg.on('pageerror', lambda e: errs.append('error: ' + str(e)) if not change else None)
+        if change:
+            f, a, b = change; body = (INDEX.parent / f).read_text().replace(a, b)
+            await pg.route('**/' + f + '*', lambda r: r.fulfill(content_type='text/javascript', body=body))
+        await pg.add_init_script("Object.defineProperty(window, 'Worker', { value: undefined }); if (!localStorage.length) { localStorage.setItem('valet.welcome.v1', '1'); localStorage.setItem('valet.start.v1', '1'); localStorage.setItem('valet.profile.v1', " + json.dumps(json.dumps(MAN)) + "); }")
+        await arm(pg); await pg.goto(page + '#outfit'); await settled(pg, 'the Dresser', skin=False); r = await pg.evaluate(OFFERS); await c.close(); return r
+    def case(what, bad): part(f'The colours offered: {what}, ' + (f'{len(bad)} problems' if bad else 'as it should')); errs.extend(f'The colours offered, {what}: {b}' for b in bad[:12])
+    lost = [w for w, f, a, b, kind in OFFERS_BROKEN if (INDEX.parent / f).read_text().count(a) != 1]
+    jobs = await asyncio.gather(*[ask(view) for name, view in VIEWS], *[ask(VIEWS[0][1], (f, a, b)) for w, f, a, b, kind in ([] if lost else OFFERS_BROKEN)])
+    for (name, view), r in zip(VIEWS, jobs): case(f"{name}, {r['n']['swap']} to swap for ({r['n']['none']} none), {r['n']['lower']} as trousers ({r['n']['nolower']} none), {r['n']['sug']} suggested", r['out'])
+    bad = [f'mutation check: nothing to change for {w}' for w in lost]
+    for (w, f, a, b, kind), r in zip(OFFERS_BROKEN, jobs[2:]):
+        if not any(x.startswith(kind + ':') for x in r['out']): bad.append(f"mutation check: {w} is not caught ({r['out'][:2]})")
+    case(f'{len(OFFERS_BROKEN)} faults put back are caught', bad)
+    return errs
+
 async def headings(pg, name):
     errs = []; done = lambda: settled(pg, name + ', How it works', skin=False)
     # How it works: every link in the contents shows its section from the heading, below the tabs (1.52)
@@ -985,11 +1042,11 @@ async def main():
     async with async_playwright() as p:
         b = await (p.firefox if FIREFOX else p.chromium).launch()
         if not SUMMER_ONLY:   # on one window only: nothing in the first two depends on the width
-            for only, c, view in [(PAIRS_ONLY, pair_face, 0), (ERASE_ONLY, erasing, 0), (SLICES_ONLY, slicing, 1), (CARD_ONLY, card, 0), (BOXES_ONLY, boxes, 0), (WORDS_ONLY, words, 0)]:
-                if not only and (PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY or WORDS_ONLY or HOW_ONLY): continue
+            for only, c, view in [(PAIRS_ONLY, pair_face, 0), (ERASE_ONLY, erasing, 0), (SLICES_ONLY, slicing, 1), (CARD_ONLY, card, 0), (BOXES_ONLY, boxes, 0), (WORDS_ONLY, words, 0), (OFFERS_ONLY, offers, 0)]:
+                if not only and (PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY or WORDS_ONLY or OFFERS_ONLY or HOW_ONLY): continue
                 try: errs += await c(b, VIEWS[view][1])
                 except NotSettled as e: errs.append(str(e))
-        for name, ctx in [] if PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY or WORDS_ONLY else VIEWS:
+        for name, ctx in [] if PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY or WORDS_ONLY or OFFERS_ONLY else VIEWS:
             if HOW_ONLY:
                 c = await b.new_context(**ctx); pg = await c.new_page(); await arm(pg); await pg.goto(PAGE); await settled(pg, 'opening the page', skin=False); await pg.evaluate(NO_WINDOWS); errs += await headings(pg, name); await c.close(); continue
             errs += await run(b, name, ctx)

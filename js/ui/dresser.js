@@ -62,12 +62,20 @@
      anything in the outfit changes, so a piece that becomes a problem because of another change
      says so on its own row. */
   let statusKey = '', statusVal = {};
+  /* How every library colour would sit in piece k (E.fitFor), worked out once per outfit and reading: the rows, the
+     clash list and the open editor ask for the same ones (1.54). V.analysis is a new object after every change of it. */
+  let fitsKey = '', fitsOf = /** @type {any} */ (null), fits = /** @type {any} */ ({});
+  function fitOf(k, a, eo) {
+    const o = eo || engineOutfit(), key = JSON.stringify(o);
+    if (key !== fitsKey || fitsOf !== a) { fits = {}; fitsKey = key; fitsOf = a; }
+    return fits[k] || (fits[k] = E.fitFor(o, a, k));
+  }
   function status() {
     const a = DR.api.analysis(); if (!a) return {};
     const o = engineOutfit(), key = JSON.stringify(o) + '|' + a.contrast + '|' + a.lean + '|' + a.redness + '|' + a.underEye;
     if (key === statusKey) return statusVal;
     const out = {};
-    PIECES.forEach(function (p) { if (o[p.key]) out[p.key] = E.fitFor(o, a, p.key).judge(o[p.key].hex, o[p.key].name); });
+    PIECES.forEach(function (p) { if (o[p.key]) out[p.key] = fitOf(p.key, a, o).judge(o[p.key].hex, o[p.key].name); });
     statusKey = key; statusVal = out;
     return out;
   }
@@ -81,7 +89,7 @@
      Careful or Clashes line with the reason. */
   function fitLine(k, hex) {
     const a = DR.api.analysis(); if (!a || !piece(k)) return '';
-    const j = E.fitFor(engineOutfit(), a, k).judge(hex, DR.api.nameOf(hex));
+    const j = fitOf(k, a).judge(hex, DR.api.nameOf(hex));
     return j.state === 'ok' ? '<span class="g-why fit-ok-t">Works with the rest of the outfit.</span>' : statusLine(j);
   }
   /* withLocks: the action also changes locks (Keep this, the clash buttons), so Undo puts them back
@@ -165,8 +173,8 @@
     // a warning only when a piece fails; notes are read with the verdict they stand in, which is announced anyway
     const hard = clashes.some(function (c) { return c.kind === 'fail'; });
     return '<div class="ov-clash' + (hard ? '" role="alert"' : ' to-note"') + '><p class="cl-h">' + (hard ? 'Against your skin' : 'At your face, to note') + '</p><ul>' + clashes.map(function (c, i) {
-      const best = E.suggest(o, a, c.slot, 1)[0];
-      const soft = c.kind !== 'fail', canLower = c.kind !== 'small' && c.slot !== 'trousers' && !locks.trousers && o.trousers && !c.patterned;
+      const best = X.offerFor(o, a, c.slot, fitOf(c.slot, a, o));
+      const soft = c.kind !== 'fail', lower = c.kind !== 'small' && c.slot !== 'trousers' && !locks.trousers && o.trousers && !c.patterned ? X.lowerFor(o, a, c.slot) : null;
       const r = c.reasons.length ? c.reasons.join('; ') : 'weak against your colouring', why = c.kind === 'skin' ? 'as read, ' + r : r;
       const ghost = soft ? ' ghost' : '';   // nothing to mend in a note, so no button is pressed on the reader
       return '<li class="' + (soft ? 'soft' : '') + '"><span class="d" style="background:' + c.hex + '"></span><span class="cl-t">' +
@@ -177,7 +185,7 @@
         (c.patterned ? (c.summed ? ' Judged by the colour the pattern adds up to from a step away.' : ' Judged by the better of its two colours.') : '') + '</span>' +
         '<span class="cl-act">' +
         (best ? '<button type="button" class="btn small' + ghost + '" data-cl="' + i + '" data-act="swap" data-hex="' + best.hex + '"><span class="dd" style="background:' + best.hex + '"></span>' + (locks[c.slot] ? 'Unlock and swap for ' : 'Swap for ') + esc(best.name) + '</button>' : '') +
-        (canLower && best ? '<button type="button" class="btn small ghost" data-cl="' + i + '" data-act="lower" data-hex="' + best.hex + '">Wear ' + esc(c.name) + ' as trousers instead</button>' : '') +
+        (lower ? '<button type="button" class="btn small ghost" data-cl="' + i + '" data-act="lower" data-hex="' + lower.hex + '">Wear ' + esc(c.name) + ' as trousers instead</button>' : '') +
         '<button type="button" class="btn small ghost" data-cl="' + i + '" data-act="open">More colours</button>' +
         '</span></span></li>';
     }).join('') + '</ul></div>';
@@ -426,5 +434,5 @@
   }
 
   function note(t) { DR.lastNote = t || ''; render(); }
-  Object.assign(DR, { ACCENT_NEUTRALS: ACCENT_NEUTRALS, COVER_STEPS: COVER_STEPS, FAMILIES: FAMILIES, PIECES: PIECES, PX_PER_CM: PX_PER_CM, S: S, SPEC2: SPEC2, ZONES: ZONES, blockedWhy: blockedWhy, chipStyle: chipStyle, commit: commit, engineOutfit: engineOutfit, firstSentence: firstSentence, fitLine: fitLine, headline: headline, init: init, keepAndFix: keepAndFix, kindBlocked: kindBlocked, kindNote: kindNote, kindOf: kindOf, lname: lname, note: note, patLabel: patLabel, piece: piece, render: render, secFilter: secFilter, setKind: setKind, snapshot: snapshot, spec2Name: spec2Name, status: status, statusLine: statusLine, tt: tt, worn: worn });
+  Object.assign(DR, { ACCENT_NEUTRALS: ACCENT_NEUTRALS, COVER_STEPS: COVER_STEPS, FAMILIES: FAMILIES, PIECES: PIECES, PX_PER_CM: PX_PER_CM, S: S, SPEC2: SPEC2, ZONES: ZONES, blockedWhy: blockedWhy, chipStyle: chipStyle, commit: commit, engineOutfit: engineOutfit, firstSentence: firstSentence, fitLine: fitLine, fitOf: fitOf, headline: headline, init: init, keepAndFix: keepAndFix, kindBlocked: kindBlocked, kindNote: kindNote, kindOf: kindOf, lname: lname, note: note, patLabel: patLabel, piece: piece, render: render, secFilter: secFilter, setKind: setKind, snapshot: snapshot, spec2Name: spec2Name, status: status, statusLine: statusLine, tt: tt, worn: worn });
 })();

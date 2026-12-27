@@ -94,7 +94,7 @@
   const MINE_SHOWN = 24;
   function mineHtml(k, x, a) {
     const list = DR.S().myColours || [];
-    const fit = DR.S().fitMark !== false ? E.fitFor(DR.engineOutfit(), a, k) : null;
+    const fit = DR.S().fitMark !== false ? DR.fitOf(k, a) : null;
     const one = function (c) {
       const tier = E.scoreColour(c.hex, a).tier, j = fit ? fit.judge(c.hex, c.name) : null;
       return '<button type="button" class="swatch t' + tier + (c.hex === x.hex.toLowerCase() ? ' sel' : '') + (j && j.state !== 'ok' ? ' fit-' + j.state : '') + '" data-hex="' + c.hex + '" title="' + esc(c.name) + ': tier ' + tier + (c.paper ? '' : ', read without white paper') + (j && j.why ? '. ' + esc(j.why) : '') + '">' +
@@ -138,11 +138,10 @@
   function colourEditor(body, k, x, a, p) {
     // Suggestions carry the same judgement as the library: one that would clash is not offered,
     // one that would bend a rule shows the "!" and the reason instead of a reason to wear it.
-    const fitS = E.fitFor(DR.engineOutfit(), a, k);
-    const sug = E.suggest(DR.engineOutfit(), a, k, 14).map(function (q) { return Object.assign(q, { j: fitS.judge(q.hex, q.name) }); })
-      .filter(function (q) { return q.j.state !== 'out'; }).slice(0, 8);
+    const fitS = DR.fitOf(k, a);
+    const sug = E.suggest(DR.engineOutfit(), a, k, 8, function (q) { q.j = fitS.judge(q.hex, q.name); return q.j.state !== 'out'; });
     // What still works in this place, given the other pieces (suggest.js, fitFor).
-    const fit = DR.S().fitMark !== false ? E.fitFor(DR.engineOutfit(), a, k) : null;
+    const fit = DR.S().fitMark !== false ? fitS : null;
     // near the face, the Palette's word on a colour that hangs on a check (core.js, doubtMark)
     const sw = function (hex, name, tier, extra) {
       const j = fit && fit.byHex[hex.toLowerCase()], d = p.face ? window.VAPP.doubtOf(hex) : null;

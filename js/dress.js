@@ -69,6 +69,38 @@
   const LOCKED = { label: 'Locked: unlock to get a fix', disabled: true };
   const colourNote = function (o, k, hex, nameOf) { return kindOf(o, k).name + ' set to ' + nameOf(hex) + '.'; };
 
+  /* The one colour to offer for a piece (1.54): the best-ranked that works with the rest of the outfit; when none
+     does, the best-ranked that only bends a rule; when every colour here breaks one, the best-ranked, but only if
+     fewer rules fail with it than now. Otherwise null: a button must not lead from one problem to another. eo is
+     the engine's outfit; fit is E.fitFor(eo, a, k), when it is known already; now, how many rules fail now, when
+     that is not eo's own count (lowerFor). */
+  function offerFor(eo, a, k, fit, now) {
+    const f = fit || E.fitFor(eo, a, k);
+    let care = /** @type {any} */ (null), top = /** @type {any} */ (null);
+    const ok = E.suggest(eo, a, k, 1, function (q) {
+      const st = f.judge(q.hex, q.name).state;
+      if (!top) top = q;
+      if (!care && st === 'care') care = q;
+      return st === 'ok';
+    })[0];
+    if (ok || care) return ok || care;
+    return top && failsOf(E.withPiece(eo, k, top.hex, top.name), a) < (now == null ? failsOf(eo, a) : now) ? top : null;
+  }
+  const failsOf = function (eo, a) { return E.verdict(E.checkOutfit(eo, a)).fails; };
+  /* "Wear it as trousers instead": the piece's colour, plain, below the belt, and the colour its own place then gets,
+     chosen with those trousers on. Offered when the colour works or only bends a rule there too, and no more rules
+     fail than now; null otherwise. (1.54; until then the colour for the piece was chosen with the old trousers.) */
+  function lowerFor(eo, a, k) {
+    const x = eo[k];
+    if (!x || !eo.trousers || k === 'trousers') return null;
+    const low = Object.assign({}, eo, { trousers: Object.assign({}, eo.trousers, { hex: x.hex, name: x.name, pat: { type: 'solid' } }) });
+    const now = failsOf(eo, a), best = offerFor(low, a, k, null, now);
+    if (!best) return null;
+    const then = E.withPiece(low, k, best.hex, best.name);
+    if (failsOf(then, a) > now || E.fitFor(then, a, 'trousers').judge(x.hex, x.name).state === 'out') return null;
+    return best;
+  }
+
   function fixesFor(c, ctx) {
     const o = ctx.o;
     if (c.score >= 0.85 && !(c.id === 'pecho' && c.score < 1)) return [];   // a passing check needs no fix; an echo hint offers its pick-up
@@ -103,7 +135,7 @@
     (c.slots || []).forEach(function (k) {
       if (out.length >= 2 || !o[k] || locks[k] || !worn(o, k)) return;
       const fitK = E.fitFor(eo, ctx.a, k);
-      const best = E.suggest(eo, ctx.a, k, 6).find(function (q) { return fitK.judge(q.hex, q.name).state === 'ok'; });
+      const best = E.suggest(eo, ctx.a, k, 1, function (q) { return fitK.judge(q.hex, q.name).state === 'ok'; })[0];
       if (best) out.push({ label: 'Try ' + best.name + ' ' + lname(o, k), hex: best.hex, slot: k, apply: function (o) { o[k].hex = best.hex; return colourNote(o, k, best.hex, ctx.nameOf); } });
     });
     if (!out.length && (c.slots || []).some(function (k) { return locks[k]; })) out.push(LOCKED);
@@ -210,6 +242,6 @@
     return { note: 'Changed ' + changed.join(', ') + '. Undo to go back.', undoable: true };
   }
 
-  window.VDRESS = { keepAndFix: keepAndFix, completeOutfit: completeOutfit, kindBlocked: kindBlocked, blockedWhy: blockedWhy, putOn: putOn, applyKind: applyKind, hasLapel: hasLapel,
+  window.VDRESS = { offerFor: offerFor, lowerFor: lowerFor, keepAndFix: keepAndFix, completeOutfit: completeOutfit, kindBlocked: kindBlocked, blockedWhy: blockedWhy, putOn: putOn, applyKind: applyKind, hasLapel: hasLapel,
     fixesFor: fixesFor, patternFixes: patternFixes, wholeFixes: wholeFixes, LOCKED: LOCKED };
 })();

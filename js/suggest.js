@@ -42,8 +42,10 @@
     return n;
   }
 
-  /* Colours from the library ranked for one slot, given everything else that is worn. */
-  function suggest(o, p, slot, n) {
+  /* Colours from the library ranked for one slot, given everything else that is worn. keep(c), when given, says
+     which of them may be offered: it is asked in the order of the ranking and before the cut to n, so a colour
+     that may be offered is never lost behind n that may not (1.54). */
+  function suggest(o, p, slot, n, keep) {
     if (!o[slot]) return [];
     const base = checkOutfit(o, p), baseBy = {};
     base.forEach(function (c) { baseBy[c.id] = Math.min(baseBy[c.id] == null ? 1 : baseBy[c.id], c.score); });
@@ -70,6 +72,7 @@
     const pick = [];
     for (let i = 0; i < res.length && pick.length < (n || 8); i++) {
       if (o[slot].hex.toLowerCase() === res[i].hex.toLowerCase()) continue;
+      if (keep && !keep(res[i])) continue;
       if (pick.every(function (q) { return VC.deltaE2000(VC.hexToLab(q.hex), VC.hexToLab(res[i].hex)) > 6; })) pick.push(res[i]);
     }
     return pick;
@@ -233,5 +236,5 @@
     return { outfit: cur, left: left, atFace: atFace, ok: !left.length, verdict: verdict(checks) };
   }
 
-  Object.assign(E, { suggest: suggest, complete: complete, rescue: rescue, themePalette: themePalette, themeStudy: themeStudy, fitFor: fitFor });
+  Object.assign(E, { suggest: suggest, complete: complete, rescue: rescue, themePalette: themePalette, themeStudy: themeStudy, fitFor: fitFor, withPiece: withPiece });
 })();

@@ -1,8 +1,8 @@
 /* SPDX-FileCopyrightText: 2026 Budgie Perruche <https://flaneurs.cafe/contact/>
    SPDX-License-Identifier: GPL-3.0-or-later */
 /* Valet — the fix buttons' colour (js/dress.js, fixesFor): "Try <colour> <garment>" takes the first of the
-   top six suggestions (js/suggest.js, suggest(…, 6)) that fits the garment where it is (fitFor, "ok"). The six are
-   cut before that filter, so a colour that fits but ranks lower is never offered. For the outfits and seasons of
+   suggestions (js/suggest.js, suggest) that fits the garment where it is (fitFor, "ok"). Until 1.53 only the top six
+   were asked, cut before that filter, so a colour that fits but ranks lower was never offered; 1.54 asks them all. For the outfits and seasons of
    tests/fixes.json (60 × 3), on the tree given (--root, default this one), with the demo's photo range judged whole
    as tools/fixes.py waits for it, this counts every piece the fix finder looks at for a colour:
    - offered: one of the six fits;
@@ -44,7 +44,7 @@ const t0 = Date.now(), out = { state: rec.state, outfits: rec.outfits, cases: []
       let n = fixes.filter(f => !/^Try /.test(f.label)).length;
       (c.slots || []).forEach(k => {
         if (n >= 2 || !o[k] || (o.locks || {})[k] || !(o[k].on !== false)) return;
-        const fit = E.fitFor(eo, a, k), got = E.suggest(eo, a, k, 6).find(q => fit.judge(q.hex, q.name).state === 'ok');
+        const fit = E.fitFor(eo, a, k), got = fixes.find(f => f.slot === k && /^Try /.test(f.label));   // the button itself (until 1.54, a copy of its rule)
         t.looked++;
         if (got) { t.offered++; n++; return; }
         const any = D.colours.find(x => x.hex.toLowerCase() !== String(o[k].hex).toLowerCase() && fit.judge(x.hex, x.name).state === 'ok');

@@ -53,6 +53,7 @@ Every outfit rule has one entry in the `RULES` table in `js/rules.js`: its name 
 - it is worked out in small steps, and stopping between them changes no answer (`tests/slices.js`);
 - every name Valet stores under in the browser is in the list that Erase everything removes (`tests/stored.js`);
 - the profile the page stores has the same fields and values as the ones the browser records were made for (`tests/profile.js`);
+- a colour a button offers works where it goes, when any does (`tests/offers.js`);
 - the Dresser's headline agrees with the check it speaks for (`tests/headline.js`): a note never says "Clashes", in 18,528 outfits;
 - the rule scenarios (`tests/scenarios.js`), a stress test of thousands of random outfits (`tests/stress.js`), and a regression test that compares 800 fixed outfits with a stored record (`tests/regression.js`).
 - taste (`tests/taste.js`): how often Valet agrees with a well-dressed eye, on outfits Gentleman's Gazette's presenters wear in published photos (colours only; no photos or names are kept). A number to watch, not a test to pass: it never fails the run, and it lists the looks whose verdict moved since it was recorded (`--update` to record).

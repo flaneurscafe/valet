@@ -762,3 +762,24 @@ Until 1.52 the Skin, Hair and Eyes boxes on the You tab started from the photo's
 - `tests/palette.json`, 7 colourings: every tier, order, core palette, pair, combination and opening colour.
 - `tests/flows.json`, 170 steps: every outfit, garment and saved outfit.
 - `tests/fixes.json`: every fix, its label and what it changes.
+
+## 1.54: the colours a button offers (2026-12-27)
+
+**The fault.** Three places cut the ranked colours to a few before asking whether they fit, or never asked. Measured on 1.53, on the 60 outfits of `tests/fixes.json` in three seasons (the demo) and the 800 outfits of `tests/regression.js`:
+
+| place | the 60, three seasons | the 800 |
+|---|---|---|
+| "Try …" under a check | no colour offered although one works: 18 checks in 5 outfits | not measured |
+| Suggested for this outfit | 41 of 819 lists short although more fit, 12 of them empty | 43 of 800, 9 empty |
+| "Swap for …" in the verdict | 25 of 122 offers break a rule, 12 bend one (9 while another colour works) | 84 of 624 break one (15 while another works), 109 bend one (60) |
+| "… as trousers instead" | 13 of 85 give the piece a colour that breaks a rule there | 75 of 436 |
+
+**The change.** `suggest` (`js/suggest.js`) takes `keep`, asked in the order of the ranking and before the cut. `offerFor` and `lowerFor` (`js/dress.js`) choose for the verdict's buttons: a colour that works; when none does, one that only bends a rule; when every colour breaks one, the best-ranked, and only if fewer rules fail with it than now; otherwise no button. As trousers, the colour for the piece is chosen with the new trousers on.
+
+**After it,** on the same outfits: "Swap for" 94 work, 3 bend a rule where nothing works, 12 break one and leave fewer failures, 13 have no button (506, 57, 15 and 46 of the 800). No offer leaves more rules failing than before; on 1.53, 3 and 4 did.
+
+**The fixes.** `verify/fixfinder.js`: 0 pieces are left without a colour that works. `verify/fixesdiff.js`, 1.53 against 1.54: the same 18 checks change and no other; 491 to 497 fixes in winter, 505 to 509 in summer, 456 to 461 in autumn. In four of them a t-shirt colour takes the place of a jacket's, since two fixes is the limit.
+
+**Nothing else moves:** `tests/regression.json` and the 170 steps of `tests/flows.json` are as they were.
+
+**Tests:** `tests/offers.js` works out by trying every library colour what each place may offer; eight faults put back are each caught, the code of 1.53 at each place among them. `tools/smoke.py --offers` holds the page to the same functions, on ten outfits and both windows; three faults put back are each caught.
