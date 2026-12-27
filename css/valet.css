@@ -608,9 +608,10 @@ body.is-summer .season-tag { color: var(--gold); border-color: var(--gold); }
 .g-why-t { font-weight: 400; color: var(--ink); }
 .ov-piece.st-care .ov-row { box-shadow: inset 3px 0 0 var(--gold); }
 .ov-piece.st-out .ov-row { box-shadow: inset 3px 0 0 var(--accent); }
-.ov-piece.st-care .chip, .ov-piece.st-out .chip { position: relative; }
-.ov-piece.st-care .chip::before { content: '!'; position: absolute; left: -5px; top: -5px; width: 1.05rem; height: 1.05rem; border-radius: 50%; background: var(--gold); color: #fff; font: 700 0.7rem/1.05rem var(--sans); text-align: center; }
-.ov-piece.st-out .chip::before { content: '\2715'; position: absolute; left: -5px; top: -5px; width: 1.05rem; height: 1.05rem; border-radius: 50%; background: var(--accent); color: #fff; font: 700 0.62rem/1.05rem var(--sans); text-align: center; }
+/* the piece's own chip only: until 1.53 the mark stood on every colour of the list open inside it */
+.ov-piece.st-care .ov-pick > .chip, .ov-piece.st-out .ov-pick > .chip { position: relative; }
+.ov-piece.st-care .ov-pick > .chip::before { content: '!'; position: absolute; left: -5px; top: -5px; width: 1.05rem; height: 1.05rem; border-radius: 50%; background: var(--gold); color: #fff; font: 700 0.7rem/1.05rem var(--sans); text-align: center; }
+.ov-piece.st-out .ov-pick > .chip::before { content: '\2715'; position: absolute; left: -5px; top: -5px; width: 1.05rem; height: 1.05rem; border-radius: 50%; background: var(--accent); color: #fff; font: 700 0.62rem/1.05rem var(--sans); text-align: center; }
 
 /* Optional pieces and accessories wait in an Add bar until worn. */
 .add-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 2px 4px; }
