@@ -421,6 +421,14 @@ svg.ma { width: 100%; height: auto; max-height: 360px; overflow: visible; }
 .fam-chips button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
 .check.small { font-size: 0.8rem; margin: 0; }
 .swatches.lib { max-height: 290px; overflow-y: auto; padding: 4px 4px 2px; }
+/* the library in groups (1.55): each group scrolls on its own, so what is under the list stays near */
+.lib-group { border-top: 1px solid var(--rule); }
+.lib-group > summary { cursor: pointer; font: 600 0.85rem/1.3 var(--sans); padding: 0.55rem 0.2rem; }
+.lib-group > summary .count { color: var(--muted); font-weight: 400; margin-left: 0.2rem; }
+.lib-group > .swatches.lib { margin-bottom: 0.6rem; }
+.lib-group .swatch.fit-care .chip::before { content: none; }   /* its group says it */
+.lib-jump { font: 400 0.82rem var(--sans); margin-left: 0.6rem; }
+.any-h:focus { outline: none; }
 .custom { display: grid; grid-template-columns: var(--sw-grid) 1fr; gap: 0.6rem 0.9rem; align-items: start; }
 .cust-prev { width: var(--sw-grid); height: var(--sw-grid); border-radius: var(--sw-r); border: var(--sw-edge); }
 .cust-sliders { display: grid; gap: 0.35rem; }

@@ -783,3 +783,15 @@ Until 1.52 the Skin, Hair and Eyes boxes on the You tab started from the photo's
 **Nothing else moves:** `tests/regression.json` and the 170 steps of `tests/flows.json` are as they were.
 
 **Tests:** `tests/offers.js` works out by trying every library colour what each place may offer; eight faults put back are each caught, the code of 1.53 at each place among them. `tools/smoke.py --offers` holds the page to the same functions, on ten outfits and both windows; three faults put back are each caught.
+
+## 1.55: the colour list sorted by reason (2026-12-27)
+
+**Before.** The Dresser's colour list stood in the library's order. On the 486 pieces of the 60 outfits in `tests/fixes.json` (two invented colourings), its 82 colours fall in 1 to 8 groups by what they would do there, 3 at the median.
+
+**Now.** `byReason` (`js/dress.js`) sorts them: Works here, then one group for each rule that colours would bend, the largest first, then Would break a rule. Works here and the group of the colour worn are open; the others are folded, with their name and count. A group opened by hand stays open while the page is. A search opens what it finds. The "!" on a colour of the list is gone, since its group says it.
+
+**What does not move.** The groups come from `E.fitFor`, which asks about the rest of the outfit only, so no verdict changes and a colour's place changes only when the rest of the outfit does. `tests/flows.json`: 74 of its 170 steps differ, all of them in the list's text: the order, the group names and the new labels. The outfit, the garments and the saved outfits are the same in every step.
+
+**Speed.** One redraw with the list open, 1.54 against 1.55 taken in turn (60 redraws each, on an invented profile): median 126 ms against 107 on a phone's window (390 px), 123 against 108 on a desktop's (1280 px). The machine was running other tests, so read it as no slower, not as faster.
+
+**Tests:** `tests/byreason.js`, four faults caught. `tools/smoke.py --sorted`, on both windows with real taps, clicks and keys, six faults put back are each caught.

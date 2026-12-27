@@ -23,6 +23,7 @@ Run from the project folder:          python tools/smoke.py
                                       python tools/smoke.py --boxes    (only the colouring boxes; --page too)
                                       python tools/smoke.py --words    (only the words beside a colour and the reasons they open; --page too)
                                       python tools/smoke.py --offers   (only the colours the Dresser offers; --page too)
+                                      python tools/smoke.py --sorted   (only the colour list by reason; --page too)
                                       python tools/smoke.py --how      (only the links to the sections of How it works; --page too)
                                       python tools/smoke.py --erase --firefox   (the same in Firefox; python -m playwright install firefox)
 Exit code 1 if there was an error, or the page never finished (tools/settle.py).
@@ -52,6 +53,7 @@ BOXES_ONLY = '--boxes' in sys.argv
 HOW_ONLY = '--how' in sys.argv
 WORDS_ONLY = '--words' in sys.argv
 OFFERS_ONLY = '--offers' in sys.argv
+SORTED_ONLY = '--sorted' in sys.argv
 FIREFOX = '--firefox' in sys.argv
 SKIP = r'/delete|remove|clear|reset|import|export|print|save|photo|undo|start over/i'
 
@@ -766,7 +768,7 @@ WORDS = r"""async () => {
     // the marks in the list are each colour's own, whatever the piece worn is marked with
     const mark = e => { const c = getComputedStyle(e, '::before').content; return c === 'none' || c === 'normal' ? '' : c.replace(/"/g, ''); }, piece = $('.ov-piece[data-k=shirt]');
     if (/ st-(out|care)/.test(piece.className)) n.marked = (n.marked || 0) + 1;
-    const off = $$('.ov-editor .swatch').filter(x => mark(x.querySelector('.chip')) !== (x.classList.contains('fit-care') ? '!' : ''));
+    const off = $$('.ov-editor .swatch').filter(x => mark(x.querySelector('.chip')) !== (x.classList.contains('fit-care') && !x.closest('.lib-group') ? '!' : ''));   // in the library its group says it (1.55)
     if (off.length) bad('marks', 'with ' + nameOf(h) + ' worn, ' + off.length + ' colours carry a mark that is not theirs, such as ' + mark(off[0].querySelector('.chip')) + ' on ' + off[0].title);
     const at = V.analysis, d = want(h).d, row = $('.ov-piece[data-k=shirt] .g-text .dw'); if (!!row !== !!d) bad('word', 'the shirt\'s row, ' + nameOf(h)); }
   if (!(n.marked > 1)) bad('marks', 'no shirt that breaks and one that bends a rule was worn: this proves nothing');
@@ -813,6 +815,7 @@ async def message(browser, change=None):
     await pg.add_init_script("Object.defineProperty(window, 'Worker', { value: undefined }); if (!localStorage.length) { localStorage.setItem('valet.welcome.v1', '1'); localStorage.setItem('valet.start.v1', '1'); localStorage.setItem('valet.profile.v1', " + json.dumps(json.dumps(MAN)) + "); }")
     await arm(pg); await pg.goto(serve(INDEX.parent) + '#outfit'); await settled(pg, 'the Dresser', skin=False)
     async def tap(sel):
+        await pg.evaluate("s => { const e = document.querySelector(s), g = e && e.closest('.lib-group'); if (g && !g.open) g.querySelector('summary').click(); }", sel) if sel.startswith('.ov-editor .swatches') else None   # its group may be folded (1.55)
         await pg.locator(sel).first.tap(timeout=8000); await settled(pg, sel, skin=False)
     async def wear(slot, hexa):   # the piece in this colour, closed, and its message shown by a tap
         await pg.evaluate("([k, h]) => { const p = VAPP.state.outfit[k]; p.on = true; p.hex = h; VAPP.update(); const o = document.querySelector('.ov-piece.open .ov-pick'); if (o) o.click(); }", [slot, hexa]); await settled(pg, 'wearing it', skin=False)
@@ -932,6 +935,74 @@ async def offers(browser, ctx):
     case(f'{len(OFFERS_BROKEN)} faults put back are caught', bad)
     return errs
 
+# The colour list by reason (1.55), on the page, wide and phone: Works here and the group of the colour worn are open, the rest folded
+# with their names and counts; a tap or click and the keyboard open them, and one opened by hand stays open when a colour is chosen;
+# no colour moves when another is chosen; the words and the groups are js/dress.js's; the way to the reason is said once; Any colour is
+# no further than a screen from the head of the list, however many groups are open two at a time, and its link leads to it.
+SORTED = r"""() => { const E = VENGINE, f = E.fitFor(VWARD.engineOutfit(), VAPP.analysis, 'shirt'), out = [], want = VDRESS.byReason(f, VDATA.colours), gs = [...document.querySelectorAll('.ov-editor .lib-group')], worn = VAPP.state.outfit.shirt.hex.toLowerCase();
+  const got = gs.map(g => ({ id: g.dataset.g, head: g.querySelector('summary').textContent, open: g.open, hexes: [...g.querySelectorAll('.swatch')].map(b => b.dataset.hex) }));
+  if (JSON.stringify(got.map(g => [g.id, g.head, g.hexes])) !== JSON.stringify(want.map(g => [g.id, g.title + ' ' + g.colours.length, g.colours.map(c => c.hex)]))) out.push('groups: not what the engine says: ' + got.map(g => g.head).join(', '));
+  const ed = document.querySelector('.ov-editor .ed-body'), lib = document.querySelector('.lib-bar').innerText, n = (lib.match(/[Tt]ap or click/g) || []).length; if (n !== 1) out.push('said once: "tap or click" ' + n + ' times over the list');
+  if (gs.some(g => g.open && g.querySelector('.swatches') && g.querySelector('.swatches').getBoundingClientRect().height > 300)) out.push('any colour: a group pushes it away');
+  return { out, places: got.map(g => g.id + g.hexes.join()).join(), open: got.filter(g => g.open).map(g => g.id), folded: got.filter(g => !g.open).map(g => g.id), of: (got.find(g => g.hexes.some(h => h.toLowerCase() === worn)) || {}).id, far: Math.round(document.querySelector('.any-h').getBoundingClientRect().top - document.querySelector('.lib-fitsum').getBoundingClientRect().top) }; }"""
+SORTED_BROKEN = [
+    ('the group of the colour worn left folded', 'js/ui/dresser-editor.js', "g.id === 'ok' || worn || opened[g.id]", "g.id === 'ok' || opened[g.id]", 'worn'),
+    ('every group open', 'js/ui/dresser-editor.js', "g.id === 'ok' || worn || opened[g.id] || DR.filter.q ? ' open' : ''", "true ? ' open' : ''", 'folded'),
+    ('a group opened by hand folds up again', 'js/ui/dresser-editor.js', "opened[g.dataset.g] = !g.open;", "", 'kept'),
+    ('the colour worn moved to the front', 'js/ui/dresser-editor.js', "const cs = g.colours.filter(function (c) { return shown[c.hex]; });", "const cs = g.colours.filter(function (c) { return shown[c.hex]; }).sort(function (p, q) { return (q.hex === hex ? 1 : 0) - (p.hex === hex ? 1 : 0); });", 'groups'),
+    ('the way to the reason said twice, as until 1.54', 'js/ui/dresser-editor.js', "return window.VAPP.doubtOf(c.hex); }), !!fit)", "return window.VAPP.doubtOf(c.hex); }))", 'said once'),
+    ('groups that do not scroll', 'css/valet.css', '.swatches.lib { max-height: 290px;', '.swatches.lib { max-height: none;', 'any colour'),
+]
+async def by_reason(browser, ctx):
+    errs = []; page = serve(INDEX.parent)
+    async def ask(name, view, change=None):
+        c = await browser.new_context(**view); pg = await c.new_page(); bad = []; phone = name == 'phone'
+        pg.on('pageerror', lambda e: errs.append('error: ' + str(e)) if not change else None)
+        if change:
+            f, a, b = change; body = (INDEX.parent / f).read_text().replace(a, b)
+            await pg.route('**/' + f + '*', lambda r: r.fulfill(content_type='text/css' if f.endswith('.css') else 'text/javascript', body=body))
+        await pg.add_init_script("Object.defineProperty(window, 'Worker', { value: undefined }); if (!localStorage.length) { localStorage.setItem('valet.welcome.v1', '1'); localStorage.setItem('valet.start.v1', '1'); localStorage.setItem('valet.profile.v1', " + json.dumps(json.dumps(MAN)) + "); }")
+        await arm(pg); await pg.goto(page + '#outfit'); await settled(pg, 'the Dresser', skin=False)
+        async def press(sel):
+            l = pg.locator(sel).first; await (l.tap(timeout=8000) if phone else l.click(timeout=8000)); await settled(pg, sel, skin=False)
+        async def look(what):
+            r = await pg.evaluate(SORTED); bad.extend(x + ' (' + what + ')' for x in r['out']); 
+            if 'ok' not in r['open'] or r['of'] not in r['open']: bad.append(f"worn: Works here and the group of the colour worn ({r['of']}) are not both open ({what}): {r['open']}")
+            return r
+        await press('.ov-piece[data-k=shirt] .ov-pick'); await pg.evaluate("() => { const f = document.querySelector('.lib-face'); if (f && f.checked) f.click(); }"); await settled(pg, 'every colour', skin=False)
+        r = await look('at first'); first = r['places']
+        if r['of'] == 'ok' and r['open'] != ['ok'] or len(r['folded']) < 2: bad.append(f"folded: at first {r['open']} are open")
+        if r['far'] > view['viewport']['height']: bad.append(f"any colour: {r['far']} px below the head of the list")
+        if len(r['folded']) >= 2:
+            a, b2 = r['folded'][:2]; await press(f'.lib-group[data-g="{a}"] > summary'); r = await look('one opened')
+            if a not in r['open']: bad.append('folded: a tap or click does not open a group')
+            await pg.evaluate("g => document.querySelector(`.lib-group[data-g=\"${g}\"] > summary`).focus()", b2); await pg.keyboard.press('Enter'); r = await look('Enter')
+            if b2 not in r['open']: bad.append('folded: Enter does not open a group')
+            await pg.keyboard.press('Space'); r = await look('Space')
+            if b2 in r['open']: bad.append('folded: Space does not fold it again')
+            await press('.lib-group[data-g=ok] .swatch:not(.sel)'); r = await look('a colour that works chosen')
+            if a not in r['open']: bad.append('kept: the group opened by hand is folded once a colour is chosen')
+            if r['places'] != first: bad.append('groups: the colours moved when one was chosen')
+            await pg.evaluate(f"() => {{ const g = document.querySelector('.lib-group[data-g=\"{a}\"]'); if (!g.open) g.open = true; }}"); await press(f'.lib-group[data-g="{a}"] .swatch'); r = await look('a colour with a note chosen')
+            if r['places'] != first: bad.append('groups: the colours moved when one was chosen')
+            if not await pg.evaluate("() => { const w = document.querySelector('.ov-editor .lib-group .why-in'), s = document.querySelector('.ov-editor .lib-group .swatch.sel'); return !!w && w.parentNode === s.closest('.lib-group') && w.getBoundingClientRect().height > 0; }"): bad.append('reason: not over the group of the colour chosen')
+            # another colour from a folded group, worn from outside the list: its group opens
+            await pg.evaluate("() => { const f = VENGINE.fitFor(VWARD.engineOutfit(), VAPP.analysis, 'shirt').byHex, c = VDATA.colours.find(c => f[c.hex.toLowerCase()].state === 'out'); VAPP.state.outfit.shirt.hex = c.hex; VAPP.update(); }"); await settled(pg, 'worn', skin=False); r = await look('a colour that breaks a rule worn')
+        await press('.lib-jump'); 
+        if not await pg.evaluate("() => { const r = document.querySelector('.any-h').getBoundingClientRect(); return document.activeElement.className === 'any-h' && r.top >= 0 && r.bottom <= innerHeight; }"): bad.append('any colour: its link does not lead to it')
+        await pg.fill('.lib-q', 'navy'); await settled(pg, 'a search', skin=False)
+        if not await pg.evaluate("() => { const b = [...document.querySelectorAll('.ov-editor .lib-group .swatch')]; return b.length > 0 && b.every(x => x.getBoundingClientRect().height > 0); }"): bad.append('search: what it finds is folded away')
+        await c.close(); return bad
+    def case(what, bad): part(f'The colour list by reason: {what}, ' + (f'{len(bad)} problems' if bad else 'as it should')); errs.extend(f'The colour list by reason, {what}: {b}' for b in bad[:12])
+    lost = [w for w, f, a, b, kind in SORTED_BROKEN if (INDEX.parent / f).read_text().count(a) != 1]
+    jobs = await asyncio.gather(*[ask(name, view) for name, view in VIEWS], *[ask('wide', VIEWS[0][1], (f, a, b)) for w, f, a, b, kind in ([] if lost else SORTED_BROKEN)])
+    for (name, view), bad in zip(VIEWS, jobs): case(name, bad)
+    bad = [f'mutation check: nothing to change for {w}' for w in lost]
+    for (w, f, a, b, kind), r in zip(SORTED_BROKEN, jobs[2:]):
+        if not any(x.startswith(kind + ':') for x in r): bad.append(f'mutation check: {w} is not caught ({r[:2]})')
+    case(f'{len(SORTED_BROKEN)} faults put back are caught', bad)
+    return errs
+
 async def headings(pg, name):
     errs = []; done = lambda: settled(pg, name + ', How it works', skin=False)
     # How it works: every link in the contents shows its section from the heading, below the tabs (1.52)
@@ -1042,11 +1113,11 @@ async def main():
     async with async_playwright() as p:
         b = await (p.firefox if FIREFOX else p.chromium).launch()
         if not SUMMER_ONLY:   # on one window only: nothing in the first two depends on the width
-            for only, c, view in [(PAIRS_ONLY, pair_face, 0), (ERASE_ONLY, erasing, 0), (SLICES_ONLY, slicing, 1), (CARD_ONLY, card, 0), (BOXES_ONLY, boxes, 0), (WORDS_ONLY, words, 0), (OFFERS_ONLY, offers, 0)]:
-                if not only and (PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY or WORDS_ONLY or OFFERS_ONLY or HOW_ONLY): continue
+            for only, c, view in [(PAIRS_ONLY, pair_face, 0), (ERASE_ONLY, erasing, 0), (SLICES_ONLY, slicing, 1), (CARD_ONLY, card, 0), (BOXES_ONLY, boxes, 0), (WORDS_ONLY, words, 0), (OFFERS_ONLY, offers, 0), (SORTED_ONLY, by_reason, 0)]:
+                if not only and (PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY or WORDS_ONLY or OFFERS_ONLY or SORTED_ONLY or HOW_ONLY): continue
                 try: errs += await c(b, VIEWS[view][1])
                 except NotSettled as e: errs.append(str(e))
-        for name, ctx in [] if PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY or WORDS_ONLY or OFFERS_ONLY else VIEWS:
+        for name, ctx in [] if PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY or WORDS_ONLY or OFFERS_ONLY or SORTED_ONLY else VIEWS:
             if HOW_ONLY:
                 c = await b.new_context(**ctx); pg = await c.new_page(); await arm(pg); await pg.goto(PAGE); await settled(pg, 'opening the page', skin=False); await pg.evaluate(NO_WINDOWS); errs += await headings(pg, name); await c.close(); continue
             errs += await run(b, name, ctx)

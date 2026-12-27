@@ -101,6 +101,20 @@
     return best;
   }
 
+  /* The library sorted by what each colour would do in one piece (1.55): the colours that work, those that bend a rule by
+     the rule they bend, the largest group first, then those that would break one. fit: E.fitFor for the piece, which asks
+     about the rest of the outfit only, so a colour's group and place change when the rest does, never with the colour worn.
+     Inside a group the library's own order stands. */
+  function byReason(fit, colours) {
+    const of = function (c) { return fit.byHex[c.hex.toLowerCase()]; }, ids = /** @type {string[]} */ ([]);
+    const where = function (state, id) { return colours.filter(function (c) { const j = of(c); return j.state === state && (!id || j.id === id); }); };
+    colours.forEach(function (c) { const j = of(c); if (j.state === 'care' && ids.indexOf(j.id) < 0) ids.push(j.id); });
+    const notes = ids.map(function (id) { return { id: 'care-' + id, title: 'With a note: ' + ((E.RULES[id] && E.RULES[id].name) || id), colours: where('care', id) }; });
+    notes.sort(function (a, b) { return b.colours.length - a.colours.length || (a.id < b.id ? -1 : 1); });
+    return [{ id: 'ok', title: 'Works here', colours: where('ok') }].concat(notes, [{ id: 'out', title: 'Would break a rule', colours: where('out') }])
+      .filter(function (g) { return g.id === 'ok' || g.colours.length; });
+  }
+
   function fixesFor(c, ctx) {
     const o = ctx.o;
     if (c.score >= 0.85 && !(c.id === 'pecho' && c.score < 1)) return [];   // a passing check needs no fix; an echo hint offers its pick-up
@@ -242,6 +256,6 @@
     return { note: 'Changed ' + changed.join(', ') + '. Undo to go back.', undoable: true };
   }
 
-  window.VDRESS = { offerFor: offerFor, lowerFor: lowerFor, keepAndFix: keepAndFix, completeOutfit: completeOutfit, kindBlocked: kindBlocked, blockedWhy: blockedWhy, putOn: putOn, applyKind: applyKind, hasLapel: hasLapel,
+  window.VDRESS = { offerFor: offerFor, lowerFor: lowerFor, byReason: byReason, keepAndFix: keepAndFix, completeOutfit: completeOutfit, kindBlocked: kindBlocked, blockedWhy: blockedWhy, putOn: putOn, applyKind: applyKind, hasLapel: hasLapel,
     fixesFor: fixesFor, patternFixes: patternFixes, wholeFixes: wholeFixes, LOCKED: LOCKED };
 })();
