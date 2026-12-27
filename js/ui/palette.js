@@ -50,47 +50,37 @@
      check not yet done, and tier 2's safe colours into neutrals and colours (study.js, tierGroups; display
      only, no verdict uses this). Colours that look alike on cloth are shown as one (study.js, mergeNear). */
   const tierGroups = ST.tierGroups;
-  /* Until a daylight comparison is recorded, a colour at the face that pulls against the lean from the eyes
-     carries a mark: it would drop a tier if the comparison confirms the lean (engine.js, checkDaylight).
-     One line under the tiers says what the mark means. */
-  const dayTitle = ST.dayNote;
-  /* The colour built around, when it carries the mark: the same words, as a sentence. */
+  /* What the colour built around still hangs on, as a sentence (study.js, dayNote). */
   function themeDay(hex) {
     const n = ST.dayNote(E.scoreColour(hex, V.analysis), V.analysis);
     return n ? ' ' + n.slice(2).charAt(0).toUpperCase() + n.slice(3) + '.' : '';
   }
-  function dayLegend(n, a) {
-    // no lean yet (1.27): the comparison could go either way
-    if (a.tempLevel === 'neutral' && a.confidence !== 'confirmed') return n + ' colour' + (n > 1 ? 's' : '') + ' near the face ' + (n > 1 ? 'carry' : 'carries') + ' this mark, half cool and half warm at the same depth, like the check it asks for: Valet has no warm or cool lean for you yet (your eyes are between light and dark, or your skin is darker than the faces studied), and ' + (n > 1 ? 'they' : 'it') + ' would drop a tier if the comparison comes out one way or the other. Hold a cool and a warm piece of the same depth at the jaw by a window (navy and dark brown, or a white and a cream shirt), and record which looks better on the You tab, under Daylight tests.';
-    return n + ' colour' + (n > 1 ? 's' : '') + ' near the face ' + (n > 1 ? 'carry' : 'carries') + ' this mark, half cool and half warm at the same depth, like the check it asks for: ' + (n > 1 ? 'they suit' : 'it suits') + ' you now, but ' + (n > 1 ? 'pull' : 'pulls') + ' against your ' + a.tempLevel + ' lean (' +
-      (a.confidence === 'medium' ? 'from your eyes, counted half' : 'not yet counted') + ') and would drop a tier if a daylight comparison confirms it. Hold a cool and a warm piece of the same depth at the jaw by a window (navy and dark brown, or a white and a cream shirt), and record which looks better on the You tab, under Daylight tests.';
-  }
   // also: colours folded into this one, as alike on cloth (mergeNear); shown in the name and the title
-  function swatchHtml(s, sel, also) {
-    const day = dayTitle(s, V.analysis), more = also && also.length ? also.map(function (x) { return x.name; }) : [];
+  // heard: the group's heading says what the word says, so it is only for a screen reader there
+  function swatchHtml(s, sel, also, heard) {
+    const d = ST.doubt(s, V.analysis), more = also && also.length ? also.map(function (x) { return x.name; }) : [];
     const alsoWords = more.length ? ' (also ' + more.join(', ').toLowerCase() + ': alike on cloth)' : '';
-    // a colour kept from the face that a test could bring back (1.30) carries an arrow
-    const gain = s.tier > 2 && E.gainsWith(s).length > 0;
-    return '<button class="swatch t' + s.tier + (s.hex.toLowerCase() === sel ? ' sel' : '') + (s.checkDaylight ? ' day' : '') + (gain ? ' gain' : '') + '" data-hex="' + s.hex + '" title="' + esc(s.name) + alsoWords + ': tier ' + s.tier + esc(day) + '">' +
-      '<span class="chip" style="background:' + s.hex + '">' + tt(s.tier) + (gain ? '<span class="gain-mark" aria-hidden="true">\u2191</span>' : '') + '</span>' +
-      '<span class="sname">' + esc(s.name) + (more.length ? ' <span class="also">+' + more.length + '</span>' : '') + '</span><span class="sr-only">, tier ' + s.tier + esc(alsoWords) + esc(day) + '</span></button>';
+    return '<button class="swatch t' + s.tier + (s.hex.toLowerCase() === sel ? ' sel' : '') + '" data-hex="' + s.hex + '" title="' + esc(s.name) + alsoWords + ': tier ' + s.tier + (d ? ', ' + d.word : '') + '">' +
+      '<span class="chip" style="background:' + s.hex + '">' + tt(s.tier) + '</span>' +
+      '<span class="sname">' + esc(s.name) + (more.length ? ' <span class="also" aria-hidden="true">+' + more.length + '</span>' : '') + '</span><span class="sr-only">, tier ' + s.tier + esc(alsoWords) + '</span>' + V.doubtMark(d, heard) + '</button>';
   }
   const selHex = function () { return (study()[study().active] || '').toLowerCase(); };
   function renderPalette() {
     const scored = D.colours.map(function (c) { return Object.assign({ name: c.name, family: c.family }, E.scoreCached(c.hex, V.analysis)); });
     const sel = selHex();
     // by tier, colours alike on cloth are one swatch; by family, every library colour is shown
-    const sw = function (items, merge) { return '<div class="swatches">' + (merge ? ST.mergeNear(items).map(function (m) { return swatchHtml(m.s, sel, m.also); }) : items.map(function (s) { return swatchHtml(s, sel); })).join('') + '</div>'; };
+    const sw = function (items, merge, heard) { return '<div class="swatches">' + (merge ? ST.mergeNear(items).map(function (m) { return swatchHtml(m.s, sel, m.also, heard); }) : items.map(function (s) { return swatchHtml(s, sel); })).join('') + '</div>'; };
     const block = function (title, note, items, t) {
       const groups = t ? tierGroups(t, items).filter(function (g) { return g[1].length; }) : [[null, items]];
       return '<div class="tier"><h3>' + title + ' <span class="count">' + items.length + '</span></h3>' + (note ? '<p>' + note + '</p>' : '') +
-        (items.length ? groups.map(function (g) { return (g[0] && (groups.length > 1 || g[1].some(function (x) { return x.tier > 2; })) ? '<p class="tier-sub">' + esc(g[0]) + '</p>' : '') + sw(g[1], !!t); }).join('') : '<p class="empty-tier">None in the library.</p>') + '</div>';
+        (items.length ? groups.map(function (g) { return (g[0] && (groups.length > 1 || g[1].some(function (x) { return x.tier > 2; })) ? '<p class="tier-sub">' + esc(g[0]) + '</p>' : '') + sw(g[1], !!t, g[0] === ST.DEP_TEST || g[0] === ST.DEP_SKIN); }).join('') : '<p class="empty-tier">None in the library.</p>') + '</div>';
     };
-    const atFace = scored.filter(function (s) { return s.tier <= 2; }).length, nDay = scored.filter(function (s) { return s.checkDaylight; }).length;
+    const atFace = scored.filter(function (s) { return s.tier <= 2; }).length;
     // how settled it is, first (1.27): safe, a test settles it, or your exact skin (study.js, settledLine)
     let html = '<p class="pal-sum">' + (V.state.season !== 'winter' ? '<strong>' + V.state.season.charAt(0).toUpperCase() + V.state.season.slice(1) + '.</strong> ' : '') + esc(ST.settledLine(scored)) +
       (V.skinChecking && V.analysis && V.skinChecking === V.analysis.skinKey ? ' ' + CHECKING : '') +
-      ' ' + (scored.length - atFace) + ' of the ' + scored.length + ' named colours belong below the belt or in small doses. Colours alike on cloth are shown as one.</p>';
+      ' ' + (scored.length - atFace) + ' of the ' + scored.length + ' named colours belong below the belt or in small doses. Colours alike on cloth are shown as one.</p>' +
+      V.doubtKey(scored.map(function (s) { return ST.doubt(s, V.analysis); }));
     if (palView === 'tier') {
       html += [1, 2, 3, 4].map(function (t) {
         return block(tt(t) + ' ' + TIER_HEAD[t], E.TIER_TEXT[t].note, scored.filter(function (s) { return s.tier === t; }).sort(function (a, b) { return b.score - a.score; }), t);
@@ -100,19 +90,15 @@
         return block(f[1], '', scored.filter(function (s) { return s.family === f[0]; }).sort(function (a, b) { return b.lab[0] - a.lab[0]; }));
       }).join('');
     }
-    // the mark's legend, in both views
-    if (nDay) html += '<p class="small muted tier-dep"><span class="day-key" aria-hidden="true"></span> ' + esc(dayLegend(nDay, V.analysis)) + '</p>';
-    const nGain = scored.filter(function (s) { return s.tier > 2 && E.gainsWith(s).length; }).length;
-    if (nGain) html += '<p class="small muted tier-dep"><span class="gain-key" aria-hidden="true">\u2191</span> ' + nGain + ' colour' + (nGain > 1 ? 's' : '') + ' kept from the face ' + (nGain > 1 ? 'carry' : 'carries') + ' this arrow: a daylight test not yet done could bring ' + (nGain > 1 ? 'them' : 'it') + ' back to your face. Point at one to see which test, and what it would take.</p>';
     const open = ST.openTests(scored);
     if (open) html += '<p class="small muted tier-dep">' + esc(open) + '</p>';
     const box = $('#palette'); box.className = 'by-' + palView; box.innerHTML = html;
     $$('#palette .swatch').forEach(function (b) {
-      b.addEventListener('click', function () { previewColour(null); selectColour(b.dataset.hex); });
+      b.addEventListener('click', function () { pickColour(b, box); });
       hoverPreview(b);
     });
     $$('#palView button').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.view === palView)); });
-    markFit();
+    markFit(); showWhy();
   }
   $$('#palView button').forEach(function (b) {
     b.addEventListener('click', function () { palView = b.dataset.view; renderPalette(); });
@@ -149,7 +135,7 @@
     if (on) {
       const others = filled().filter(function (p) { return p.key !== pl.key; }).map(function (p) { return nameOf(study()[p.key]).toLowerCase() + ' ' + p.label.toLowerCase(); });
       sum.innerHTML = '<strong>' + pl.label + '</strong>' + (others.length ? ', with ' + esc(listWords(others)) : ', on its own') + ': <strong>' + fit.n.ok + ' work</strong>' +
-        (fit.n.care ? ', ' + fit.n.care + (fit.n.care === 1 ? ' needs' : ' need') + ' care <span class="fit-key care">!</span>' : '') + ', ' + fit.n.out + V.say(' clash <span class="fit-key out"></span>. Point at any colour and the line beside the chart says why.', ' clash <span class="fit-key out"></span>. Tap any colour and the line beside the chart says why.') +
+        (fit.n.care ? ', ' + fit.n.care + (fit.n.care === 1 ? ' needs' : ' need') + ' care <span class="fit-key care">!</span>' : '') + ', ' + fit.n.out + ' clash <span class="fit-key out"></span>. Tap or click any colour and the line beside the chart says why.' +
         (fit.stuck.length ? '<br><span class="muted">Whatever goes ' + pl.label.toLowerCase() + ', one problem stays, because it lies between the other places. ' + esc(fit.stuck[0]) + '</span>' : '');
     }
     showTry(null);
@@ -158,7 +144,7 @@
   function showTry(hex) {
     const el = $('#tryNote'); if (!el || !V.analysis) return;
     const pl = activePlace(), cur = study()[pl.key];
-    if (!hex && !cur) { V.result('colour', pl.label + ' is empty.', ''); el.innerHTML = pl.label + V.say(' is empty. Point at a colour in the palette to try one there.', ' is empty. Tap a colour in the palette to put one there.'); return; }
+    if (!hex && !cur) { V.result('colour', filled().length ? pl.label + ' is empty.' : 'The study is empty. Tap a colour to start.', ''); el.innerHTML = pl.label + ' is empty. Tap or click a colour in the palette to put one there.'; return; }
     const h = hex || cur, t = E.scoreColour(h, V.analysis).tier;
     let s = (hex ? 'Trying ' : '') + '<strong>' + esc(nameOf(h)) + '</strong> ' + pl.label.toLowerCase() + ' ' + tt(t) + ': ';
     // the one-line result: the colour, where, its tier, and the first sentence of the verdict
@@ -172,13 +158,34 @@
       s += esc(note); line += note.split('. ')[0].replace(/\.?$/, '.'); level = pl.face && t > 2 ? 'bad' : '';
     }
     el.innerHTML = s;
-    V.result('colour', line, level);
+    const d = hex ? null : V.doubtOf(h);   // the bar's one line gives the reason itself, after a clash if there is one
+    if (d) V.result('colour', (fit && fit.judge(h, nameOf(h)).state !== 'ok' ? FIT_WORD[fit.judge(h, nameOf(h)).state].trim() + ' ' : '') + ST.reason(E.scoreCached(h, V.analysis), V.analysis).lead, level, { name: nameOf(h), word: d.word });
+    else V.result('colour', line, level);
+  }
+  /* The reason for the colour in the selected place, above the study: what it still hangs on, if anything. It follows
+     the study, not the mouse, so nothing moves while a colour is only pointed at. */
+  function showWhy() {
+    const el = $('#studyWhy'), cur = study()[activePlace().key]; if (!el) return;
+    const s = cur && V.analysis ? E.scoreCached(cur, V.analysis) : null;
+    el.innerHTML = s && ST.dayNote(s, V.analysis) || s && ST.doubt(s, V.analysis) ? V.reasonBox(cur, nameOf(cur)) : '';
+  }
+  /* A colour tapped or clicked goes into the study, and its reason opens: above the study, and, where the study is a
+     sheet at the bottom of the screen (mobile.js, 860 px), under the colour too. root: the list it is in. always: the
+     reasons this list's own words promise (why: [[strong, text]]), opened under it at any width. */
+  const oneColumn = window.matchMedia('(max-width: 860px)');
+  function pickColour(b, root, why) {
+    const hex = b.dataset.hex; previewColour(null); selectColour(hex);
+    const j = fit && fit.judge(hex, nameOf(hex));
+    const more = why || (j && j.state !== 'ok' ? [[j.state === 'out' ? 'Would break a rule with the study.' : 'Would bend a rule with the study.', esc(j.why)]] : []);
+    if (why || oneColumn.matches) V.openReason(b, V.reasonBox(hex, nameOf(hex), more), root);
+    else { V.closeReason(root); const t = document.createElement('div'); t.innerHTML = V.reasonBox(hex, nameOf(hex), more); V.sayReason(t); }
   }
   function markPalette() {
     const sel = selHex();
     $$('#palette .swatch').forEach(function (b) { b.classList.toggle('sel', b.dataset.hex.toLowerCase() === sel); });
     markFit();
     markMap();
+    showWhy();
   }
 
   /* ---- Colour map: every hue and lightness at one strength, each square scored at the face.
@@ -300,7 +307,7 @@
   let whyOpen = false;
   function renderTester(hexArg) {
     const pl = activePlace(), hex = hexArg || study()[pl.key];
-    if (!hex) { $('#testerOut').innerHTML = V.say('<p class="small muted">Point at a colour, or put one in the study, to see why it suits you or not.</p>', '<p class="small muted">Put a colour in the study to see why it suits you or not.</p>'); return; }
+    if (!hex) { $('#testerOut').innerHTML = '<p class="small muted">Tap or click a colour to see why it suits you or not.</p>'; return; }
     const r = E.scoreColour(hex, V.analysis);
     const head = '<div class="verdict"><span class="t">' + esc(nameOf(hex)) + '</span><span>' + tt(r.tier) + ' <span class="score">' + r.score.toFixed(2) + '</span></span></div>';
     const where = pl.face ? E.TIER_TEXT[r.tier].note
@@ -380,10 +387,10 @@
     const sm = E.summary(a);
     // what the other end of the year changes at the face, grouped and in full (the profile card shows the same, shortened)
     const moves = other ? ST.tierMoves(a, other, D.colours, { a: season, b: otherName }) : [];
-    const nDay = scored.filter(function (s) { return s.checkDaylight; }).length;
-    const dchip = function (s) { return s.checkDaylight ? chip(s.hex, s.name).replace('class="pc-c"', 'class="pc-c day"') : chip(s.hex, s.name); };
+    // a word beside a colour that hangs on a check, except under the two headings that say the same
+    const dchip = function (s, heard) { const d = heard ? null : ST.doubt(s, a); return d ? chip(s.hex, s.name).replace(/<\/span>$/, ' <b class="dw">' + d.word + '</b></span>') : chip(s.hex, s.name); };
     // colours alike on cloth as one, the others named after it (study.js, mergeNear)
-    const mchip = function (m) { const c = dchip(m.s); return m.also.length ? c.replace('</span>', ' <em>(also ' + esc(m.also.map(function (x) { return x.name; }).join(', ').toLowerCase()) + ')</em></span>') : c; };
+    const mchip = function (m, heard) { const c = dchip(m.s, heard); return m.also.length ? c.replace('</span>', ' <em>(also ' + esc(m.also.map(function (x) { return x.name; }).join(', ').toLowerCase()) + ')</em></span>') : c; };
     let h = '<h1>Palette card' + (V.state.name ? ': ' + esc(V.state.name) : '') + '</h1>' +
       '<p class="pc-sub">Valet, ' + new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) + '. For your ' + season + ' colouring (' + (skinNow === 'summer' ? 'with a tan' : skinNow === 'autumn' ? 'half the summer tan' : 'untanned') + '). Printed colours are approximate: go by the names, and check cloth in daylight.</p>' +
       '<h2>Your colouring</h2><div class="pc-feats">' +
@@ -396,10 +403,10 @@
         const list = scored.filter(function (s) { return s.tier === t; }).sort(function (x, y) { return y.score - x.score; });
         const groups = tierGroups(t, list).filter(function (g) { return g[1].length; });
         return '<div class="pc-tier"><h3>T' + t + ' ' + TIER_HEAD[t] + ': ' + E.TIER_TEXT[t].note + '</h3>' +
-          (list.length ? groups.map(function (g) { return (g[0] && groups.length > 1 ? '<p class="pc-sub2">' + esc(g[0]) + '</p>' : '') + '<div class="pc-sw">' + (t <= 2 ? ST.mergeNear(g[1]).map(mchip) : g[1].map(dchip)).join('') + '</div>'; }).join('') : '<p>None in the library.</p>') + '</div>';
+          (list.length ? groups.map(function (g) { return (g[0] && groups.length > 1 ? '<p class="pc-sub2">' + esc(g[0]) + '</p>' : '') + '<div class="pc-sw">' + (t <= 2 ? ST.mergeNear(g[1]).map(function (m) { return mchip(m, g[0] === ST.DEP_TEST || g[0] === ST.DEP_SKIN); }) : g[1].map(function (s) { return dchip(s); })).join('') + '</div>'; }).join('') : '<p>None in the library.</p>') + '</div>';
       }).join('') +
-      (ST.openTests(scored) ? '<p class="pc-note">' + esc(ST.openTests(scored)) + '</p>' : '') +
-      (nDay ? '<p class="pc-note"><span class="day-key"></span> ' + esc(dayLegend(nDay, a)) + '</p>' : '') +
+      (ST.openTests(scored, true) ? '<p class="pc-note">' + esc(ST.openTests(scored, true)) + '</p>' : '') +
+      V.doubtKey(scored.map(function (s) { return ST.doubt(s, a); }), true) +
       (moves.length ? '<h2>In ' + otherName + '</h2><p class="pc-note">Only what changes near the face; a move between T3 and T4 changes nothing you wear there.</p>' + moves.map(function (g) {
         return '<div class="pc-moves"><h3>' + esc(g.title) + ' <span class="pc-note">(' + g.items.length + '; ' + esc(g.note) + ')</span></h3><div class="pc-mv">' +
           g.items.map(function (x) { return '<span class="pc-c"><i style="background:' + x.hex + '"></i>' + esc(x.name) + ' T' + x.a + ' → T' + x.b + ' <em>' + esc(x.why.short) + '</em></span>'; }).join('') + '</div></div>';
@@ -450,7 +457,7 @@
     const names = function (l) { return pairCell(l, chip); };
     h += '<h2>What goes together</h2><p class="pc-note">For each core colour near the face, the core colours that go with it: first those that break no rule, then those that work with a note.</p>' + PAIR_KEY +
       '<table class="pc-pairs"><thead><tr><th>Near the face</th><th>Accent</th><th>Below the belt</th></tr></thead><tbody>' +
-      S.face.map(function (f) { return '<tr><td>' + (E.scoreColour(f.hex, V.analysis).checkDaylight ? chip(f.hex, f.name).replace('class="pc-c"', 'class="pc-c day"') : chip(f.hex, f.name)) + '</td><td>' + names(okWith(f, 'accent')) + '</td><td>' + names(okWith(f, 'below')) + '</td></tr>'; }).join('') +
+      S.face.map(function (f) { return '<tr><td>' + chip(f.hex, f.name).replace(/<\/span>$/, (V.doubtOf(f.hex) ? ' <b class="dw">' + V.doubtOf(f.hex).word + '</b>' : '') + '</span>') + '</td><td>' + names(okWith(f, 'accent')) + '</td><td>' + names(okWith(f, 'below')) + '</td></tr>'; }).join('') +
       '</tbody></table>';
     return h;
   }
@@ -541,12 +548,12 @@
     const hex = themeHex(), t = E.themePalette(hex, V.analysis), plan = E.themeStudy(hex, V.analysis, t);
     syncThemeControls(hex);
     syncThemeFromStudy();
-    const chip = function (c, note) {
-      return '<button class="theme-chip" data-hex="' + c.hex + '"' + (note ? ' title="' + esc(note) + '"' : '') + '><span class="d" style="background:' + c.hex + '"></span>' + esc(c.name) + ' ' + tt(c.tier) + '</button>';
+    const chip = function (c, note, apart) {
+      return '<button class="theme-chip" data-hex="' + c.hex + '"' + (note ? ' title="' + esc(note) + '"' : '') + (apart ? ' data-why="' + esc(note) + '"' : '') + '><span class="d" style="background:' + c.hex + '"></span>' + esc(c.name) + ' ' + tt(c.tier) + '</button>';
     };
-    const group = function (title, note, items, noteOf) {
+    const group = function (title, note, items, noteOf, apart) {
       if (!items.length) return '';
-      return '<div class="theme-group"><h4>' + title + '</h4><p>' + note + '</p><div class="theme-row">' + items.map(function (c) { return chip(c, noteOf ? noteOf(c) : ''); }).join('') + '</div></div>';
+      return '<div class="theme-group"><h4>' + title + '</h4><p>' + note + '</p><div class="theme-row">' + items.map(function (c) { return chip(c, noteOf ? noteOf(c) : '', apart); }).join('') + '</div></div>';
     };
     const lvl = t.tier <= 2 ? 'good' : t.tier === 3 ? 'ok' : 'bad';
     $('#themeOut').innerHTML =
@@ -555,9 +562,9 @@
       group(t.tier > 2 ? 'Its versions that suit you at the face' : '', 'The nearest colours of the same family that work at your face.', t.versions) +
       group('Neutrals to wear with it', 'They suit you near the face and separate clearly from the theme colour.', t.neutrals) +
       group('Colours that go with it', 'They suit you and relate to it: neighbours are calm, opposites lively. Use one at a time, as an accent.', t.partners, function (c) { return c.rel; }) +
-      group('Keep apart from it', 'Too close to it, or competing with it. Point for the reason.', t.avoid, function (c) { return c.why; }) +
+      group('Keep apart from it', 'Too close to it, or competing with it. Tap or click one for the reason.', t.avoid, function (c) { return c.why; }, true) +
       '<div class="next-step with-note"><button type="button" class="btn small" id="themeToStudy">Put ' + esc(nameOf(hex)) + ' in the study</button><span class="ns-note">' + toStudyNote(hex, plan) + '</span></div>';
-    $$('#themeOut .theme-chip').forEach(function (b) { b.addEventListener('click', function () { previewColour(null); selectColour(b.dataset.hex); }); hoverPreview(b); });
+    $$('#themeOut .theme-chip').forEach(function (b) { b.addEventListener('click', function () { const w = b.dataset.why; pickColour(b, $('#themeOut'), w ? [['Keep it apart from ' + esc(nameOf(hex)) + '.', esc(w.charAt(0).toUpperCase() + w.slice(1)) + (/[.!?]$/.test(w) ? '' : '.')]] : null); }); hoverPreview(b); });
     $('#themeToStudy').addEventListener('click', function () {
       // the theme where it can go, with the neutral and accent chosen together (suggest.js,
       // themeStudy); an accent only when the theme is below the belt
@@ -635,8 +642,9 @@
       return '<li class="' + (same(c) ? 'on' : '') + '"><button type="button" class="combo-open" data-i="' + i + '" title="' + esc(v.why) + '">' +
         '<span class="combo-sw">' + PLACES.map(function (p) { return '<i style="background:' + (c[p.key] || 'transparent') + '"' + (c[p.key] ? '' : ' class="none"') + ' title="' + esc(p.label + ': ' + (c[p.key] ? nameOf(c[p.key]) : 'empty')) + '"></i>'; }).join('') + '</span>' +
         '<span class="combo-name">' + esc(c.name) + '</span><span class="combo-m ' + v.st + '">' + v.mark + '</span></button>' +
-        '<button type="button" class="combo-rm" data-i="' + i + '" aria-label="Delete ' + esc(c.name) + '">✕</button></li>';
-    }).join('') + V.say('</ul><p class="small muted">Click one to put it back in the study. ✓ no rule broken, ! worth knowing, ✕ a rule fails; point at it for why.</p>', '</ul><p class="small muted">Tap one to put it back in the study. ✓ no rule broken, ! worth knowing, ✕ a rule fails; put it back in the study to see why.</p>');
+        '<button type="button" class="combo-rm" data-i="' + i + '" aria-label="Delete ' + esc(c.name) + '">✕</button>' +
+        (same(c) && v.why ? '<p class="combo-why small">' + esc(v.why) + '</p>' : '') + '</li>';
+    }).join('') + '</ul><p class="small muted">Tap or click one to put it back in the study and read why. ✓ no rule broken, ! worth knowing, ✕ a rule fails.</p>';
     $$('.combo-open', box).forEach(function (b) {
       b.addEventListener('click', function () {
         const c = list[+b.dataset.i], s2 = study();
@@ -668,12 +676,12 @@
   });
   function renderCore() {
     $('#corePal').innerHTML = '<h3>Your core palette <span class="season-tag">' + V.state.season + '</span></h3>' +
-      V.say('<p class="small muted">The best of each tier for your colouring this season, chosen so that no two look alike. It is built from your profile, so the study and the theme never change it. Click a colour to put it in the study, ', '<p class="small muted">The best of each tier for your colouring this season, chosen so that no two look alike. It is built from your profile, so the study and the theme never change it. Tap a colour to put it in the study, ') + '<span class="wearing">' + esc(activePlace().label.toLowerCase()) + '</span>.</p>' +
+      '<p class="small muted">The best of each tier for your colouring this season, chosen so that no two look alike. It is built from your profile, so the study and the theme never change it. Tap or click a colour to put it in the study, ' + '<span class="wearing">' + esc(activePlace().label.toLowerCase()) + '</span>.</p>' +
       coreRows(V.analysis, true) +
       // the third step of the welcome's path: from the palette to an outfit
       '<div class="next-step with-note"><button type="button" class="btn small" id="toDresser">Next: try an outfit</button><span class="ns-note">The Dresser checks a whole outfit. Choose the best colours there gives each piece the colour that works best with the rest; or put colours in the study here and send them over.</span></div>';
     $('#toDresser').addEventListener('click', function () { showTab('outfit'); });
-    $$('#corePal button.gl-c').forEach(function (b) { b.addEventListener('click', function () { previewColour(null); selectColour(b.dataset.hex); }); hoverPreview(b); });
+    $$('#corePal button.gl-c').forEach(function (b) { b.addEventListener('click', function () { pickColour(b, $('#corePal')); }); hoverPreview(b); });
     renderPairs();
   }
 
@@ -783,6 +791,7 @@
         else if (!shown.triosOf) put($('.pairs-trios', box), shown.listsOf ? '<p class="small muted">Working out the tested combinations…</p>' : '');
       });
       $('.pairs-lists', box).classList.toggle('waiting', !lists && !!shown.listsOf);
+      showPairWhy(true);
       drawCheck();
     };
     // the Palette's own line, while the check runs and until everything on the panel is judged with its answer
@@ -796,6 +805,16 @@
     if (ready) { stopPairs(); end(); return; }
     if (!again) sayPairs(shown.listsOf ? 'Working out what goes with ' + nameOf(face) + '…' : WORKING, false, true);
     startPairs({ a: a, lists: lists ? null : steps, sig: sig, draw: function (l) { lists = l; if (!again) draw(); }, end: function () { draw(); end(); } });
+  }
+  /* The reason for a pair chosen in the lists opens under it, and stays through the redraw that follows (the lists are
+     worked out again with the study). It is the reason read when it was chosen. */
+  let pairWhy = /** @type {any} */ (null);
+  const PAIR_SAY = { ok: 'Goes with it.', meh: 'With care.', no: 'Not with it.' };
+  function showPairWhy(quiet) {
+    const box = $('#pairs'), w = pairWhy; if (!w || w.face !== shown.face) return;
+    const b = $$('.gl-row[data-place="' + w.place + '"] .gl-c', box).find(function (x) { return x.dataset.hex === w.hex; });
+    if (!b || (quiet && $('.why-in', box))) return;
+    V.openReason(b, V.whyBox(w.hex, nameOf(w.hex), '', [[PAIR_SAY[w.st], w.why ? esc(w.why) : 'No rule between the two is broken.']]), box, quiet);
   }
   const WORKING = 'Working out which of your core colours go together…';
   // a part is written only when it changes, so its buttons stay the same ones
@@ -827,7 +846,7 @@
   };
   function topHtml(face) {
     return '<h3>What goes together</h3>' +
-      V.say('<p class="small muted">Your core palette says what suits you, one colour at a time. Choose one for near the face, and every other core colour is tried with it as an accent and below the belt, by the same rules as the study. Point at a colour for the reason.</p>', '<p class="small muted">Your core palette says what suits you, one colour at a time. Choose one for near the face, and every other core colour is tried with it as an accent and below the belt, by the same rules as the study. Tap a colour for the reason.</p>') +
+      '<p class="small muted">Your core palette says what suits you, one colour at a time. Choose one for near the face, and every other core colour is tried with it as an accent and below the belt, by the same rules as the study. Tap or click a colour for the reason.</p>' +
       '<div class="gl-chips pair-pick" role="radiogroup" aria-label="Colour near the face">' + coreSets().face.map(function (c) { return pairChip(c, c.hex === face ? 'on' : '', null, ' role="radio" aria-checked="' + (c.hex === face) + '"'); }).join('') + '</div>' +
       // said once here rather than in every note (skin.js leaves it out of the study's)
       '<p class="small muted">A clash with your skin fails an outfit only when it holds for every skin close to yours; one that depends on your exact skin is a note.</p>';
@@ -857,19 +876,20 @@
     return trios.length ? '<h4 class="outfit-h">Tested combinations from your core palette</h4><ul class="combos trios">' + trios.map(function (t, i) {
       return '<li><button type="button" class="combo-open" data-t="' + i + '" data-k="' + [t.face.hex, t.accent.hex, t.below.hex].join('|') + '" title="Put it in the study"><span class="combo-sw"><i style="background:' + t.face.hex + '"></i><i style="background:' + t.accent.hex + '"></i><i style="background:' + t.below.hex + '"></i></span>' +
         '<span class="combo-name">' + esc(t.face.name) + ', ' + esc(t.accent.name) + ' accent, ' + esc(t.below.name) + ' below</span><span class="combo-m ok">✓</span></button></li>';
-    }).join('') + V.say('</ul><p class="small muted">Each passes every rule of the study: near the face, the accent, below the belt. Click one to put it in the study, then save it or send it to the Dresser. To test any other pair yourself, put a colour in the study, choose another place, and read the palette: a plain swatch goes with what is there, "!" bends a rule, struck through clashes.</p>', '</ul><p class="small muted">Each passes every rule of the study: near the face, the accent, below the belt. Tap one to put it in the study, then save it or send it to the Dresser. To test any other pair yourself, put a colour in the study, choose another place, and read the palette: a plain swatch goes with what is there, "!" bends a rule, struck through clashes.</p>') : '';
+    }).join('') + '</ul><p class="small muted">Each passes every rule of the study: near the face, the accent, below the belt. Tap or click one to put it in the study, then save it or send it to the Dresser. To test any other pair yourself, put a colour in the study, choose another place, and read the palette: a plain swatch goes with what is there, "!" bends a rule, struck through clashes.</p>' : '';
   }
   // one listener for the whole panel: its parts are redrawn at different times
   $('#pairs').addEventListener('click', function (e) {
     const b = /** @type {HTMLElement} */ (e.target).closest('button'), face = shown.face; if (!b) return;
-    if (b.closest('.pair-pick')) { pairPick.hex = b.dataset.hex; tapped = true; renderPairs(); }
+    if (b.closest('.pair-pick')) { pairWhy = null; pairPick.hex = b.dataset.hex; tapped = true; renderPairs(); }
     else if (b.id === 'pairToStudy') selectPlaceColour('face', face);
     else if (b.closest('.pair-lists')) {
       // the colour goes into the study beside this face colour; the study's other place stays,
       // unless the study had another colour near the face, when it is emptied with it
       const place = /** @type {HTMLElement} */ (b.closest('.gl-row')).dataset.place, st = study();
       if (st.face !== face) { PLACES.forEach(function (p) { st[p.key] = null; }); st.face = face; $('#comboName').value = ''; }
-      previewColour(null); selectPlaceColour(place, b.dataset.hex);
+      pairWhy = { face: face, place: place, hex: b.dataset.hex, st: (b.className.match(/pk-(\w+)/) || [])[1], why: b.title };
+      previewColour(null); selectPlaceColour(place, b.dataset.hex); showPairWhy(false);
     } else if (b.closest('.trios')) {
       const t = shown.trios[+b.dataset.t], st = study();
       st.face = t.face.hex; st.accent = t.accent.hex; st.below = t.below.hex; st.active = 'accent'; $('#comboName').value = '';

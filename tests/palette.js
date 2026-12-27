@@ -34,13 +34,14 @@ Object.keys(rec).forEach(name => {
     ST.tierGroups(t, items).filter(g => g[1].length).forEach(g => ST.mergeNear(g[1]).forEach(m => {
       const s = m.s, j = fit.byHex[s.hex.toLowerCase()];
       const also = m.also.length ? ' (also ' + m.also.map(x => x.name).join(', ').toLowerCase() + ': alike on cloth)' : '';
-      tiers.push(s.name + also + ': tier ' + s.tier + ST.dayNote(s, a) + (j && j.state === 'out' ? ' | out' : j && j.state === 'care' ? ' | care' : ''));
+      const d = ST.doubt(s, a);   // what it still hangs on, in a word (1.53; until then the whole of dayNote)
+      tiers.push(s.name + also + ': tier ' + s.tier + (d ? ', ' + d.word : '') + (j && j.state === 'out' ? ' | out' : j && j.state === 'care' ? ' | care' : ''));
     }));
   });
   same(name + ', tiers and marks', tiers.slice().sort(), pg.tiers.slice().sort());
-  // the palette card: the daylight legend's count, and what the other end of the year changes, grouped and in full
-  const nDay = D.colours.filter(c => E.scoreColour(c.hex, a).checkDaylight).length;
-  same(name + ', card: colours marked to check in daylight', nDay ? (pg.card.match(/(\d+) colours? near the face carr/) || [])[1] : undefined, nDay ? String(nDay) : undefined);
+  // the palette card: the key to the words, and what the other end of the year changes, grouped and in full
+  const key = ST.doubtKey(scored.map(s => ST.doubt(s, a))).map(x => x.word + ' ' + x.says).join(' · ');
+  same(name + ', card: the key to the words', key ? pg.card.indexOf(key + '.') >= 0 : !/(test it|try it on) (a daylight|only your)/.test(pg.card), true);
   const now = E.SKIN_OF[st.season] || 'winter', otherName = now === 'winter' ? 'summer' : 'winter';
   const other = E.analyseProfile(E.seasonProfile(st, otherName));
   const moves = ST.tierMoves(a, other, D.colours, { a: st.season, b: otherName });

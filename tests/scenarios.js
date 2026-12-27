@@ -454,7 +454,7 @@ T('an impossible combination is its own verdict', base({jacket:P('#2d3b2a','waxe
   const fT = E.checkOutfit(pale, typed).find(c => c.id === 'face'), fM = E.checkOutfit(pale, measured).find(c => c.id === 'face');
   // 1.27: the source no longer decides; the range does. 1.28: closeness to the skin alone is a note. This shirt is too
   // close to every skin near the one read: a note both ways, saying why; a clash the range cannot change (too vivid) fails both ways
-  chk('a closeness clash that holds across the whole skin range is a note, typed in or measured, and says so', typed.skinFrom === 'words' && measured.skinFrom === 'photo' && fT && fT.score === 0.6 && fM && fM.score === 0.6 && /Close to your skin alone is a note/.test(fT.text), fT && fT.text);
+  chk('a closeness clash that holds across the whole skin range is a note, typed in or measured, and says so', typed.skinFrom === 'words' && measured.skinFrom === 'photo' && fT && fT.score === 0.6 && fM && fM.score === 0.6 && /^Close to your skin: .*Closeness alone is a note/.test(fT.text), fT && fT.text);
   const tom = base({ shirt: P('#d9472b', 'shirt', 'poplin') }), tT = E.checkOutfit(tom, typed).find(c => c.id === 'face'), tM = E.checkOutfit(tom, measured).find(c => c.id === 'face');
   chk('a clash that is not closeness or temperature and holds across the range fails, typed in or measured (a tomato shirt)', tT && tT.score === 0.3 && tM && tM.score === 0.3, tT && tT.text);
   // greige is too close to this skin as read, but not to a skin a little different: it depends on the exact skin, a note

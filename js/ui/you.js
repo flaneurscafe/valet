@@ -600,7 +600,8 @@
     if (!w || !su) return '';
     const groups = window.VSTUDY.tierMoves(w, su, D.colours, { a: 'winter', b: 'summer' });
     const n = groups.reduce(function (s, g) { return s + g.items.length; }, 0);
-    const chip = function (x, i) { return '<span class="gl-c' + (i >= CAP ? ' cap-more' : '') + '" title="' + esc(x.why.full) + '"><i style="background:' + x.hex + '"></i>' + esc(x.name) + ' ' + V.tt(x.a) + '<span class="arr">→</span>' + V.tt(x.b) + '<span class="of">' + esc(x.why.short) + '</span></span>'; };
+    // buttons, so the reason opens with the keyboard as well as with a tap or a click (1.53; until then it was a mouse's only)
+    const chip = function (x, i) { return '<button type="button" class="gl-c' + (i >= CAP ? ' cap-more' : '') + '" aria-expanded="false" data-hex="' + x.hex + '" data-name="' + esc(x.name) + '" data-move="' + esc(x.why.full) + '" aria-label="' + esc(x.name + ', tier ' + x.a + ' in winter, tier ' + x.b + ' in summer, ' + x.why.short) + '"><i style="background:' + x.hex + '"></i>' + esc(x.name) + ' ' + V.tt(x.a) + '<span class="arr">→</span>' + V.tt(x.b) + '<span class="of">' + esc(x.why.short) + '</span></button>'; };
     const how = V.state.summer.mode === 'own' ? 'your summer skin' : V.state.summer.mode === 'same' ? 'the same skin all year' : 'an estimated light tan';
     const dL = su.lab.skin[0] - w.lab.skin[0];
     let h = '<h3 style="margin-top:1.1rem">Winter and summer ' + infoBtn('season') + '</h3>' +
@@ -609,7 +610,7 @@
       (n ? 'At the face, ' + n + ' colour' + (n > 1 ? 's' : '') + ' change tier.' : 'No colour changes what you can wear at the face: the difference is too small to matter.') + '</p>';
     groups.forEach(function (g) {
       const more = g.items.length - CAP;
-      h += '<div class="gl-row moves"><div class="gl-h"><strong>' + esc(g.title) + '</strong><span>' + esc(g.note) + V.say('; hover a colour for the full reason', '; tap a colour for the full reason') + '</span></div>' +
+      h += '<div class="gl-row moves"><div class="gl-h"><strong>' + esc(g.title) + '</strong><span>' + esc(g.note) + '; tap or click a colour for the full reason' + '</span></div>' +
         '<div class="gl-chips">' + g.items.map(chip).join('') +
         (more > 0 ? '<button type="button" class="btn small cap-btn" aria-expanded="false">' + more + ' more</button>' : '') + '</div></div>';
     });
@@ -621,9 +622,20 @@
     root.querySelectorAll('.cap-btn').forEach(function (b) {
       b.addEventListener('click', function () {
         const row = b.closest('.gl-chips'), open = b.getAttribute('aria-expanded') !== 'true';
-        row.classList.toggle('open', open); b.setAttribute('aria-expanded', String(open));
+        V.closeReason(row); row.classList.toggle('open', open); b.setAttribute('aria-expanded', String(open));
         b.textContent = open ? 'Fewer' : row.querySelectorAll('.cap-more').length + ' more';
       });
+    });
+  }
+
+  /* A colour of the card opens its reason under its row, and closes it again: why it moves between winter and summer,
+     or what it still hangs on (core.js, reasonBox). */
+  function wireReasons(root) {
+    root.addEventListener('click', function (e) {
+      const t = /** @type {HTMLElement} */ (e.target), b = /** @type {HTMLElement | null} */ (t.closest('button.gl-c')); if (!b || !root.contains(b)) return;
+      if (b.getAttribute('aria-expanded') === 'true') { V.closeReason(root); return; }
+      const d = b.dataset;
+      V.openReason(b, d.move ? V.whyBox(d.hex, d.name, '', [['', esc(d.move)]]) : V.reasonBox(d.hex, d.name, d.echo ? [['', esc(d.echo) + '.']] : []), root);
     });
   }
 
@@ -666,25 +678,23 @@
   }
   /* The core palette: the best of each tier, spread so no two look alike (engine.js, summary), and
      the colours that echo the person's own. Rebuilt from the profile and the season every time, so
-     nothing done in the study or the theme can change it. On the Palette tab the chips are buttons
-     that put the colour in the study. */
+     nothing done in the study or the theme can change it. On the Palette tab a chip puts the colour in
+     the study; on both, it opens the reason. */
   function coreRows(a, clickable) {
     const sm = E.summary(a), ec = E.echoes(a);
     const chip = function (c, extra, title) {
-      // the Palette's "check in daylight" mark: the core leads with colours that hold either way, so one
-      // carrying it only fills a place no other could (engine.js, summary)
-      const day = c.checkDaylight || E.dependsAtFace(c) ? window.VSTUDY.dayNote(c, a) : '';
-      if (day) title = (title || c.name) + day;
-      const inner = '<i style="background:' + c.hex + '"></i>' + esc(c.name) + (extra || '') + (day ? (c.checkDaylight ? ' <span class="day-key" aria-hidden="true"></span>' : E.dependsOnTest(c) ? ' <span class="dep-key" aria-hidden="true">?</span>' : ' <span class="dep-key" aria-hidden="true" title="depends on your exact skin">≈</span>') + '<span class="sr-only">' + esc(day) + '</span>' : '');
-      return clickable ? '<button type="button" class="gl-c" data-hex="' + c.hex + '" title="' + esc(title || c.name) + '">' + inner + '</button>'
-        : '<span class="gl-c" title="' + esc(title || c.name) + '">' + inner + '</span>';
+      // the Palette's words: the core leads with colours that hold either way, so one carrying a word only fills a
+      // place no other could (engine.js, summary)
+      const d = V.doubtMark(V.doubtOf(c.hex));
+      return '<button type="button" class="gl-c" data-hex="' + c.hex + '" data-name="' + esc(c.name) + '"' + (clickable ? '' : ' aria-expanded="false"') + (title ? ' data-echo="' + esc(title) + '" title="' + esc(c.name + '. ' + title) + '"' : '') + '><i style="background:' + c.hex + '"></i>' + esc(c.name) + (extra || '') + d + '</button>';
     };
     const row = function (title, note, list, extra, titleOf) {
       if (!list.length) return '';
       return '<div class="gl-row"><div class="gl-h"><strong>' + title + '</strong><span>' + note + '</span></div><div class="gl-chips">' +
         list.map(function (c) { return chip(c, extra && extra(c), titleOf && titleOf(c)); }).join('') + '</div></div>';
     };
-    return row('Base ' + V.tt(1), 'neutrals, wear freely', sm.neutrals) +
+    return V.doubtKey(sm.neutrals.concat(sm.colours, sm.deliberate, sm.below, ec).map(function (c) { return V.doubtOf(c.hex); })) +
+      row('Base ' + V.tt(1), 'neutrals, wear freely', sm.neutrals) +
       row('Quiet colours ' + V.tt(1), 'greyed enough to wear as a base', sm.colours) +
       row('Deliberate ' + V.tt(2), 'one per outfit', sm.deliberate) +
       // since 1.26 the trouser colours of the conventions, not the tier 3 colours (engine.js, summary)
@@ -745,7 +755,7 @@
     const contrast = '<p class="src-line">' + (measured ? tag('meas', 'Measured') : tag('est', 'Estimated')) + (hair === skin ? ' skin and ' + feat + ' from ' + SRC_WORD[skin] : ' skin from ' + SRC_WORD[skin] + (hair !== 'unset' ? ', ' + feat + ' from ' + SRC_WORD[hair] : ', no ' + feat + ' set')) + '.</p>';
     // the skin's own colour is an estimate whatever its source (1.27): a photo measures differences within one
     // picture well (the contrast, above), but not the skin's absolute colour (How it works, section 2)
-    const depth = '<p class="src-line">' + tag('est', 'Estimated') + ' from ' + SRC_WORD[skin] + ', as a range: Valet judges each colour against skins a little lighter, darker, pinker and more golden too.</p>';
+    const depth = '<p class="src-line">' + tag('est', 'Estimated') + ' skin from ' + SRC_WORD[skin] + ', as a range: Valet judges each colour against skins a little lighter, darker, pinker and more golden too.</p>';
     const eyeWord = a.eyeName ? namedLabel('eyes', { id: a.eyeName }).toLowerCase() : EYE_WORDS[a.eyeClass];
     const why = a.eyeClass === 'unconfirmed' ? 'your eyes come from a photo and their colour is not confirmed yet: choose it under Eyes'
       : a.eyeClass === 'unknown' ? 'your eye colour is not set: choose it under Eyes'
@@ -756,6 +766,13 @@
         : tag('none', 'Not set') + ' ' + esc(why) + '.') + '</p>';
     const chroma = '<p class="src-line">' + (a.clarity ? tag('seen', 'Seen') + ' your vivid-against-greyed check.' : tag('est', 'Estimated') + ' a starting point from your eyes and ' + feat + '.') + '</p>';
     return { contrast: contrast, depth: depth, temp: temp, chroma: chroma };
+  }
+  /* Two depths stand on the card: the skin's own, in the word it is chosen by, and the whole face's. This says which is
+     which (1.53; until then "light medium" above and "light" below looked like a contradiction). */
+  function depthParts(a, skinWord) {
+    const parts = ['skin'].concat(a.lab.hair ? [a.hairStyle === 'none' ? 'brows' : 'hair'] : [], a.lab.eyes ? ['eyes'] : []);
+    return '<p class="src-line">' + (parts.length === 1 ? 'Only your skin is set, so this is your skin alone.'
+      : 'Your ' + parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] + ' together, each counted by its size. Your skin alone is ' + esc(skinWord.split(',')[0].toLowerCase()) + ' (L* ' + Math.round(a.lab.skin[0]) + ').') + '</p>';
   }
   function nextCheck(a) {
     if (a.eyeClass === 'unconfirmed') return '<strong>Next:</strong> confirm your eye colour under Eyes. The photo suggests ' + esc(namedLabel('eyes', { id: a.eyeGuess }).toLowerCase()) + ', but a photo can misread eye colour; until you confirm it, your eyes do not set warm or cool.';
@@ -775,6 +792,10 @@
   let cardDue = false;
   function profileCardLater() { cardDue = true; $('#profileCard').innerHTML = ''; }
   function showProfileCard() { if (cardDue) renderProfileCard(); }
+  // the word for a feature: the one chosen, or the nearest to its colour
+  function nameOfFeat(k, a) {
+    return k === 'eyes' && a.eyeName ? namedLabel('eyes', { id: a.eyeName }) : store(k).named[k] && !(k === 'skin' && a.tanFrom) ? namedLabel(k, store(k).named[k]) : namedLabel(k, nearestNamed(k, k === 'hair' ? a.hairBase : a.hex[k])) + (k === 'eyes' && a.eyeClass === 'unconfirmed' ? '?' : '');
+  }
   function renderProfileCard() {
     if (V.activeTab !== 'you') { profileCardLater(); return; }
     cardDue = false;
@@ -787,17 +808,18 @@
     const a = V.analysis;
     const sw = ['skin', 'hair', 'eyes'].filter(function (k) { return a.hex[k]; }).map(function (k) {
       const lch = VC.labToLch(a.lab[k]);
-      const nm = k === 'eyes' && a.eyeName ? namedLabel('eyes', { id: a.eyeName }) : store(k).named[k] && !(k === 'skin' && a.tanFrom) ? namedLabel(k, store(k).named[k]) : namedLabel(k, nearestNamed(k, k === 'hair' ? a.hairBase : a.hex[k])) + (k === 'eyes' && a.eyeClass === 'unconfirmed' ? '?' : '');
+      const nm = nameOfFeat(k, a);
       return '<figure><div class="dot" style="background:' + a.hex[k] + '"></div><strong>' + (k === 'hair' && a.hairStyle === 'none' ? 'brows' : k) + '</strong><br><span class="nm">' + esc(nm.toLowerCase()) + (k === 'hair' && a.grey ? ', ' + a.grey + '% grey' : '') + '</span><br>L* ' + Math.round(a.lab[k][0]) + ', C* ' + Math.round(lch[1]) + '<br>h ' + Math.round(lch[2]) + '°</figure>';
     }).join('');
     const ratios = E.bodyRatios(V.state.measurements, V.state.measureFrom), src = sourceLines(a);
+    const skinWord = nameOfFeat('skin', a);
     card.innerHTML =
       '<h3>' + (V.state.name ? esc(V.state.name) : 'Your profile') + ' <span class="season-tag">' + V.state.season + '</span></h3>' +
       (V.state.note ? '<p class="note small">' + esc(V.state.note) + '</p>' : '') +
       '<div class="profile-swatches">' + sw + '</div>' +
       '<div class="dim"><div class="dim-head"><span>Contrast <span class="badge A">A</span> <span class="badge B">B</span></span><strong>' + a.contrastLevel + ' (' + Math.round(a.contrast) + ')</strong></div>' + ladder(a) + '</div>' + src.contrast +
       // the ticks are the engine's own bands (engine.js, analyseProfile): depth 62 and 45, lean ±0.35, chroma 14 and 24
-      scaleRow('Depth <span class="badge A">A</span>', a.depthLevel + ' (L* ' + Math.round(a.depth) + ')', 100 - a.depth, 'depth', ['light', 'deep'], '', [38, 55]) + src.depth +
+      scaleRow('Depth of the whole face <span class="badge A">A</span>', a.depthLevel + ' overall (L* ' + Math.round(a.depth) + ')', 100 - a.depth, 'depth', ['light', 'deep'], '', [38, 55]) + depthParts(a, skinWord) + src.depth +
       scaleRow('Temperature <span class="badge A">A</span> <span class="badge B">B</span>', a.tempLevel + (a.undertone ? ' (daylight comparison) ' : ' (from the eyes: ' + EYE_WORDS[a.eyeClass] + ') '), (a.lean + 1) * 50, 'temp', ['cool', 'warm'],
         ' <button type="button" class="conf why-btn ' + a.confidence + '" data-how="c-confidence" data-level="B" aria-expanded="false" title="What the confidence means">confidence ' + a.confidence + ' ?</button>', [32.5, 67.5]) + src.temp +
       scaleRow('Chroma <span class="badge B">B</span>', a.chromaLevel + ' (C* ' + Math.round(a.chroma) + (a.clarity ? ', daylight comparison)' : ', from the eyes and hair)'), a.chroma / 40 * 100, 'chroma', ['muted', 'clear'], '', [35, 60]) + src.chroma +
@@ -816,6 +838,7 @@
       '<p class="next-step"><button type="button" class="btn small" id="toColour">Next: your palette</button></p>';
     $('#toColour').addEventListener('click', function () { showTab('colour'); });
     wireCaps(card);
+    if (!card.dataset.why) { card.dataset.why = '1'; wireReasons(card); }   // one listener: the card is redrawn, not replaced
   }
 
 

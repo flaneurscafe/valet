@@ -1476,18 +1476,27 @@ ul.sources { list-style: none; padding-left: 0; }
 .cap-btn { align-self: center; }
 @media print { .gl-chips .cap-more { display: inline-flex; } .cap-btn { display: none; } }
 
-/* "Check in daylight": a colour at the face that pulls against a lean not yet confirmed (engine.js, checkDaylight). Half cool, half
-   warm, at the same depth (both L* 45), like the daylight comparison itself; until 1.25 it was half navy, half camel, the old test's colours. */
-.swatch.day .chip::after, .day-key { content: ''; position: absolute; right: 3px; top: 3px; width: 0.8rem; height: 0.8rem; border-radius: 50%;
-  border: 1.5px solid #fff; background: linear-gradient(90deg, #556d86 50%, #8b623c 50%); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.5); }
-.day-key { position: relative; display: inline-block; right: auto; top: 0.1rem; }
-/* a colour kept from the face that a test could bring back (1.30) */
-.swatch .gain-mark, .gain-key { position: absolute; left: 3px; bottom: 3px; width: 1.05rem; height: 1.05rem; border-radius: 50%; background: var(--good); color: #fff; font: 700 0.72rem/1.05rem var(--sans); text-align: center; z-index: 1; }
-.gain-key { position: relative; display: inline-block; left: auto; bottom: auto; }
-.print-card .pc-c.day i { position: relative; }
-.print-card .pc-c.day i::after { content: ''; position: absolute; right: 2pt; top: 2pt; width: 7pt; height: 7pt; border-radius: 50%; border: 1pt solid #fff;
-  background: linear-gradient(90deg, #556d86 50%, #8b623c 50%); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.print-card .day-key { width: 8pt; height: 8pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+/* What a colour still hangs on, in words, and the reason it opens (1.53; core.js, doubtMark, reasonBox). Until then a dot, half
+   cool and half warm, a "?", a "≈" and an arrow: signs that needed a mouse to explain and, the dot, two colours told apart. */
+.dw { display: inline-block; background: #efe8da; color: #5c4d22; border-radius: 99px; font: 600 0.68rem/1.05rem var(--sans); padding: 0 0.42rem; white-space: nowrap; }
+.g-text .dw { justify-self: start; align-self: flex-start; margin: 0.15rem 0; }
+.gl-c .dw, .dn ~ .dw, .cl-t .dw, .sb-label .dw, .pc-c .dw { margin-left: 0.3rem; }
+.dkey .dw { margin-left: 0.1rem; }
+.swatch .dw { margin-top: 1px; align-self: flex-start; }
+.dkey { font: 0.82rem/1.7 var(--sans); color: var(--muted); margin: 0.5rem 0; }
+.dbox { display: flex; gap: 0.7rem; border-left: 3px solid var(--gold); background: var(--paper); padding: 0.6rem 0.7rem; margin: 0.4rem 0 0.7rem; font: 0.86rem/1.45 var(--sans); text-align: left; }
+.dbox > i { flex: none; width: 2rem; height: 2rem; border-radius: 5px; border: var(--sw-edge); }
+.why-in .dbox p, .dbox p { margin: 0.2rem 0 0; font: inherit; color: var(--ink); max-width: none; }
+.dbox .dn { font-weight: 600; }
+.why-in { grid-column: 1 / -1; flex: 0 0 100%; min-width: 0; }
+.why-of { outline: 2px solid var(--gold); outline-offset: 1px; }
+.combos li:has(.combo-why) { flex-wrap: wrap; }
+.combos li:has(.combo-why) .combo-open { flex: 1; min-width: 0; }
+.combos .combo-why { flex: 0 0 100%; margin: 0; padding: 0 0.6rem 0.4rem; color: var(--muted); }
+.ov-clash.to-note { border-top-color: var(--rule); }
+.ov-clash.to-note .cl-h { color: var(--muted); }
+.print-card .dw { font-size: 6.5pt; line-height: 9pt; border: 0.5pt solid #b9a878; background: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+@media print { .why-in { display: none; } }
 .print-card .pc-moves { break-inside: avoid; margin-bottom: 4pt; }
 .print-card .pc-mv { display: flex; flex-wrap: wrap; gap: 3pt 10pt; }
 .print-card .pc-mv .pc-c { display: inline-flex; }
@@ -1529,8 +1538,6 @@ ul.sources { list-style: none; padding-left: 0; }
 .day-locked { font: 0.9rem/1.5 var(--sans); border-left: 3px solid var(--gold); padding: 0.3rem 0 0.3rem 0.7rem; margin: 0.4rem 0 0.8rem; }
 /* 1.26: colours alike on cloth shown as one swatch; the count of the others beside the name */
 .swatch .also { color: var(--muted); font-size: 0.66rem; }
-/* 1.26: a core colour that depends on a check other than warm or cool (contrast, vividness, pale colours) */
-.dep-key { color: var(--muted); font: 700 0.7rem/1 var(--sans); margin-left: 0.15rem; }
 
 /* How it works: each section's detail folded under its "In brief" (1.33) */
 details.sec-more { margin: 0.2rem 0 0.6rem; }

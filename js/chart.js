@@ -91,6 +91,16 @@
 
     // the pieces
     const clashRows = [];
+    // how a colour kept from the face is named, by why (engine.js, clashKind): the Dresser's own check begins the same way
+    /** @type {{ [kind: string]: [string, string] }} */
+    const CLASH_NOTE = {
+      fail: ['Clashes with your skin', ''],
+      skin: ['Depends on your exact skin', 'For a skin a little different from the one read it suits you, so this is a note: try it on in daylight'],
+      close: ['Close to your skin', 'Closeness alone is a note, not a failure: tone on tone near the face is a matter of taste'],
+      heavy: ['Heavier than your face carries', 'Heaviness alone is a note, not a failure: how much contrast suits a muted face is a matter of degree'],
+      temp: ['Temperature only, at the face', 'A clash of temperature alone is a note, not a failure'],
+      small: ['A small accent, to note', 'So small a piece never fails an outfit by its colour at the face']
+    };
     rows.forEach(function (r, i) {
       const y = top + youH + i * rowH + rowH / 2, L = Lof(r.hex), x = X(L);
       r.y = y; r.L = L; r.x = x;
@@ -106,12 +116,13 @@
         const bestF = lk ? E.bestAtFace(lk, a) : { hex: r.hex, s: E.scoreColour(r.hex, a) };
         const t = bestF.s.tier;
         s.push('<text x="' + (X1 + 8) + '" y="' + (y + 4) + '" class="c-tt" fill="' + TT_COL[t] + '">T' + t + '</text>');
-        if (t > 2) {
+        // in a tie, scarf or square a red is not held against a ruddy skin, as in the check (skin.js)
+        if ((E.SMALL_AT_NECK.indexOf(r.k) >= 0 ? bestF.s.tierAccent : t) > 2) {
           // clashes with your skin: ringed in red; a clash of temperature alone is a note in the Dresser,
           // so it is ringed in a dashed grey instead
-          const soft = !!bestF.s.tempOnly || !!bestF.s.closeOnly || !!bestF.s.heavyOnly || bestF.s.tierSkinBest <= 2;   // a note in the Dresser: temperature, closeness or heaviness alone, or a clash that depends on your exact skin (skin.js)
+          const kind = E.clashKind(r.k === 'collar' ? 'shirt' : r.k, bestF.s), soft = kind !== 'fail';   // a note in the Dresser, and why (engine.js, clashKind)
           s.push('<rect x="' + r1(x - 12) + '" y="' + (y - 12) + '" width="24" height="24" rx="5" fill="none" stroke="' + (soft ? '#8a8a8a' : '#b0413e') + '" stroke-width="' + (soft ? 1.4 : 1.8) + '"' + (soft ? ' stroke-dasharray="3 2"' : '') + '/>');
-          clashRows.push({ r: r, t: t, soft: soft, close: !bestF.s.tempOnly && !!bestF.s.closeOnly, heavy: !bestF.s.tempOnly && !!bestF.s.heavyOnly, skin: !bestF.s.tempOnly && !bestF.s.closeOnly && !bestF.s.heavyOnly && bestF.s.tierSkinBest <= 2 });
+          clashRows.push({ r: r, t: t, soft: soft, kind: kind });
         }
       }
       s.push('<text x="' + r1(x) + '" y="' + (y - 12) + '" class="c-small" text-anchor="middle">' + Math.round(L) + '</text>');
@@ -124,8 +135,8 @@
     // Clashes with your skin come first: they are the one thing no other piece can fix.
     clashRows.forEach(function (c) {
       const why = E.skinReasons ? E.skinReasons(c.r.hex, a) : [];
-      notes.push({ ok: c.soft ? null : false, text: (c.soft ? (c.skin ? 'Depends on your exact skin: ' : c.close ? 'Close to your skin: ' : c.heavy ? 'Heavier than your face carries: ' : 'Temperature only, at the face: ') : 'Clashes with your skin: ') + (c.r.name ? c.r.name + ' ' : '') + c.r.label.toLowerCase() + ' is T' + c.t + (why.length ? ', ' + why[0] : '') +
-        (c.soft ? (c.skin ? '. For a skin a little different from the one read it suits you, so this is a note: try it on in daylight' : c.close ? '. Closeness alone is a note, not a failure: tone on tone near the face is a matter of taste' : c.heavy ? '. Heaviness alone is a note, not a failure: how much contrast suits a muted face is a matter of degree' : '. A clash of temperature alone is a note, not a failure') : '') + '.' });
+      const say = CLASH_NOTE[c.kind];
+      notes.push({ ok: c.soft ? null : false, text: say[0] + ': ' + (c.r.name ? c.r.name + ' ' : '') + c.r.label.toLowerCase() + ' is T' + c.t + (why.length ? ', ' + why[0] : '') + (say[1] ? '. ' + say[1] : '') + '.' });
     });
     function bracket(r1_, r2_, ok, text) {
       const xm = X1 + 38, ya = r1_.y, yb = r2_.y;

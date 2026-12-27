@@ -57,6 +57,7 @@
       const on = function (x) { $$('#propFigure [data-line]').forEach(function (g) { g.classList.toggle('hl', x && g.dataset.line === li.dataset.t); g.classList.toggle('dim', !!x && g.dataset.line !== li.dataset.t); }); };
       li.addEventListener('mouseenter', function () { on(true); });
       li.addEventListener('mouseleave', function () { on(false); });
+      li.addEventListener('click', function () { on(true); });
     });
   }
   /* Try it: a jacket length and a waistband height, drawn on the figure with where they land.

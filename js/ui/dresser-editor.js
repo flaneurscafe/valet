@@ -132,6 +132,9 @@
   }
 
   let custTimer = 0;
+  // the colour last chosen here, and the list it was chosen from: where its reason opens (1.53)
+  let chosen = /** @type {{ k: string, hex: string, list: string, said?: boolean } | null} */ (null);
+  const listOf = function (b) { return b.classList.contains('sug') ? '.sug-row' : b.closest('.mine') ? '.swatches.mine' : '.swatches.lib:not(.mine)'; };
   function colourEditor(body, k, x, a, p) {
     // Suggestions carry the same judgement as the library: one that would clash is not offered,
     // one that would bend a rule shows the "!" and the reason instead of a reason to wear it.
@@ -140,11 +143,11 @@
       .filter(function (q) { return q.j.state !== 'out'; }).slice(0, 8);
     // What still works in this place, given the other pieces (suggest.js, fitFor).
     const fit = DR.S().fitMark !== false ? E.fitFor(DR.engineOutfit(), a, k) : null;
-    // near the face, the Palette's "check in daylight" mark (study.js, dayNote) on the colours it carries there
+    // near the face, the Palette's word on a colour that hangs on a check (core.js, doubtMark)
     const sw = function (hex, name, tier, extra) {
-      const j = fit && fit.byHex[hex.toLowerCase()], day = p.face ? window.VSTUDY.dayNote(E.scoreColour(hex, a), a) : '';
-      return '<button type="button" class="swatch t' + tier + (hex.toLowerCase() === x.hex.toLowerCase() ? ' sel' : '') + (j && j.state !== 'ok' ? ' fit-' + j.state : '') + (day ? ' day' : '') + '" data-hex="' + hex + '" title="' + esc(name) + ': tier ' + tier + esc(day) + (j && j.why ? '. ' + esc(j.why) : '') + '">' +
-        '<span class="chip" style="background:' + hex + '">' + DR.tt(tier) + '</span><span class="sname">' + esc(name) + '</span>' + (extra || '') + '</button>';
+      const j = fit && fit.byHex[hex.toLowerCase()], d = p.face ? window.VAPP.doubtOf(hex) : null;
+      return '<button type="button" class="swatch t' + tier + (hex.toLowerCase() === x.hex.toLowerCase() ? ' sel' : '') + (j && j.state !== 'ok' ? ' fit-' + j.state : '') + '" data-hex="' + hex + '" title="' + esc(name) + ': tier ' + tier + (d ? ', ' + d.word : '') + (j && j.why ? '. ' + esc(j.why) : '') + '">' +
+        '<span class="chip" style="background:' + hex + '">' + DR.tt(tier) + '</span><span class="sname">' + esc(name) + '</span>' + window.VAPP.doubtMark(d) + (extra || '') + '</button>';
     };
     const lib = D.colours.map(function (c) { return { hex: c.hex, name: c.name, family: c.family, tier: E.scoreColour(c.hex, a).tier }; })
       .filter(function (c) {
@@ -155,7 +158,7 @@
       });
     const ok = VC.rgbToOklch(VC.hexToRgb(x.hex));
     body.innerHTML =
-      window.VAPP.say('<h4>Suggested for this outfit</h4><p class="ed-note">The best colours for this piece, given everything else you are wearing; colours that would clash are left out, and "!" marks one that bends a rule. Hover to see it on the chart; click to wear it.</p>', '<h4>Suggested for this outfit</h4><p class="ed-note">The best colours for this piece, given everything else you are wearing; colours that would clash are left out, and "!" marks one that bends a rule. Tap one to wear it; Undo takes it back.</p>') +
+      '<h4>Suggested for this outfit</h4><p class="ed-note">The best colours for this piece, given everything else you are wearing; colours that would clash are left out, and "!" marks one that bends a rule. Tap or click one to wear it and read why; Undo takes it back.</p>' +
       '<div class="sug-row">' + sug.map(function (s) {
         const care = s.j.state === 'care';
         return '<button type="button" class="sug' + (care ? ' fit-care' : '') + '" data-hex="' + s.hex + '"' + (care ? ' title="' + esc(s.j.why) + '"' : '') + '><span class="d" style="background:' + s.hex + '"></span><span><strong>' + esc(s.name) + '</strong> ' + DR.tt(s.tier) +
@@ -167,9 +170,8 @@
       '<div class="fam-chips">' + DR.FAMILIES.map(function (f) { return '<button type="button" data-fam="' + f[0] + '" aria-pressed="' + (DR.filter.fam === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div>' +
       (p.face ? '<label class="check small"><input type="checkbox" class="lib-face"' + (DR.filter.faceOnly ? ' checked' : '') + '> Only tiers 1 and 2 (this sits at the face)</label>' : '') +
       '<label class="check small"><input type="checkbox" class="lib-fit"' + (fit ? ' checked' : '') + '> Mark what clashes with the rest of the outfit</label>' +
-      (fit ? '<p class="small muted lib-fitsum">' + fit.n.ok + ' of the ' + D.colours.length + ' colours work here. Struck through would break a rule, "!" would bend one; hover for the reason.</p>' : '') +
-      (p.face && lib.some(function (c) { return E.scoreColour(c.hex, a).checkDaylight; }) ? '<p class="small muted"><span class="day-key" aria-hidden="true"></span> ' +
-        window.VAPP.say('Check in daylight: suits you now, but would drop a tier if a warm-or-cool check confirms your lean. Hover for the tier it would drop to.', 'Check in daylight: suits you now, but would drop a tier if a warm-or-cool check confirms your lean. Tap for the tier it would drop to.') + '</p>' : '') + '</div>' +
+      (fit ? '<p class="small muted lib-fitsum">' + fit.n.ok + ' of the ' + D.colours.length + ' colours work here. Struck through would break a rule, "!" would bend one; tap or click one for the reason.</p>' : '') +
+      (p.face ? window.VAPP.doubtKey(lib.map(function (c) { return window.VAPP.doubtOf(c.hex); })) : '') + '</div>' +
       '<div class="swatches lib">' + (lib.length ? lib.map(function (c) { return sw(c.hex, c.name, c.tier); }).join('') : '<p class="empty-tier">Nothing matches.</p>') + '</div>' +
       '<h4>Any colour</h4>' +
       '<div class="custom">' +
@@ -183,8 +185,19 @@
 
     $$('.sug, .swatch', body).forEach(function (b) {
       previewOn(b, k, function () { return { hex: b.dataset.hex }; });
-      b.addEventListener('click', function () { setColour(k, b.dataset.hex); });
+      b.addEventListener('click', function () { chosen = { k: k, hex: b.dataset.hex, list: listOf(b) }; setColour(k, b.dataset.hex); });
     });
+    // the colour is worn and the editor drawn again: its reason opens above the list it was chosen from
+    if (chosen && chosen.k === k && chosen.hex.toLowerCase() === x.hex.toLowerCase()) {
+      const at = $(chosen.list, body), j = fitS.judge(x.hex, DR.api.nameOf(x.hex));
+      const more = j.state === 'ok' ? [] : [[j.state === 'out' ? 'Would break a rule here.' : 'Would bend a rule here.', esc(j.why)]];
+      if (at) {
+        const w = document.createElement('div'); w.className = 'why-in';
+        w.innerHTML = p.face ? window.VAPP.reasonBox(x.hex, DR.api.nameOf(x.hex), more) : window.VAPP.whyBox(x.hex, DR.api.nameOf(x.hex), '', more.length ? more : [['Works with the rest of the outfit.', '']]);
+        at.parentNode.insertBefore(w, at);
+        if (!chosen.said) { chosen.said = true; window.VAPP.sayReason(w); }
+      }
+    } else chosen = null;
     mineWire(body, k);
     const q = $('.lib-q', body);
     q.addEventListener('input', function () { DR.filter.q = q.value; colourEditor(body, k, x, a, p); const n = $('.lib-q', body); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });

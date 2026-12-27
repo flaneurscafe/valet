@@ -31,6 +31,8 @@ interface ValetCheck {
   oneLayer?: boolean;
   /** a face note only because a colour depends on a check not yet done (skin.js, 1.29); not counted as a clash */
   depOnly?: boolean;
+  /** the pieces the face check holds against you, and why each counts as it does (skin.js, clashKind in engine.js; 1.53) */
+  parts?: { slot: string; hex: string; tier: number; collar?: boolean; kind: string }[];
 }
 
 /** Your colouring, as analyseProfile (engine.js) returns it and the checks read it. */
@@ -64,6 +66,14 @@ interface ValetCtx {
     Each member is listed (the names the page holds once loaded) so that a misspelt one is reported;
     their types are left open for now. */
 interface ValetApp {
+  closeReason: any;
+  doubtKey: any;
+  doubtMark: any;
+  doubtOf: any;
+  openReason: any;
+  reasonBox: any;
+  sayReason: any;
+  whyBox: any;
   $: any;
   $$: any;
   CHART: any;

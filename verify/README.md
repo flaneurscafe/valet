@@ -744,3 +744,21 @@ Until 1.52 the Skin, Hair and Eyes boxes on the You tab started from the photo's
 **The records.** `tests/flows.json` differs in its first step on each window only: the study starts empty. `tests/palette.json` gains the new field `photoNote` in its seven profiles; no tier, mark, list or card differs. `tests/fixes.json` gains the same field in its one profile (added after the first release run on 1.52 stopped at it); none of its 180 cases differs.
 
 **Found before the commit from now on.** `tests/profile.js`, in the pre-commit set, loads the page's own scripts in Node on a stand-in for the page, presses the demo button and compares the profile it stores with the ones in `tests/fixes.json` and `tests/palette.json`, names and values. On the commit where 1.52's first release run stopped (`4e48ade`) it names `photoNote`; on 1.52 it finds nothing. Four mutations are caught: a field added, one taken away, one added inside another, a value changed. It does not compare the colour the Palette is built around, which is stored only once the Palette is drawn.
+
+## 1.53: the headline, the words and the reasons (2026-12-27)
+
+**What changed:** wording, and how a reason is opened. No tier, score, verdict or fix.
+
+**One source.** `clashKind` (`js/engine.js`) says what a colour near the face is: small, warm or cool, exact skin, close, heavy, or failing. The face check, the Dresser's headline and list, and the chart ask it.
+
+**The headline agrees with its check** (`tests/headline.js`, in the pre-commit set): 8 kinds of outfit with each of the 82 colours on 16 colourings, kept or not, 18,528 outfits. Sixteen cases must each be met. "The rest can stay" may be said only when nothing else fails. Six faults put back are each caught, 1.52's headline among them.
+
+**The words and the reasons** (`tools/smoke.py --words`, on a wide window with a mouse and a phone with touch): a tap or click opens the right reason on the Palette, What goes together, a theme, the profile card and the Dresser, compared with what `js/study.js` gives; Tab, Enter and Space do under Winter and summer; under the two headings the word isn't shown but is still read out; no text asks for a mouse; the two depths; the empty study's line. In the Dresser's list each colour carries its own mark only. Eleven faults put back are each caught.
+
+**The message on a touch screen** (the same run, with real taps on a phone window): after each of seven kinds of change (a colour chosen, two sorts; Swap for; another piece opened; the piece taken off; Choose the best colours; another tab) the message about a piece is gone, or tells of what is worn now. Two faults put back are each caught: the message staying, and a changed piece read as it was.
+
+**The records, 1.52 against 1.53.** Everything that isn't text was compared first and is equal:
+- `tests/regression.json`, 800 outfits: every check's score, badge and section, every verdict, penalty, suggestion and best colours. The text of the face check differs in 326 (252 notes, 74 failures); no other check's does.
+- `tests/palette.json`, 7 colourings: every tier, order, core palette, pair, combination and opening colour.
+- `tests/flows.json`, 170 steps: every outfit, garment and saved outfit.
+- `tests/fixes.json`: every fix, its label and what it changes.

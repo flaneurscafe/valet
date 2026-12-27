@@ -21,7 +21,7 @@
      (VAPP.result, in core.js). Tabs without a result show only their label. */
   function summary(tab) {
     const r = window.VAPP && window.VAPP.results[tab];
-    return r ? { text: r.text, level: r.level } : { text: '', level: '' };
+    return r ? { text: r.text, level: r.level, name: r.name, word: r.word } : { text: '', level: '', name: '', word: '' };
   }
 
   let backdrop = null;
@@ -41,7 +41,12 @@
 
   function refresh(aside) {
     const bar = $('.sheet-bar', aside); if (!bar) return;
-    const s = summary(tabOf(aside)), el = $('.sb-sum', bar);
+    const tab = tabOf(aside), s = summary(tab), el = $('.sb-sum', bar), lab = $('.sb-label', bar);
+    const title = (s.name || LABEL[tab] || 'Results') + (s.word ? ', ' + s.word : '');
+    if (lab.dataset.t !== title) {
+      lab.dataset.t = title; lab.textContent = s.name || LABEL[tab] || 'Results';
+      if (s.word) lab.insertAdjacentHTML('beforeend', window.VAPP.doubtMark({ word: s.word }));
+    }
     if (el.textContent !== s.text) el.textContent = s.text;
     if (bar.dataset.level !== s.level) bar.dataset.level = s.level;
   }
@@ -109,18 +114,32 @@
   /* ---------- Touch screens (no hover), at any width ----------
      The instructions choose their own wording for a touch screen when they are drawn (VAPP.say and
      data-touch, in core.js). What is left here: tooltips (title text), which a phone never shows,
-     appear in a short message when something that has one but does nothing else is tapped. */
+     appear in a short message when something that has one but does nothing else is tapped, or a piece of
+     the Dresser is. The message goes with the next tap or change, and what a tap redraws is read after it, so
+     the message never tells of a colour or a piece no longer worn (until 1.53 it stayed for 4.5 seconds, and
+     a tap that changed a piece showed the reason it had before). */
   const touch = window.matchMedia('(hover: none)');
   let toast = null, toastTimer = 0;
   function showTip(text) {
     if (!toast) { toast = document.createElement('div'); toast.className = 'tip-toast'; toast.setAttribute('role', 'status'); document.body.appendChild(toast); }
-    toast.textContent = text; toast.classList.add('on');
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { toast.classList.remove('on'); }, 4500);
+    toast.textContent = text; toast.hidden = false; toast.classList.add('on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(closeTip, 4500);
+  }
+  function closeTip() {
+    clearTimeout(toastTimer);
+    if (toast) { toast.classList.remove('on'); toast.hidden = true; toast.textContent = ''; }
   }
   function setUpTouch() {
     if (!touch.matches) return;
+    ['click', 'input', 'change'].forEach(function (what) { document.addEventListener(what, closeTip, true); });   // before the tap does its work
+    document.addEventListener('valet:layout', closeTip);
     document.addEventListener('click', function (e) {
-      const t = /** @type {HTMLElement} */ (e.target), el = t.closest && t.closest('[title]');
+      const t = /** @type {HTMLElement} */ (e.target);
+      let el = t.closest && t.closest('[title]');
+      if (el && !document.contains(el)) {   // the tap has redrawn it: a piece is read as it is now, anything else is gone
+        const k = /** @type {HTMLElement} */ (el).dataset.k;
+        el = el.classList.contains('ov-piece') && k ? $('.ov-piece[data-k="' + k + '"][title]') : null;
+      }
       if (!el || el.closest('button, a, input, select, label, summary, [role=button], [role=radio], [role=tab]')) return;
       showTip(el.getAttribute('title'));
     });

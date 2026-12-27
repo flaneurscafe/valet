@@ -1327,6 +1327,17 @@
 
   /* The Outfit Check card's order: six questions, then the feet, then what this tool adds. Each
      check belongs to one section by its id. */
+  /* Why a colour kept from the face counts there as it does (1.53). 'fail': it clashes for every skin yours could be.
+     Anything else is only a note, by its reason: a small accent; temperature alone; your exact skin; closeness to it
+     alone; heaviness alone. One answer for the check (js/checks/skin.js, which gives the sources), the verdict's
+     headline, the list under it and the chart; until 1.53 the headline and the list had their own, which took most
+     notes for failures. k: the position; s: the colour scored at the face (scoreColour). */
+  function clashKind(k, s) {
+    if (k === 'square' || k === 'boutonniere') return 'small';
+    if (s.tempOnly) return 'temp';
+    if ((SMALL_AT_NECK.indexOf(k) >= 0 ? s.tierAccentBest : s.tierSkinBest) <= 2) return 'skin';
+    return s.closeOnly ? 'close' : s.heavyOnly ? 'heavy' : 'fail';
+  }
   /* ---------- Clashes with your skin ----------
      The colour rules already say why a colour is weak at the face; these turn the weakest one or
      two into a short reason, and list every piece near the face that clashes. Shared by the
@@ -1350,20 +1361,16 @@
     });
     return out.slice(0, 2);
   }
-  function skinClashes(o, p) {
-    const out = [];
-    if (!p) return out;
-    G.NEAR.forEach(function (k) {
-      if (!o[k] || (k === 'boutonniere' && o[k].kind === 'pin')) return;     // a lapel pin is judged as metal
-      const L = look(o[k]), sc = scoreCached(L.mean, p), t = SMALL_AT_NECK.indexOf(k) >= 0 ? sc.tierAccent : sc.tier;
-      if (t <= 2) return;
-      out.push({ slot: k, name: L.name, piece: G.kind(k, o[k]).name.toLowerCase(), tier: t, hex: L.mean,
-        reasons: skinReasons(L.mean, p), patterned: L.pat.type !== 'solid', soft: G.FACE.indexOf(k) < 0 });
+  /* checks: the outfit's, when they are worked out already. The pieces are the ones the check itself holds against
+     you, each with its kind (clashKind), so what is listed always agrees with the check. */
+  function skinClashes(o, p, checks) {
+    if (!p) return [];
+    const face = (checks || checkOutfit(o, p)).find(function (c) { return c.id === 'face' && c.parts; });
+    return !face ? [] : face.parts.map(function (x) {
+      const L = look(o[x.slot]), collar = !!x.collar;
+      return { slot: x.slot, name: collar ? o.shirt.collarName || x.hex.toUpperCase() : L.name, piece: collar ? 'shirt collar' : G.kind(x.slot, o[x.slot]).name.toLowerCase(),
+        tier: x.tier, hex: x.hex, reasons: skinReasons(x.hex, p), patterned: !collar && L.pat.type !== 'solid', summed: x.hex === L.mean, kind: x.kind, warm: scoreCached(x.hex, p).temperature > 0 };
     });
-    // a contrast collar sits against the neck: a colour at the face of its own
-    const ch = o.shirt ? G.contrastCollar('shirt', o.shirt) : null, ct = ch ? scoreCached(ch, p).tier : 0;
-    if (ct > 2) out.push({ slot: 'shirt', name: o.shirt.collarName || ch.toUpperCase(), piece: 'shirt collar', tier: ct, hex: ch, reasons: skinReasons(ch, p), patterned: false, soft: false });
-    return out;
   }
 
   /* ---------- Glasses: the frame's weight against the face (A/B) ----------
@@ -1459,6 +1466,44 @@
     if (fails === 1) return { level: 'fix', title: 'One fix away', text: 'Fails on ' + what[0] + '. Apply its fix and nothing fails.', fails: fails, warns: warns };
     if (warns) return { level: 'ok', title: 'Works', text: warns + ' thing' + (warns > 1 ? 's' : '') + ' to be aware of, nothing that fails.', fails: 0, warns: warns };
     return { level: 'good', title: 'Good outfit', text: 'Every rule passes.', fails: 0, warns: 0 };
+  }
+
+  /* The verdict with a colour at the face taken into account: what the Dresser, the printed card and the saved
+     outfits say first. v: verdict(checks); clashes: skinClashes(o, p, checks); locks: the pieces being kept.
+     It follows the check: only a piece that fails there makes it "Clashes with your skin". One that is a note keeps
+     the verdict's own title and is named after it (1.53; until then a note could say "Clashes ... Swap it"). */
+  const CLASH_SAY = {
+    skin: function (x, many) { return 'The ' + x + ' may not suit your exact skin: try ' + (many ? 'them' : 'it') + ' on in daylight.'; },
+    close: function (x, many) { return 'The ' + x + (many ? ' are' : ' is') + ' close to your skin colour, which is a matter of taste: check ' + (many ? 'them' : 'it') + ' in daylight.'; },
+    warm: function (x, many) { return 'The ' + x + (many ? ' are' : ' is') + ' warm for your colouring, which on its own is only a note.'; },
+    cool: function (x, many) { return 'The ' + x + (many ? ' are' : ' is') + ' cool for your colouring, which on its own is only a note.'; },
+    heavy: function (x, many) { return 'The ' + x + (many ? ' are' : ' is') + ' heavier than your face carries, which is a matter of degree.'; }
+  };
+  function headline(v, clashes, locks) {
+    const plain = { level: v.level, title: v.title, text: v.text };
+    if (v.impossible) return plain;   // what cannot be worn comes before how it looks
+    const list = function (xs) { return xs.length < 3 ? xs.join(' and ') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]; };
+    const what = function (c) { return c.name + ' ' + c.piece; };
+    const hard = (clashes || []).filter(function (c) { return c.kind === 'fail'; });
+    if (hard.length) {
+      const kept = hard.filter(function (c) { return locks && locks[c.slot]; }), others = Math.max(0, v.fails - 1);
+      return { level: kept.length || v.level === 'bad' ? 'bad' : 'fix', title: 'Clashes with your skin',
+        text: (kept.length
+          ? 'You are keeping the ' + list(kept.map(what)) + ', and ' + (kept.length > 1 ? 'they are' : 'it is') + ' not for you near the face. Changing the other pieces cannot fix that.'
+          : 'Swap the ' + list(hard.map(what)) + (others ? '.' : ' and the rest can stay.')) +   // not said beside another failure, which it would deny
+          (others ? ' ' + others + ' other rule' + (others > 1 ? 's' : '') + ' fail' + (others > 1 ? '' : 's') + ' too.' : '') };
+    }
+    /** @type {{ [kind: string]: any[] }} */
+    const by = {};
+    (clashes || []).forEach(function (c) {
+      const k = c.kind === 'temp' ? (c.warm ? 'warm' : 'cool') : c.kind;
+      if (CLASH_SAY[k]) (by[k] = by[k] || []).push(what(c));   // a small accent has no sentence: the verdict's own count says enough
+    });
+    const say = Object.keys(by).map(function (k) { return CLASH_SAY[k](list(by[k]), by[k].length > 1); }).join(' ');
+    if (!say) return plain;
+    const more = v.warns - 1;   // the check itself is one of the notes
+    return { level: v.level, title: v.title, text: v.fails ? v.text + ' ' + say
+      : say + (more > 0 ? ' ' + more + ' other thing' + (more > 1 ? 's' : '') + ' to be aware of; nothing fails.' : ' Nothing fails.') };
   }
 
   /* How well a colour suits a slot on its own, before the outfit is considered. */
@@ -1557,10 +1602,10 @@
   window.VENGINE = {
     ORDER: ORDER, part: part,
     // the helpers the files in js/checks/ share with this one
-    kit: { SMALL_AT_NECK: SMALL_AT_NECK, freeColour: freeColour, dependsWhy: dependsWhy, dependsFails: dependsFails, ceilingFor: ceilingFor, VC: VC, G: G, PARAMS: PARAMS, FACE: FACE, SLOTS: SLOTS, P: P, SCALE_TEXT: SCALE_TEXT, round: round, look: look, seenColours: seenColours, bestAtFace: bestAtFace, skinReasons: skinReasons, stepOver: stepOver, scoreCached: scoreCached, okc: okc, wardrobeNeutral: wardrobeNeutral, hueDist: hueDist, samePattern: samePattern, suitWorn: suitWorn, colourName: colourName, framesOf: framesOf, frameWeight: frameWeight, frameTemp: frameTemp, watchRange: watchRange, isNeutral: isNeutral, tempWeigh: tempWeigh, tempSays: tempSays, outfitRange: outfitRange },
+    kit: { SMALL_AT_NECK: SMALL_AT_NECK, freeColour: freeColour, dependsWhy: dependsWhy, dependsFails: dependsFails, ceilingFor: ceilingFor, VC: VC, G: G, PARAMS: PARAMS, FACE: FACE, SLOTS: SLOTS, P: P, SCALE_TEXT: SCALE_TEXT, round: round, look: look, seenColours: seenColours, bestAtFace: bestAtFace, skinReasons: skinReasons, clashKind: clashKind, stepOver: stepOver, scoreCached: scoreCached, okc: okc, wardrobeNeutral: wardrobeNeutral, hueDist: hueDist, samePattern: samePattern, suitWorn: suitWorn, colourName: colourName, framesOf: framesOf, frameWeight: frameWeight, frameTemp: frameTemp, watchRange: watchRange, isNeutral: isNeutral, tempWeigh: tempWeigh, tempSays: tempSays, outfitRange: outfitRange },
     analyseProfile: analyseProfile, bodyRatios: bodyRatios, scoreColour: scoreColour,
     freeColour: freeColour, nearestEye: nearestEye, neutralCache: neutralCache, ceilingFor: ceilingFor, dependsAtFace: dependsAtFace, dependsOnTest: dependsOnTest, dependsOnSkin: dependsOnSkin, skinPointsFor: skinPointsFor, wordFaceSteps: wordFaceSteps, exactSkin: exactSkin, dependsWhy: dependsWhy, dependsFails: dependsFails, gainsWith: gainsWith, RULES: RULES, PARAMS: PARAMS, stepOver: stepOver, seenColours: seenColours, bestAtFace: bestAtFace, ruleOf: ruleOf, kindOf: kindOf, wardrobeNeutral: wardrobeNeutral, checkOutfit: checkOutfit, verdict: verdict, penalty: penalty, SECTIONS: SECTIONS, sectionOf: sectionOf, watchRange: watchRange, summary: summary, look: look, SLOTS: SLOTS, FACE: FACE, TIER_TEXT: TIER_TEXT, corrected: corrected, HAIR: HAIR, UNDERTONES: UNDERTONES, CLARITIES: CLARITIES, PALE_TESTS: PALE_TESTS, paleProbe: paleProbe,
     okc: okc, hueDist: hueDist, scoreCached: scoreCached, round: round, G: G,
-    echoes: echoes, outfitRange: outfitRange, tempWeigh: tempWeigh, tempSays: tempSays, hairShown: hairShown, frameWeight: frameWeight, frameTemp: frameTemp, framesOf: framesOf, skinClashes: skinClashes, skinReasons: skinReasons, seasonProfile: seasonProfile, TAN: TAN, SEASONS4: SEASONS4, SKIN_OF: SKIN_OF
+    echoes: echoes, outfitRange: outfitRange, tempWeigh: tempWeigh, tempSays: tempSays, hairShown: hairShown, frameWeight: frameWeight, frameTemp: frameTemp, framesOf: framesOf, skinClashes: skinClashes, clashKind: clashKind, headline: headline, SMALL_AT_NECK: SMALL_AT_NECK, skinReasons: skinReasons, seasonProfile: seasonProfile, TAN: TAN, SEASONS4: SEASONS4, SKIN_OF: SKIN_OF
   };
 })();

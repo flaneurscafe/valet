@@ -194,9 +194,9 @@
   const marked = function (s) { return E.dependsAtFace(s); };
   // two kinds (1.27): a test settles the first; nothing at home settles the second. A colour that depends on
   // both is listed with the test, which is the thing to do first.
-  const DEP_TEST = 'Depends on a test you can do: point at one to see which';
-  const DEP_SKIN = 'Depends on your exact skin: no test at home settles it, so try these on';
-  const GAIN = 'Could come to the face after a test: point at one to see which';
+  const DEP_TEST = 'A daylight test can settle these';
+  const DEP_SKIN = 'Only your exact skin decides: try these on';
+  const GAIN = 'Could come to your face after a test';
   function tierGroups(t, items) {
     // kept from the face, but a test not yet done could bring it back (1.30, engine.js, gainsWith)
     if (t > 2) { const gain = items.filter(function (s) { return E.gainsWith(s).length; }); return gain.length ? [['Below the belt or in small doses', items.filter(function (s) { return !E.gainsWith(s).length; })], [GAIN, gain]] : [[null, items]]; }
@@ -299,6 +299,46 @@
     if (!words.length || w & 4) words.push('different in colour');
     return words.join(' or ');
   }
+  /* What a colour's place at the face still hangs on (1.53), or null: the mark it carries, in words, the same on every
+     tab. k: 'test' when a test you can do could move it to or from the face, 'skin' when only your exact skin decides
+     (a test comes first: it is the thing to do). up: it is kept from the face as read, and could come to it.
+     tests: { t: the test's name, if: what it would have to show, id: its question on the You tab }. */
+  function doubt(s, a) {
+    /** @type {{ t: string, if: string, id: string }[]} */
+    const tests = [];
+    const add = function (t, w, id) { tests.push({ t: t, if: w, id: id }); };
+    if (s.tier <= 2) {
+      if (s.checkDaylight && s.tierConfirmed > 2) add('Cool against warm', s.noLean ? (s.tierCool > 2 && s.tierWarm > 2 ? 'you are cool or warm' : s.tierCool > 2 ? 'you are cool' : 'you are warm') : 'you are ' + a.tempLevel, 'undertone');
+      if (s.checkClarity && s.tierSoft > 2) add('Vivid against greyed', 'you suit soft colour', 'clarity');
+      if (s.checkPale && s.tierPale > 2) add('Pale colour against white', 'pale colours blend into your face', 'paleTest');
+      if (s.checkContrast && s.tierDoubt > 2) add('A photo with white paper', 'your contrast is a step lower', 'useWhite');
+    } else {
+      if (s.gainClarity) add('Vivid against greyed', 'you carry clear colour', 'clarity');
+      if (s.gainDaylight) add('Cool against warm', s.noLean ? (s.tierCool <= 2 ? 'you are cool' : 'you are warm') : 'you are not ' + a.tempLevel, 'undertone');
+    }
+    const skin = E.dependsOnSkin(s) || (s.tier > 2 && s.tierSkinBest <= 2);
+    return tests.length ? { k: 'test', word: 'test it', up: s.tier > 2, skin: skin, tests: tests } : skin ? { k: 'skin', word: 'try it on', up: s.tier > 2, skin: true, tests: tests } : null;
+  }
+  /* The reason, as it opens when the colour is tapped or clicked: { lead, text, test }. test: the question on the You
+     tab that answers it. A colour that hangs on nothing says so, with any move within the face (dayNote). */
+  function reason(s, a) {
+    const d = doubt(s, a);
+    if (!d) {
+      const n = dayNote(s, a).slice(2);
+      return { lead: s.tier <= 2 ? 'Safe at the face.' : 'Keep it from your face.', text: (s.tier <= 2 ? 'No check still to do could take it away.' : 'No check still to do could bring it there.') + (n ? ' ' + n + '.' : ''), test: '' };
+    }
+    if (d.k === 'skin') return { lead: 'Depends on your exact skin.', test: '',
+      text: (d.up ? 'As read, keep it from your face, but for a skin a little different it would suit you.' : 'As read, it suits your face, but for a skin a little different it would not.') + ' No test settles it, so try it on in daylight.' };
+    const many = d.tests.length > 1, when = ' If ' + (many ? 'one of them' : 'the test') + ' shows that ' + d.tests.map(function (t) { return t.if; }).join(', or that ') + ', ';
+    return { lead: 'Depends on ' + (many ? d.tests.length + ' tests: ' : 'a test: ') + d.tests.map(function (t) { return t.t; }).join('; ') + '.', test: d.tests[0].id,
+      text: (d.up ? 'As read, keep it from your face.' + when + 'it can come to your face.' : 'As read, it suits your face.' + when + 'keep it from your face.') +
+        (d.skin ? ' It also depends on your exact skin, which no test settles, so try it on in daylight.' : '') };
+  }
+  /* The key to the words, for the colours shown with them. doubts: what doubt gave for each. */
+  function doubtKey(doubts) {
+    return ['test', 'skin'].filter(function (k) { return doubts.some(function (d) { return d && d.k === k; }); })
+      .map(function (k) { return k === 'test' ? { word: 'test it', says: 'a daylight test can settle it' } : { word: 'try it on', says: 'only your exact skin decides' }; });
+  }
   /* How settled the palette is (1.27): the line at the top of the Palette and the card. Of the colours at the
      face, how many are safe whatever the checks show, how many a test can settle (and which test settles
      most, so it is done first), and how many depend on the exact skin, which no test settles. */
@@ -321,8 +361,8 @@
       (skin.length ? ' ' + n(skin.length, 'depends', 'depend') + ' on your exact skin, which no test at home settles: try ' + (skin.length === 1 ? 'it' : 'them') + ' on before buying.' : '') +
       (gain.length ? ' ' + n(gain.length, 'more colour', 'more colours') + ' kept from the face could come to it after a test (' + gainBy.filter(function (t) { return t[1]; }).map(function (t) { return t[0] + ', ' + t[1]; }).join('; ') + ').' : '');
   }
-  /* One line for the tests not yet done that would move colours at the face, or ''. */
-  function openTests(scored) {
+  /* One line for the tests not yet done that would move colours at the face, or ''. paper: on the printed card, where nothing can be tapped. */
+  function openTests(scored, paper) {
     const n = function (k) { return scored.filter(function (s) { return s[k]; }).length; };
     const parts = [];
     const nl = scored.filter(function (s) { return s.checkDaylight && s.noLean && s.tierConfirmed > 2; }).length;
@@ -330,11 +370,11 @@
     if (n('checkClarity')) parts.push('a vivid piece against a greyed one (' + n('checkClarity') + ')');
     if (n('checkPale')) parts.push('a colour as light as your skin against white (' + n('checkPale') + ')');
     const nc = scored.filter(function (s) { return s.checkContrast && s.tierDoubt > 2; }).length;   // only those that would leave the face
-    const tests = parts.length ? (parts.length > 1 ? 'Daylight tests not yet done could move colours near the face: ' : 'A daylight test not yet done could move colours near the face: ') + parts.join('; ') + '. Point at a colour to see what it hangs on; record the ' + (parts.length > 1 ? 'tests' : 'test') + ' on the You tab.' : '';
+    const tests = parts.length ? (parts.length > 1 ? 'Daylight tests not yet done could move colours near the face: ' : 'A daylight test not yet done could move colours near the face: ') + parts.join('; ') + '. ' + (paper ? 'Record' : 'Tap or click a colour to see what it hangs on; record') + ' the ' + (parts.length > 1 ? 'tests' : 'test') + ' on the You tab.' : '';
     const doubt = nc ? (nc === 1 ? 'One colour' : nc + ' colours') + ' near the face depend' + (nc === 1 ? 's' : '') + ' on how strong your contrast is: they suit it as read, but not if it is a step lower. A photo with white paper reads it best.' : '';
     return [tests, doubt].filter(Boolean).join(' ');
   }
 
-  window.VSTUDY = { dayNote: dayNote, openTests: openTests, moveWhy: moveWhy, tierMoves: tierMoves, PLACES: PLACES, placeBy: placeBy, studyOutfit: studyOutfit, fitMarks: fitMarks, placeProblems: placeProblems, comboVerdict: comboVerdict,
+  window.VSTUDY = { dayNote: dayNote, doubt: doubt, reason: reason, doubtKey: doubtKey, DEP_TEST: DEP_TEST, DEP_SKIN: DEP_SKIN, openTests: openTests, moveWhy: moveWhy, tierMoves: tierMoves, PLACES: PLACES, placeBy: placeBy, studyOutfit: studyOutfit, fitMarks: fitMarks, placeProblems: placeProblems, comboVerdict: comboVerdict,
     settledLine: settledLine, newCache: newCache, finish: finish, slice: slice, scoreSteps: scoreSteps, bothSteps: bothSteps, testedSteps: testedSteps, judgePair: judgePair, isNeutralHex: isNeutralHex, mergeNear: mergeNear, marked: marked, coreSets: coreSets, newPick: newPick, keepPick: keepPick, faceFor: faceFor, pairList: pairList, tested: tested, tierGroups: tierGroups };
 })();

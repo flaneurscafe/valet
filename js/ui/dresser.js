@@ -103,7 +103,7 @@
     const o = engineOutfit(), checks = E.checkOutfit(o, a), v = E.verdict(checks);
     const nm = $('#ovName'); if (nm && document.activeElement !== nm) nm.value = S().outfit.name || '';
     renderOccasion();
-    renderVerdict(v, checks, E.skinClashes(o, a), o, a);
+    renderVerdict(v, checks, E.skinClashes(o, a, checks), o, a);
     renderOverview(checks);
     renderPieces(a);
     DR.renderAcc();
@@ -120,24 +120,8 @@
      last. A clash on a piece you are keeping cannot be fixed by the rest of the outfit, so the
      verdict says so instead of "one fix away". */
   const what = function (c) { return c.name + ' ' + c.piece; };
-  /* The verdict's title and text, with a clash against the skin taking over. */
-  function headline(v, clashes) {
-    if (v.impossible) return { level: v.level, title: v.title, text: v.text };   // what cannot be worn comes before how it looks
-    const hard = (clashes || []).filter(function (c) { return !c.soft; }), locks = S().outfit.locks;
-    const kept = hard.filter(function (c) { return locks[c.slot]; });
-    const list = function (xs) { return xs.length < 3 ? xs.join(' and ') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]; };
-    let title = v.title, text = v.text, level = v.level;
-    if (hard.length) {
-      title = 'Clashes with your skin';
-      level = kept.length || v.level === 'bad' ? 'bad' : 'fix';
-      const others = Math.max(0, v.fails - 1);
-      text = kept.length
-        ? 'You are keeping the ' + list(kept.map(what)) + ', and ' + (kept.length > 1 ? 'they are' : 'it is') + ' not for you near the face. Changing the other pieces cannot fix that.'
-        : 'Swap the ' + list(hard.map(what)) + ' and the rest can stay.';
-      if (others) text += ' ' + others + ' other rule' + (others > 1 ? 's' : '') + ' fail' + (others > 1 ? '' : 's') + ' too.';
-    }
-    return { title: title, text: text, level: level };
-  }
+  /* The verdict's title and text, with a colour at the face taken into account (engine.js, headline). */
+  function headline(v, clashes) { return E.headline(v, clashes, S().outfit.locks); }
   function renderVerdict(v, checks, clashes, o, a) {
     const hd = headline(v, clashes), title = hd.title, text = hd.text, level = hd.level;
     $('#ovVerdict').className = 'ov-verdict ' + level;
@@ -165,21 +149,34 @@
       });
     });
   }
-  /* One line per clashing piece: the colour, its tier, why, and what can be done about it. */
+  // near the face, the Palette's word on a colour that hangs on a check
+  function doubtWord(hex, k) { const d = G.NEAR.indexOf(k) >= 0 ? window.VAPP.doubtOf(hex) : null; return window.VAPP.doubtMark(d); }
+  /** @type {{ [kind: string]: string }} */
+  const SOFT_SAY = {
+    skin: ' For a skin a little different it would suit you.',
+    temp: ' Temperature alone is a note, not a failure.',
+    close: ' Closeness alone is a note, not a failure: it is a matter of taste.',
+    heavy: ' Heaviness alone is a note, not a failure: it is a matter of degree.',
+    small: ' A small accent, so this is a note, not a failure.'
+  };
+  /* One line per piece the check holds against you: the colour, its tier, why, and what can be done about it. */
   function clashList(clashes, o, a) {
     const locks = S().outfit.locks;
-    return '<div class="ov-clash" role="alert"><p class="cl-h">Against your skin</p><ul>' + clashes.map(function (c, i) {
+    // a warning only when a piece fails; notes are read with the verdict they stand in, which is announced anyway
+    const hard = clashes.some(function (c) { return c.kind === 'fail'; });
+    return '<div class="ov-clash' + (hard ? '" role="alert"' : ' to-note"') + '><p class="cl-h">' + (hard ? 'Against your skin' : 'At your face, to note') + '</p><ul>' + clashes.map(function (c, i) {
       const best = E.suggest(o, a, c.slot, 1)[0];
-      const canLower = !c.soft && c.slot !== 'trousers' && !locks.trousers && o.trousers && !c.patterned;
-      const why = c.reasons.length ? c.reasons.join('; ') : 'weak against your colouring';
-      return '<li class="' + (c.soft ? 'soft' : '') + '"><span class="d" style="background:' + c.hex + '"></span><span class="cl-t">' +
-        '<strong>' + esc(c.name) + ' ' + esc(c.piece) + '</strong> <span class="tt t' + c.tier + '">T' + c.tier + '</span>' +
+      const soft = c.kind !== 'fail', canLower = c.kind !== 'small' && c.slot !== 'trousers' && !locks.trousers && o.trousers && !c.patterned;
+      const r = c.reasons.length ? c.reasons.join('; ') : 'weak against your colouring', why = c.kind === 'skin' ? 'as read, ' + r : r;
+      const ghost = soft ? ' ghost' : '';   // nothing to mend in a note, so no button is pressed on the reader
+      return '<li class="' + (soft ? 'soft' : '') + '"><span class="d" style="background:' + c.hex + '"></span><span class="cl-t">' +
+        '<strong>' + esc(c.name) + ' ' + esc(c.piece) + '</strong> <span class="tt t' + c.tier + '">T' + c.tier + '</span>' + doubtWord(c.hex, c.slot) +
         (locks[c.slot] ? ' <span class="cl-kept">kept by you</span>' : '') +
         '<span class="cl-why">' + esc(why.charAt(0).toUpperCase() + why.slice(1)) + '.' +
-        (c.soft ? ' A small accent, so this is a note, not a failure.' : '') +
-        (c.patterned ? ' Judged by the colour the pattern adds up to from a step away.' : '') + '</span>' +
+        (SOFT_SAY[c.kind] || '') +
+        (c.patterned ? (c.summed ? ' Judged by the colour the pattern adds up to from a step away.' : ' Judged by the better of its two colours.') : '') + '</span>' +
         '<span class="cl-act">' +
-        (best ? '<button type="button" class="btn small" data-cl="' + i + '" data-act="swap" data-hex="' + best.hex + '"><span class="dd" style="background:' + best.hex + '"></span>' + (locks[c.slot] ? 'Unlock and swap for ' : 'Swap for ') + esc(best.name) + '</button>' : '') +
+        (best ? '<button type="button" class="btn small' + ghost + '" data-cl="' + i + '" data-act="swap" data-hex="' + best.hex + '"><span class="dd" style="background:' + best.hex + '"></span>' + (locks[c.slot] ? 'Unlock and swap for ' : 'Swap for ') + esc(best.name) + '</button>' : '') +
         (canLower && best ? '<button type="button" class="btn small ghost" data-cl="' + i + '" data-act="lower" data-hex="' + best.hex + '">Wear ' + esc(c.name) + ' as trousers instead</button>' : '') +
         '<button type="button" class="btn small ghost" data-cl="' + i + '" data-act="open">More colours</button>' +
         '</span></span></li>';
@@ -255,12 +252,12 @@
       const st = stAll[p.key];
       const x = piece(p.key), on = worn(p.key), locked = !!S().outfit.locks[p.key], isOpen = open === p.key;
       const t = on ? E.scoreColour(VP.mean(x.hex, x.pat), a).tier : null;
-      const pill = on ? tt(t) : '';
+      const pill = on ? tt(t) : '', word = on && p.face ? doubtWord(VP.mean(x.hex, x.pat), p.key) : '';   // the word goes under the colour: a tile's corner has room for the tier only
       return '<div class="ov-piece' + (isOpen ? ' open' : '') + (on ? '' : ' off') + (on && st && st.state !== 'ok' ? ' st-' + st.state : '') + '" data-k="' + p.key + '"' + (on && st && st.why ? ' title="' + esc(st.why) + '"' : '') + '>' +
         '<div class="ov-row">' +
         '<button type="button" class="ov-pick" aria-expanded="' + isOpen + '">' +
         '<span class="chip" style="' + (on ? chipStyle(x) : '') + '"></span>' +
-        '<span class="g-text">' + (p.kinds.length > 1 ? '<span class="g-pos">' + p.position + '</span>' : '') + '<span class="g-name">' + p.label + '</span><span class="g-colour">' + (on ? esc(DR.api.nameOf(x.hex)) + (G.cloth(p.key, x) ? ', ' + G.cloth(p.key, x).name.toLowerCase().replace(/ \(shiny\)$/, ' (shiny)') : '') + (VP.norm(x.pat).type !== 'solid' ? ', ' + patLabel(x) : '') : 'not worn') + '</span>' + (on ? statusLine(st) : '') + '</span>' +
+        '<span class="g-text">' + (p.kinds.length > 1 ? '<span class="g-pos">' + p.position + '</span>' : '') + '<span class="g-name">' + p.label + '</span><span class="g-colour">' + (on ? esc(DR.api.nameOf(x.hex)) + (G.cloth(p.key, x) ? ', ' + G.cloth(p.key, x).name.toLowerCase().replace(/ \(shiny\)$/, ' (shiny)') : '') + (VP.norm(x.pat).type !== 'solid' ? ', ' + patLabel(x) : '') : 'not worn') + '</span>' + word + (on ? statusLine(st) : '') + '</span>' +
         '<span class="g-pill">' + pill + '</span></button>' +
         (p.optional ? '<button type="button" class="btn ghost small ov-on"' + (!on && blockedWhy(p.key) ? ' disabled title="' + esc(blockedWhy(p.key)) + '"' : '') + '>' + (on ? 'Take off' : 'Put on') + '</button>' : '') +
         '<button type="button" class="ov-lock" aria-pressed="' + locked + '" title="' + (locked ? 'Locked: suggestions keep it' : 'Unlocked: suggestions may change it') + '" aria-label="Lock the ' + p.label.toLowerCase() + '">' +

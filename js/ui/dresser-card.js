@@ -21,7 +21,7 @@
      colour carries its name, because printed colour drifts. */
   function buildCard() {
     const a = DR.api.analysis(); if (!a) return '';
-    const o = DR.engineOutfit(), checks = E.checkOutfit(o, a), v = E.verdict(checks), hd = DR.headline(v, E.skinClashes(o, a));
+    const o = DR.engineOutfit(), checks = E.checkOutfit(o, a), v = E.verdict(checks), hd = DR.headline(v, E.skinClashes(o, a, checks));
     const name = (DR.S().outfit.name || '').trim(), stAll = DR.status();
     const occ = G.OCCASIONS.find(function (x) { return x.id === o.occasion; });
     const date = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
@@ -69,7 +69,7 @@
     list.forEach(function (w) { w.season = DR.seasonOf(w.outfit); });   // from the cloths as the rules now read them, not as saved
     const order = O.seasonOrder(a && a.season);
     const block = function (w) {
-      const aw = DR.analysisFor(w, a), o = DR.engineOutfit(w.outfit), checks = E.checkOutfit(o, aw), v = E.verdict(checks), hd = DR.headline(v, E.skinClashes(o, aw));
+      const aw = DR.analysisFor(w, a), o = DR.engineOutfit(w.outfit), checks = E.checkOutfit(o, aw), v = E.verdict(checks), hd = DR.headline(v, E.skinClashes(o, aw, checks));
       const rows = DR.PIECES.filter(function (p) { return o[p.key]; }).map(function (p) {
         const x = w.outfit[p.key], kd = G.kind(p.key, x), c = G.cloth(p.key, x), t = E.scoreColour(VP.mean(x.hex, x.pat), aw).tier;
         const extra = pieceExtra(p.key, x);

@@ -21,6 +21,7 @@ Run from the project folder:          python tools/smoke.py
                                       python tools/smoke.py --slices   (only What goes together worked out in slices; --page too)
                                       python tools/smoke.py --card     (only the profile card; --page too)
                                       python tools/smoke.py --boxes    (only the colouring boxes; --page too)
+                                      python tools/smoke.py --words    (only the words beside a colour and the reasons they open; --page too)
                                       python tools/smoke.py --how      (only the links to the sections of How it works; --page too)
                                       python tools/smoke.py --erase --firefox   (the same in Firefox; python -m playwright install firefox)
 Exit code 1 if there was an error, or the page never finished (tools/settle.py).
@@ -31,8 +32,9 @@ the photo without paper must fail.
 The mutation check of the opening colour (1.48): --pairs on 1.47's page must fail.
 The mutation checks of the slices (1.50): --slices on 1.49's page must fail; the others are in verify/README.md.
 The mutation checks of 1.52: --boxes, --erase and --how on 1.51's page must fail; --boxes also puts seven faults back itself.
+The mutation checks of 1.53: --words puts thirteen faults back itself.
 """
-import json, pathlib, struct, sys, zlib
+import asyncio, json, pathlib, struct, sys, zlib
 from playwright.async_api import async_playwright
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -47,6 +49,7 @@ SLICES_ONLY = '--slices' in sys.argv
 CARD_ONLY = '--card' in sys.argv
 BOXES_ONLY = '--boxes' in sys.argv
 HOW_ONLY = '--how' in sys.argv
+WORDS_ONLY = '--words' in sys.argv
 FIREFOX = '--firefox' in sys.argv
 SKIP = r'/delete|remove|clear|reset|import|export|print|save|photo|undo|start over/i'
 
@@ -700,6 +703,178 @@ async def boxes(browser, ctx):
     case('the question about colours set before 1.52', bad)
     return errs
 
+# The words beside a colour and the reason they open (1.53), on the invented man of the drawings: a tap or a click opens the
+# reason on every tab, whatever the device says of its mouse; the words stand everywhere but under the two headings that say
+# the same, where a screen reader still hears them; the colours under Winter and summer open with the keyboard; the two depths
+# say which is which; an empty study says how to start. Then the same page with each fault put back must fail (WORDS_BROKEN).
+MAN = {'name': 'Invented', 'samples': {'white': '#ebe3d9', 'skin': '#d2a18a', 'hair': '#6a4c39', 'eyes': '#6e818d'}, 'useWhite': True, 'season': 'winter', 'named': {}, 'manual': {}, 'eyeName': 'greyblue', 'hairStyle': 'none'}
+WORDS = r"""async () => {
+  const V = VAPP, E = VENGINE, ST = VSTUDY, D = VDATA, out = [], bad = (k, t) => out.push(k + ': ' + t), W = () => window.__settle.done('the words');
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], sq = t => (t || '').replace(/\s+/g, ' ').trim(), seen = e => !!e && !!e.offsetParent;
+  const say = () => sq($('#whySay').textContent), nameOf = h => D.colours.find(c => c.hex === h).name, n = { swatches: 0, card: 0, moves: 0, dresser: 0 };
+  // what must open for a colour, from the modules and not from the page
+  const want = h => { const r = ST.reason(E.scoreColour(h, V.analysis), V.analysis), d = ST.doubt(E.scoreColour(h, V.analysis), V.analysis); return { d: d, text: sq(r.lead + ' ' + r.text) }; };
+  const boxSays = (box, t) => seen(box) && sq(box.textContent.replace('Do the test', '')).includes(sq(t));
+  const narrow = matchMedia('(max-width: 860px)').matches;
+  // the study starts empty, and says how to start
+  V.showTab('colour'); await W();
+  if (V.results.colour.text !== 'The study is empty. Tap a colour to start.') bad('study line', V.results.colour.text);
+  for (const view of ['tier', 'family']) {
+    $('#palView [data-view=' + view + ']').click(); await W();
+    for (const b of $$('#palette .swatch')) {
+      const w = want(b.dataset.hex), dw = b.querySelector('.dw'), group = b.closest('.swatches').previousElementSibling, quiet = !!group && (group.textContent === ST.DEP_TEST || group.textContent === ST.DEP_SKIN), t = sq(b.textContent);
+      if (!!dw !== (!!w.d && !quiet)) bad('word', b.title + (dw ? ' shows a word it should not' : ' shows no word'));
+      if (w.d ? !t.endsWith(', ' + w.d.word) : / it( on)?$/.test(t)) bad('heard', t);
+    }
+  }
+  $('#palView [data-view=tier]').click(); await W();
+  if (!$$('#palette .tier-sub').some(p => p.textContent === ST.DEP_TEST) || !$$('#palette .tier-sub').some(p => p.textContent === ST.DEP_SKIN)) bad('word', 'the two groups are not both there: this proves nothing');
+  const some = $$('#palette .swatch').filter((b, i) => i % 5 === 0 || want(b.dataset.hex).d);
+  for (const b of some) { n.swatches++; const w = want(b.dataset.hex); $('#whySay').textContent = ''; b.click();
+    if (!say().includes(w.text)) bad('palette', b.title + ': said ' + JSON.stringify(say()));
+    if (narrow ? !boxSays($('#palette .why-in'), w.text) : w.d && !boxSays($('#studyWhy'), w.text)) bad('palette', b.title + ': no reason on the screen');
+    if (w.d && (V.results.colour.word !== w.d.word || !V.results.colour.text.includes(ST.reason(E.scoreColour(b.dataset.hex, V.analysis), V.analysis).lead))) bad('bar', b.title + ': ' + JSON.stringify(V.results.colour)); }
+  await W();
+  $('#palTabs [data-pane=theme]').click(); await W();
+  const th = $('.theme-chip[data-why]'); if (!th) bad('theme', 'nothing to keep apart: this proves nothing'); else { const why = th.dataset.why; th.click(); if (!boxSays($('#themeOut .why-in'), why.slice(1))) bad('theme', 'no reason for ' + sq(th.textContent)); }
+  $('#palTabs [data-pane=pairs]').click(); await W();
+  const pr = $('.pair-lists .pk-meh') || $('.pair-lists .pk-no'); if (!pr) bad('pairs', 'no pair with a reason: this proves nothing'); else { const why = pr.title; pr.click(); await W(); if (!boxSays($('#pairs .why-in'), why)) bad('pairs', 'no reason for ' + sq(pr.textContent)); }
+  // the profile card: every colour opens its reason and closes it again
+  V.showTab('you'); await W(); const bar = $('#tab-you .sheet-bar'); if (seen(bar)) bar.click();
+  $$('#profileCard .cap-btn').forEach(b => b.click());
+  const chips = $$('#profileCard .gl-c'); if (chips.some(c => c.tagName !== 'BUTTON')) bad('keyboard', chips.filter(c => c.tagName !== 'BUTTON').length + ' colours of the profile card are not buttons');
+  for (const c of chips) { const t = c.dataset.move || want(c.dataset.hex || '#000000').text; c.dataset.move ? n.moves++ : n.card++; c.click();
+    if (!boxSays($('#profileCard .why-in'), t)) bad('card', sq(c.textContent) + ': no reason'); c.click(); if ($('#profileCard .why-in')) bad('card', sq(c.textContent) + ': does not close'); }
+  if (!n.moves) bad('keyboard', 'nothing moves between winter and summer: this proves nothing');
+  for (const c of $$('#profileCard .moves .gl-c')) if (!/^.+, tier \d in winter, tier \d in summer, .+$/.test(c.getAttribute('aria-label') || '')) bad('heard', 'Winter and summer: ' + c.getAttribute('aria-label'));
+  // the two depths
+  const depth = () => { const d = $$('#profileCard .dim').find(x => /Depth/.test(x.textContent)); return sq(d.querySelector('.dim-head').textContent) + ' | ' + sq(d.nextElementSibling.textContent) + ' | ' + sq(d.nextElementSibling.nextElementSibling.textContent); };
+  const a = V.analysis, skin = sq($('#profileCard .nm').textContent).split(',')[0];
+  const D1 = (parts, k) => new RegExp('^Depth of the whole face A(light|medium|deep) overall \\(L\\* ' + Math.round(V.analysis.depth) + '\\) \\| ' + (k ? 'Only your skin is set, so this is your skin alone\\.' : 'Your ' + parts + ' together, each counted by its size\\. Your skin alone is ' + skin + ' \\(L\\* ' + Math.round(a.lab.skin[0]) + '\\)\\.') + ' \\| Estimated skin from ');
+  const keep = JSON.stringify(V.state), as = async (o, parts, k) => { Object.assign(V.state, JSON.parse(keep), o); V.update(); await W(); if (!D1(parts, k).test(depth())) bad('depth', depth()); };
+  await as({}, 'skin, brows and eyes'); await as({ hairStyle: 'short' }, 'skin, hair and eyes');
+  await as({ samples: Object.assign({}, V.state.samples, { hair: null, eyes: null }), eyeName: null }, '', true); await as({}, 'skin, brows and eyes');
+  // the Dresser: a colour chosen is worn, and its reason opens, with what the rest of the outfit makes of it
+  V.showTab('outfit'); await W(); $('.ov-piece[data-k=shirt] .ov-pick').click(); await W();
+  if ($('.lib-face') && $('.lib-face').checked) { $('.lib-face').click(); await W(); }
+  const lib = '.ov-editor .swatches.lib:not(.mine) .swatch', hexes = ['fit-out', 'fit-care'].map(k => ($$(lib + '.' + k)[0] || { dataset: {} }).dataset.hex).concat($$(lib).filter(b => !b.querySelector('.dw')).slice(0, 1).map(b => b.dataset.hex), $$(lib).filter(b => b.textContent.endsWith('try it on')).slice(0, 2).map(b => b.dataset.hex), $$(lib).filter(b => b.textContent.endsWith('test it')).slice(0, 2).map(b => b.dataset.hex));
+  if (hexes.some(h => !h)) bad('dresser', 'no colour that breaks and one that bends a rule: this proves nothing');
+  for (const h of hexes.filter(Boolean)) { n.dresser++; const b = $$(lib).find(x => x.dataset.hex === h), cls = b.className, why = /fit-/.test(cls) ? E.fitFor(VWARD.engineOutfit(), V.analysis, 'shirt').byHex[h.toLowerCase()].why : ''; $('#whySay').textContent = ''; b.click(); await W();
+    const box = $('.ov-editor .why-in'); if (V.state.outfit.shirt.hex !== h) bad('dresser', nameOf(h) + ' is not worn'); if (!boxSays(box, want(h).text) || !say().includes(want(h).text)) bad('dresser', nameOf(h) + ': no reason'); if (why && !boxSays(box, why)) bad('dresser', nameOf(h) + ': not why it would ' + (/out/.test(cls) ? 'break' : 'bend') + ' a rule');
+    // the marks in the list are each colour's own, whatever the piece worn is marked with
+    const mark = e => { const c = getComputedStyle(e, '::before').content; return c === 'none' || c === 'normal' ? '' : c.replace(/"/g, ''); }, piece = $('.ov-piece[data-k=shirt]');
+    if (/ st-(out|care)/.test(piece.className)) n.marked = (n.marked || 0) + 1;
+    const off = $$('.ov-editor .swatch').filter(x => mark(x.querySelector('.chip')) !== (x.classList.contains('fit-care') ? '!' : ''));
+    if (off.length) bad('marks', 'with ' + nameOf(h) + ' worn, ' + off.length + ' colours carry a mark that is not theirs, such as ' + mark(off[0].querySelector('.chip')) + ' on ' + off[0].title);
+    const at = V.analysis, d = want(h).d, row = $('.ov-piece[data-k=shirt] .g-text .dw'); if (!!row !== !!d) bad('word', 'the shirt\'s row, ' + nameOf(h)); }
+  if (!(n.marked > 1)) bad('marks', 'no shirt that breaks and one that bends a rule was worn: this proves nothing');
+  // on a closed tile that carries a word, nothing in the corner covers the text (the trousers' tag on a phone, 4 px since before 1.53, is in verify/REGISTER-PENDING.md)
+  const shut = () => { const b = $('.ov-piece.open .ov-pick'); if (b) b.click(); }; shut(); await W();
+  if (!$('.ov-piece[data-k=shirt] .dw')) bad('tile', 'no word on the shirt: this proves nothing');
+  $$('.ov-piece').filter(el => el.querySelector('.dw')).forEach(el => { const box = [...el.querySelectorAll('.g-pill > *')].map(x => x.getBoundingClientRect()), r = document.createRange(), t = document.createTreeWalker(el.querySelector('.g-text'), NodeFilter.SHOW_TEXT);
+    while (t.nextNode()) { r.selectNodeContents(t.currentNode); if ([...r.getClientRects()].some(p => box.some(q => p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1))) bad('tile', el.dataset.k + ': the corner covers ' + sq(t.currentNode.nodeValue)); } });
+  $('.ov-piece[data-k=shirt] .ov-pick').click(); await W();
+  // Do the test leads to it
+  const go = $('.ov-editor [data-totest]') || $('[data-totest]'); if (!go) bad('test link', 'none: this proves nothing'); else { const id = go.dataset.totest; go.click(); await W(); if (V.activeTab !== 'you' || document.activeElement !== document.getElementById(id) || !seen(document.getElementById(id))) bad('test link', 'does not lead to ' + id); }
+  // no text asks for a mouse
+  ['you', 'colour', 'outfit', 'proportion', 'how'].forEach(t => V.showTab(t));
+  const mouse = []; const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (walk.nextNode()) { const p = walk.currentNode.parentElement; if (p.closest('script,style')) continue; const m = walk.currentNode.nodeValue.match(/.{0,30}\b([Hh]over|[Pp]oint(ing|ed)? (at|for) (a|an|any|it|one|them|the)\b).{0,30}/); if (m) mouse.push(m[0]); }
+  mouse.forEach(t => bad('mouse words', t));
+  return { out: out, n: n, hover: matchMedia('(hover: hover)').matches };
+}"""
+# each fault put back, in a file as the page loads it, and the kind of problem that must show
+WORDS_BROKEN = [
+    ('a reason only for a screen with no mouse', 'js/ui/core.js', 'V.openReason = function (el, html, root, quiet) {', 'V.openReason = function (el, html, root, quiet) { if (!V.touch) return;', 'card'),
+    ('Winter and summer without buttons', 'js/ui/you.js', """return '<button type="button" class="gl-c' + (i >= CAP""", """return '<span class="gl-c' + (i >= CAP""", 'keyboard'),
+    ('the words repeated under the two headings', 'js/ui/core.js', 'heard ? \'<span class="sr-only">, \'', 'false ? \'<span class="sr-only">, \'', 'word'),
+    ('the words not heard under them', 'js/ui/core.js', 'heard ? \'<span class="sr-only">, \' + d.word + \'</span>\'', "heard ? ''", 'heard'),
+    ('the Dresser wears the colour and says nothing', 'js/ui/dresser-editor.js', 'if (chosen && chosen.k === k &&', 'if (false && chosen.k === k &&', 'dresser'),
+    ('the word in the corner of a tile, over its text', 'js/ui/dresser.js', "const pill = on ? tt(t) : ''", "const pill = on ? tt(t) + doubtWord(VP.mean(x.hex, x.pat), p.key) : ''", 'tile'),
+    ('the worn piece\'s ✕ on every colour of its list, as until 1.53', 'css/valet.css', '.ov-piece.st-out .ov-pick > .chip::before', '.ov-piece.st-out .chip::before', 'marks'),
+    ('and its !', 'css/valet.css', '.ov-piece.st-care .ov-pick > .chip::before', '.ov-piece.st-care .chip::before', 'marks'),
+    ('one depth not told from the other', 'js/ui/you.js', "'Depth of the whole face <span", "'Depth <span", 'depth'),
+    ('the study line of 1.52', 'js/ui/palette.js', "filled().length ? pl.label + ' is empty.' : 'The study is empty. Tap a colour to start.'", "pl.label + ' is empty.'", 'study line'),
+    ('a text that asks for a mouse', 'js/ui/you.js', "; tap or click a colour for the full reason", "; hover a colour for the full reason", 'mouse words'),
+]
+# The message a tap on a piece of the Dresser shows on a touch screen, over the page (js/ui/mobile.js): gone, or about what is worn
+# now, straight after the next tap, whatever it changes. Real taps. TIP_BROKEN: the faults put back.
+TIP = """() => { const t = document.querySelector('.tip-toast'), text = t && !t.hidden && t.classList.contains('on') ? t.textContent : '';
+  return { on: !!text, left: t ? t.textContent : '', now: [...document.querySelectorAll('.ov-piece[title]')].some(e => e.title === text) }; }"""
+TIP_PICK = """() => { const f = VENGINE.fitFor(VWARD.engineOutfit(), VAPP.analysis, 'shirt').byHex, of = s => VDATA.colours.filter(c => f[c.hex.toLowerCase()].state === s).map(c => c.hex); return [of('out').find(h => f[h.toLowerCase()].id === 'face'), of('ok')[0], of('care')[0]]; }"""
+TIP_BROKEN = [
+    ('the message stays through the next tap', "document.addEventListener(what, closeTip, true)", "void what"),
+    ('a changed piece read as it was', "if (el && !document.contains(el)) {", "if (false) {"),
+]
+async def message(browser, change=None):
+    c = await browser.new_context(**VIEWS[1][1]); pg = await c.new_page(); bad = []; n = 0
+    if change: await pg.route('**/js/ui/mobile.js*', lambda r: r.fulfill(content_type='text/javascript', body=(INDEX.parent / 'js/ui/mobile.js').read_text().replace(*change)))
+    await pg.add_init_script("Object.defineProperty(window, 'Worker', { value: undefined }); if (!localStorage.length) { localStorage.setItem('valet.welcome.v1', '1'); localStorage.setItem('valet.start.v1', '1'); localStorage.setItem('valet.profile.v1', " + json.dumps(json.dumps(MAN)) + "); }")
+    await arm(pg); await pg.goto(serve(INDEX.parent) + '#outfit'); await settled(pg, 'the Dresser', skin=False)
+    async def tap(sel):
+        await pg.locator(sel).first.tap(timeout=8000); await settled(pg, sel, skin=False)
+    async def wear(slot, hexa):   # the piece in this colour, closed, and its message shown by a tap
+        await pg.evaluate("([k, h]) => { const p = VAPP.state.outfit[k]; p.on = true; p.hex = h; VAPP.update(); const o = document.querySelector('.ov-piece.open .ov-pick'); if (o) o.click(); }", [slot, hexa]); await settled(pg, 'wearing it', skin=False)
+        await tap(f'.ov-piece[data-k={slot}] .g-name'); t = await pg.evaluate(TIP)
+        if not (t['on'] and t['now']): bad.append(f'a tap on the {slot} shows no message about it: this proves nothing')
+    out, ok, care = await pg.evaluate(TIP_PICK); navy = await pg.evaluate("VAPP.state.outfit.jacket.hex"); lib = '.ov-editor .swatches.lib:not(.mine) .swatch[data-hex="%s"]'
+    async def then(what, slot, hexa, sel, gone):
+        nonlocal n; n += 1; await wear(slot, hexa); await tap(sel); t = await pg.evaluate(TIP)
+        if t['on'] and not t['now']: bad.append(f"{what}: the message still says \"{t['left'][:70]}\"")
+        if gone and (t['on'] or t['left']): bad.append(f"{what}: the message is still there")
+    # the list opens with every colour, whatever the tier
+    await tap('.ov-piece[data-k=shirt] .g-name'); await pg.evaluate("() => { const f = document.querySelector('.lib-face'); if (f && f.checked) f.click(); }"); await settled(pg, 'every colour', skin=False)
+    await then('a colour that works chosen', 'shirt', out, lib % ok, True)
+    await then('another colour that bends a rule chosen', 'shirt', out, lib % care, True)
+    await then('Swap for, in the verdict', 'shirt', out, '.ov-clash button', True)
+    await then('another piece opened', 'shirt', out, '.ov-piece[data-k=trousers] .g-name', False)
+    await then('the piece taken off', 'jacket', await pg.evaluate("() => { const f = VENGINE.fitFor(VWARD.engineOutfit(), VAPP.analysis, 'jacket').byHex; return VDATA.colours.find(c => f[c.hex.toLowerCase()].state === 'out').hex; }"), '.ov-piece[data-k=jacket] .ov-on', True)
+    await pg.evaluate("h => { const p = VAPP.state.outfit.jacket; p.on = true; p.hex = h; VAPP.update(); }", navy); await settled(pg, 'the jacket back', skin=False)
+    await then('Choose the best colours', 'shirt', out, '#ovComplete', True)
+    await then('another tab', 'shirt', out, '.tabs [data-tab=colour]', True)
+    if await pg.evaluate("matchMedia('(hover: hover)').matches"): bad.append('this window has a mouse: this proves nothing')
+    await c.close(); return bad, n
+
+async def words(browser, ctx):
+    errs = []; page = serve(INDEX.parent)
+    async def ask(view, change=None):
+        c = await browser.new_context(**view); pg = await c.new_page()
+        pg.on('pageerror', lambda e: errs.append('error: ' + str(e)) if not change else None)
+        if change:
+            f, a, b = change; body = (INDEX.parent / f).read_text().replace(a, b)
+            await pg.route('**/' + f + '*', lambda r: r.fulfill(content_type='text/css' if f.endswith('.css') else 'text/javascript', body=body))
+        # with no background skin check (as for a page opened from a file), which would change the palette half way through
+        await pg.add_init_script("Object.defineProperty(window, 'Worker', { value: undefined }); if (!localStorage.length) { localStorage.setItem('valet.welcome.v1', '1'); localStorage.setItem('valet.start.v1', '1'); localStorage.setItem('valet.profile.v1', " + json.dumps(json.dumps(MAN)) + "); }")
+        await arm(pg); await pg.goto(page + '#colour'); await settled(pg, 'opening the page', skin=False)
+        r = await pg.evaluate(WORDS); bad = r['out']
+        # with the keyboard itself: Tab reaches a colour under Winter and summer, Enter and Space open and close its reason
+        await pg.evaluate("VAPP.showTab('you')"); await settled(pg, 'the profile card', skin=False)
+        await pg.evaluate("() => { const b = document.querySelector('#tab-you .sheet-bar'); if (b.offsetParent && b.getAttribute('aria-expanded') !== 'true') b.click(); const f = document.querySelector('#profileCard .moves'); f.tabIndex = -1; f.focus(); }")
+        await pg.keyboard.press('Tab'); at = "() => { const e = document.activeElement; return !!e.closest('.moves') && e.matches('.gl-c'); }"
+        if not await pg.evaluate(at): bad.append('keyboard: Tab does not reach the colours under Winter and summer')
+        else:
+            shown = "() => !!document.querySelector('#profileCard .moves .why-in') && document.activeElement.getAttribute('aria-expanded') === 'true'"; got = []
+            for key in ['Enter', 'Space', 'Space', 'Enter']: await pg.keyboard.press(key); got.append(await pg.evaluate(shown))
+            if got != [True, False, True, False]: bad.append(f'keyboard: Enter, Space, Space, Enter gave {got}')
+        await c.close(); return r
+    def case(what, bad): part(f'The words beside a colour: {what}, ' + (f'{len(bad)} problems' if bad else 'as it should')); errs.extend(f'The words beside a colour, {what}: {b}' for b in bad[:12])
+    lost = [w for w, f, a, b, kind in WORDS_BROKEN if (INDEX.parent / f).read_text().count(a) != 1]
+    room = asyncio.Semaphore(5)   # windows side by side: each works out its own page
+    async def one(*of):
+        async with room: return await ask(*of)
+    jobs = await asyncio.gather(*[one(view) for name, view in VIEWS], *[one(VIEWS[0][1], (f, a, b)) for w, f, a, b, kind in ([] if lost else WORDS_BROKEN)])
+    for (name, view), hover, r in zip(VIEWS, [True, False], jobs):
+        bad = r['out'] + ([] if r['hover'] == hover else [f"this window says hover {r['hover']}: this proves nothing"])
+        case(f"{name}, {r['n']['swatches']} colours of the Palette, {r['n']['card'] + r['n']['moves']} of the profile card and {r['n']['dresser']} of the Dresser opened", bad)
+    bad = [f'mutation check: nothing to change for {w}' for w in lost]
+    for (w, f, a, b, kind), r in zip(WORDS_BROKEN, jobs[2:]):
+        got = r['out']
+        if not any(x.startswith(kind + ':') for x in got): bad.append(f'mutation check: {w} is not caught ({got[:3]})')
+    case(f'{len(WORDS_BROKEN)} faults put back are caught', bad)
+    src = (INDEX.parent / 'js/ui/mobile.js').read_text(); (bad, n), *broken = await asyncio.gather(message(browser), *[message(browser, (a, b)) for w, a, b in TIP_BROKEN])
+    bad += [f'mutation check: {w} is not caught' for (w, a, b), (got, _) in zip(TIP_BROKEN, broken) if src.count(a) != 1 or not any('proves nothing' not in x for x in got)]
+    case(f'on touch, the message about a piece after {n} kinds of change, {len(TIP_BROKEN)} faults put back', bad)
+    return errs
+
 async def headings(pg, name):
     errs = []; done = lambda: settled(pg, name + ', How it works', skin=False)
     # How it works: every link in the contents shows its section from the heading, below the tabs (1.52)
@@ -810,11 +985,11 @@ async def main():
     async with async_playwright() as p:
         b = await (p.firefox if FIREFOX else p.chromium).launch()
         if not SUMMER_ONLY:   # on one window only: nothing in the first two depends on the width
-            for only, c, view in [(PAIRS_ONLY, pair_face, 0), (ERASE_ONLY, erasing, 0), (SLICES_ONLY, slicing, 1), (CARD_ONLY, card, 0), (BOXES_ONLY, boxes, 0)]:
-                if not only and (PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY or HOW_ONLY): continue
+            for only, c, view in [(PAIRS_ONLY, pair_face, 0), (ERASE_ONLY, erasing, 0), (SLICES_ONLY, slicing, 1), (CARD_ONLY, card, 0), (BOXES_ONLY, boxes, 0), (WORDS_ONLY, words, 0)]:
+                if not only and (PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY or WORDS_ONLY or HOW_ONLY): continue
                 try: errs += await c(b, VIEWS[view][1])
                 except NotSettled as e: errs.append(str(e))
-        for name, ctx in [] if PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY else VIEWS:
+        for name, ctx in [] if PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY or WORDS_ONLY else VIEWS:
             if HOW_ONLY:
                 c = await b.new_context(**ctx); pg = await c.new_page(); await arm(pg); await pg.goto(PAGE); await settled(pg, 'opening the page', skin=False); await pg.evaluate(NO_WINDOWS); errs += await headings(pg, name); await c.close(); continue
             errs += await run(b, name, ctx)

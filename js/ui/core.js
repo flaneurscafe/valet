@@ -22,13 +22,70 @@
      V.result('outfit', 'Good outfit', 'good'). Kept in V.results, so a part that starts later reads
      what was announced before it, and sent as the event valet:result. level: good, ok, fix, bad or ''. */
   V.results = {};
-  V.result = function (tab, text, level) {
-    const r = { tab: tab, text: text || '', level: level || '' }, old = V.results[tab];
-    if (old && old.text === r.text && old.level === r.level) return;
+  // about: the colour the line is about, as { name, word }, which then stands in the bar's title (1.53)
+  V.result = function (tab, text, level, about) {
+    const r = { tab: tab, text: text || '', level: level || '', name: about ? about.name : '', word: about ? about.word : '' }, old = V.results[tab];
+    if (old && old.text === r.text && old.level === r.level && old.name === r.name && old.word === r.word) return;
     V.results[tab] = r;
     document.dispatchEvent(new CustomEvent('valet:result', { detail: r }));
   };
   if (V.touch) Array.prototype.forEach.call(document.querySelectorAll('[data-touch]'), function (el) { el.textContent = el.getAttribute('data-touch'); });
+  /* ---- What a colour still hangs on (1.53, study.js: doubt, reason): a word beside it, "test it" or "try it on", and
+     the reason in full when it is tapped or clicked, on every device. Until 1.53 it was a half-cool, half-warm dot, a
+     "?" or a "≈", explained only where a mouse rested on it. ---- */
+  V.doubtOf = function (hex) { return V.analysis ? window.VSTUDY.doubt(window.VENGINE.scoreCached(hex, V.analysis), V.analysis) : null; };
+  // heard: the word is there for a screen reader only, because the heading above says it
+  V.doubtMark = function (d, heard) { return !d ? '' : heard ? '<span class="sr-only">, ' + d.word + '</span>' : '<span class="sr-only">, </span><b class="dw">' + d.word + '</b>'; };
+  V.doubtKey = function (doubts, paper) {
+    const k = window.VSTUDY.doubtKey(doubts);
+    return k.length ? '<p class="dkey">' + k.map(function (x) { return '<b class="dw">' + x.word + '</b> ' + x.says; }).join(' <span aria-hidden="true">·</span> ') + '.' + (paper ? '' : ' Tap or click a colour to read why.') + '</p>' : '';
+  };
+  /* The reason as a box. more: [strong, text] pairs said after it (what the rest of the outfit makes of the colour). */
+  V.reasonBox = function (hex, name, more) {
+    const s = window.VENGINE.scoreCached(hex, V.analysis), r = window.VSTUDY.reason(s, V.analysis);
+    return V.whyBox(hex, name, V.doubtMark(V.doubtOf(hex)), [[r.lead, r.text + (r.test ? ' <a href="#you" data-totest="' + r.test + '">Do the test</a>' : '')]].concat(more || []));
+  };
+  V.whyBox = function (hex, name, mark, parts) {
+    return '<div class="dbox"><i style="background:' + hex + '"></i><div><span class="dn">' + V.esc(name) + '</span>' + mark +
+      parts.map(function (p) { return '<p>' + (p[0] ? '<strong>' + p[0] + '</strong> ' : '') + p[1] + '</p>'; }).join('') + '</div></div>';
+  };
+  /* Open a reason under the row that el stands in, one at a time in each list, and say it to a screen reader. */
+  V.closeReason = function (root) {
+    Array.prototype.forEach.call(root.querySelectorAll('.why-in'), function (x) { x.remove(); });
+    Array.prototype.forEach.call(root.querySelectorAll('[aria-expanded].why-of'), function (x) { x.setAttribute('aria-expanded', 'false'); x.classList.remove('why-of'); });
+  };
+  const seat = function (el, box) {
+    let last = el;
+    for (let n = el.nextElementSibling; n; n = n.nextElementSibling) {
+      if (n === box || !n.offsetParent) continue;
+      if (Math.abs(n.offsetTop - el.offsetTop) > el.offsetHeight / 2) break;
+      last = n;
+    }
+    if (last.nextElementSibling !== box) last.parentNode.insertBefore(box, last.nextSibling);
+  };
+  // quiet: put back after a redraw, so not said again
+  V.openReason = function (el, html, root, quiet) {
+    V.closeReason(root);
+    const box = /** @type {any} */ (document.createElement('div')); box.className = 'why-in'; box.innerHTML = html;
+    seat(el, box); box.__of = el;
+    if (el.hasAttribute('aria-expanded')) { el.setAttribute('aria-expanded', 'true'); el.classList.add('why-of'); }
+    if (!quiet) V.sayReason(box);
+  };
+  V.sayReason = function (box) {
+    const live = document.getElementById('whySay'); if (!live) return;
+    const say = function (el) { const c = /** @type {HTMLElement} */ (el.cloneNode(true)); Array.prototype.forEach.call(c.querySelectorAll('a'), function (x) { x.remove(); }); return c.textContent.replace(/\s+/g, ' ').trim(); };
+    const name = box.querySelector('.dn'), word = box.querySelector('.dw');
+    live.textContent = say(name) + (word ? ', ' + say(word) : '') + '. ' + Array.prototype.map.call(box.querySelectorAll('p'), say).join(' ');
+  };
+  // the rows break elsewhere at another width, so an open reason is put under its colour's row again
+  window.addEventListener('resize', function () {
+    Array.prototype.forEach.call(document.querySelectorAll('.why-in'), function (/** @type {any} */ b) { if (b.__of && b.__of.isConnected && b.__of.offsetParent) seat(b.__of, b); });
+  });
+  document.addEventListener('click', function (e) {
+    const t = /** @type {HTMLElement} */ (e.target), l = /** @type {HTMLElement | null} */ (t.closest && t.closest('[data-totest]')); if (!l) return;
+    e.preventDefault(); V.showTab('you'); document.getElementById('youTabColour').click();
+    const f = document.getElementById(l.dataset.totest); if (f) { f.scrollIntoView({ block: 'center' }); f.focus({ preventScroll: true }); }
+  });
   // the outfit as data lives in js/outfit.js
   const O = window.VOUTFIT, isHex = O.isHex, DEFAULT_OUTFIT = O.DEFAULT_OUTFIT, normOutfit = O.normOutfit, normWardrobe = O.normWardrobe;
   Object.assign(V, { showPalPane, cleanProfile, photoNoteFor, glassesToOutfit, infoBtn, load, newSummer, normOutfit, normWardrobe, openMeasures, save, showTab, showYouPane, upgrade });
@@ -412,7 +469,7 @@
     },
     'fit': {
       title: 'Marks against the study', what: 'Every colour in the palette is tried in the selected place of the study (near the face, accent or below the belt), with the other places as they are, and the rules between colours are checked.',
-      how: V.say('Colours struck through would break a rule there. Colours marked "!" would bend one. Point at any of them and the line beside the chart names the rule. Select another place and the marks change, because the same colour does a different job at the face, as an accent or below the belt.', 'Colours struck through would break a rule there. Colours marked "!" would bend one. Tap any of them and the line beside the chart names the rule. Select another place and the marks change, because the same colour does a different job at the face, as an accent or below the belt.'),
+      how: 'Colours struck through would break a rule there. Colours marked "!" would bend one. Tap or click any of them and the line beside the chart names the rule. Select another place and the marks change, because the same colour does a different job at the face, as an accent or below the belt.',
       use: 'A tier says whether a colour suits you. The marks say whether it suits the colours beside it. A tier 1 navy is still wrong as trousers under a forest shirt: both are dark, so the two halves blur.'
     },
     'distance': {
