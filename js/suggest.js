@@ -204,11 +204,51 @@
      colour (complete); then layers are tried: putting on an outer layer, a knit or a collared
      shirt, or taking off an optional piece, kept only when it lowers the cost. What still fails
      on the kept piece afterwards is something no change elsewhere can mend: the piece is not for
-     this outfit, or, when the failure is its colour at the face, not for you at the face. */
+     this outfit, or, when the failure is its colour at the face, not for you at the face.
+     Since 1.57 the verdict decides what stays, not the cost, which also weighs advice and the usual colours of a
+     place: an outfit without a note is left as it is, a change that mends no note is undone (standing, undoIdle), and
+     what is no better than the outfit you had is not taken. And a piece in the kept piece's colour is kept with it
+     (repeatsOf): Valet takes a repeat as meant. */
+  /** What the verdict says against an outfit, worst first: impossible, fails, notes, and how much the notes weigh. */
+  function standing(o, p) {
+    const checks = E.checkOutfit(Object.assign({}, o, { searching: false }), p), v = verdict(checks);
+    return [v.impossible || 0, v.fails, v.warns, penalty(checks.filter(function (c) { return c.score < 0.85; }))];
+  }
+  function better(a, b) {
+    for (let i = 0; i < a.length; i++) { if (a[i] < b[i] - 1e-9) return true; if (a[i] > b[i] + 1e-9) return false; }
+    return false;
+  }
+  /** The other pieces worn in the kept piece's colour, within a near match, unless one of them fails a rule or a note is about the two of them together (a navy that nearly matches, a square cut from the tie's cloth). */
+  function repeatsOf(o, p, keep) {
+    const cols = function (x) { return [x.hex].concat(x.pat && x.pat.type !== 'solid' && x.pat.hex2 ? [x.pat.hex2] : []).map(VC.hexToLab); };
+    const of = o[keep] && VC.hexToLab(o[keep].hex);
+    if (!of) return [];
+    const against = E.checkOutfit(Object.assign({}, o, { searching: false }), p).filter(function (c) { return c.score < 0.85 && E.kindOf(c) !== 'context'; });
+    return G.POSITIONS.map(function (pos) { return pos.key; }).filter(function (k) {
+      return k !== keep && o[k] && o[k].hex && cols(o[k]).some(function (c) { return VC.deltaE2000(c, of) <= E.PARAMS.nearTo; }) &&
+        !against.some(function (c) { const s = c.slots || []; return s.indexOf(k) >= 0 && (c.score < 0.5 || s.indexOf(keep) >= 0); });
+    });
+  }
+  /** cur, with every change from o undone that the verdict does not need. */
+  function undoIdle(cur, o, p) {
+    const same = function (a, b) { return !a && !b || !!a && !!b && a.hex === b.hex && a.kind === b.kind && JSON.stringify(a.pat) === JSON.stringify(b.pat); };
+    let at = standing(cur, p);
+    for (let again = true; again;) {
+      again = false;
+      G.POSITIONS.forEach(function (pos) {
+        const k = pos.key; if (same(cur[k], o[k])) return;
+        const t = Object.assign({}, cur); t[k] = o[k]; const s = standing(t, p);
+        if (!better(at, s)) { cur = t; at = s; again = true; }
+      });
+    }
+    return cur;
+  }
   function rescue(o, p, keep, locked) {
     const lock = Object.assign({}, locked || {}); lock[keep] = true;
+    repeatsOf(o, p, keep).forEach(function (k) { lock[k] = true; });
     const copy = function (x) { const n = {}; Object.keys(x).forEach(function (k) { n[k] = x[k]; }); return n; };
-    let cur = complete(copy(o), p, lock);
+    const start = standing(o, p), fine = !start[0] && !start[1] && !start[2];   // fine: nothing to mend
+    let cur = fine ? o : complete(copy(o), p, lock);
     const tries = [];
     const addLayer = function (slot, kind) {
       if (cur[slot] || lock[slot]) return;
@@ -217,7 +257,7 @@
         const t = copy(seed); t[slot] = Object.assign({}, seed[slot], { hex: c.hex, name: c.name }); tries.push(t);
       });
     };
-    for (let round = 0; round < 2; round++) {
+    for (let round = 0; round < 2 && !fine; round++) {
       tries.length = 0;
       addLayer('jacket', 'jacket'); addLayer('mid', 'crew');
       if (cur.shirt && !lock.shirt && !(G.kind('shirt', cur.shirt).collar)) {
@@ -230,6 +270,8 @@
       if (!best) break;
       cur = complete(best.t, p, lock);
     }
+    cur = undoIdle(cur, o, p);
+    if (!better(standing(cur, p), start)) cur = o;
     const checks = checkOutfit(cur, p);
     const left = checks.filter(function (c) { return c.score < 0.5 && (c.slots || []).indexOf(keep) >= 0; });
     const atFace = left.some(function (c) { return c.id === 'face'; });

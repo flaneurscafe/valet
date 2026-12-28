@@ -13,7 +13,7 @@
    Python named in VALET_PYTHON, else ~/.local/share/valet-pw/bin/python, else python3. Without it the run fails. */
 'use strict';
 const { execFileSync, spawn } = require('child_process'), path = require('path'), fs = require('fs'), os = require('os');
-const FILES = ['version.js', 'scripts.js', 'stored.js', 'profile.js', 'units.js', 'outfit.js', 'closet.js', 'rules.js', 'letters.js', 'why.js', 'boundaries.js', 'margin.js', 'tier4.js', 'tier4weights.js', 'seasondoubt.js', 'vivid.js', 'neutralcache.js', 'skinexact.js', 'scenarios.js', 'canon.js', 'stress.js', 'regression.js', 'taste.js', 'shared.js', 'continuity.js', 'agree.js', 'consistency.js', 'verdicts.js', 'fitcheck.js', 'headline.js', 'offers.js', 'byreason.js', 'palette.js', 'pairface.js', 'slices.js', 'fixes.js'];
+const FILES = ['version.js', 'scripts.js', 'stored.js', 'profile.js', 'units.js', 'outfit.js', 'closet.js', 'rules.js', 'letters.js', 'why.js', 'boundaries.js', 'margin.js', 'tier4.js', 'tier4weights.js', 'seasondoubt.js', 'vivid.js', 'neutralcache.js', 'skinexact.js', 'scenarios.js', 'canon.js', 'stress.js', 'regression.js', 'taste.js', 'shared.js', 'continuity.js', 'agree.js', 'consistency.js', 'verdicts.js', 'fitcheck.js', 'headline.js', 'offers.js', 'byreason.js', 'keep.js', 'palette.js', 'pairface.js', 'slices.js', 'fixes.js'];
 const release = process.argv.indexOf('--release') >= 0;
 const ROOT = path.join(__dirname, '..');
 const git = args => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
@@ -59,7 +59,7 @@ function wrong(f, code, text) {
 const own = path.join(os.homedir(), '.local', 'share', 'valet-pw', 'bin', 'python');
 const PYTHON = process.env.VALET_PYTHON || (fs.existsSync(own) ? own : 'python3');
 // the slowest first, so the run takes about as long as its slowest file
-const SLOW = ['fixes.py', 'consistency.js', 'skinexact.js', 'stress.js', 'palette.py', 'regression.js', 'smoke.py', 'fixes.js', 'verdicts.js', 'palette.js', 'pairface.js', 'slices.js'];
+const SLOW = ['fixes.py', 'consistency.js', 'skinexact.js', 'stress.js', 'palette.py', 'keep.js', 'regression.js', 'smoke.py', 'fixes.js', 'verdicts.js', 'palette.js', 'pairface.js', 'slices.js'];
 const only = (process.argv.find(x => x.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
 const ALL = SLOW.concat(FILES.filter(f => SLOW.indexOf(f) < 0), Object.keys(BROWSER).filter(f => SLOW.indexOf(f) < 0));
 only.forEach(f => { if (ALL.indexOf(f) < 0) { console.log('--only: no test file ' + f); process.exit(1); } });

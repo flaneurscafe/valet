@@ -848,3 +848,21 @@ On the owner's profile no verdict, count or score changes in any step, on either
 - **1.45, "no failure becomes a note, so no score and no verdict moves"** (above, best tier at the neck). It was measured on the grid, the demo and the owner's profile, none of which has marked redness. With marked redness in summer, a tie, scarf or cravat too close to the skin failed on 1.44 and is a note since 1.45 (0.3 → 0.6), because another skin in the photo's range would carry it: 4 of the old outfits, 2 of the new. No title changes. It is what 1.45 meant to do, a clash that hangs on the exact skin being a note, so nothing is wrong in the result, only in the sentence. The old test could not see it: its marked redness in summer had winter's skin.
 - **1.46, 4 verdicts of 88 outfits:** right for the old 800. On outfits that can be worn it is 8 titles of 99.
 - **How it works, section 3, "across the 800 recorded outfits it changes no verdict"** (the eyes' lean left out): holds on both sets, counts included.
+
+## 1.57: Keep this, fix the rest (2026-12-27)
+
+**The faults** (the second audit). Keep this, fix the rest took the tie off a quiet smart-casual outfit with nothing against it, 27 times of 27: the search compares costs, and a cost also weighs advice and the usual colours of a place. And it took off or changed a tie or scarf in the kept trousers' colour, 84 times of 84, unless it was locked.
+
+**The change** (`rescue` in `js/suggest.js`). The search is the same; the verdict now decides what stays of it.
+- An outfit with nothing impossible, no failure and no note is returned as it is.
+- Every change the verdict does not need is undone: put back alone, the piece makes the verdict no worse. The verdict is compared as what is impossible, then failures, then notes, then how much the failures and notes weigh.
+- A result that is no better than the outfit there was is not taken.
+- **A repeat meant** is a piece whose colour, or its pattern's second colour, is within a near match (`nearTo`) of the kept piece's. It stays, unless it fails a rule or a note names both pieces.
+
+Choose the best colours is not changed, and no check, score or verdict is.
+
+**The record.** `tests/fixes.json` was made again. No fix button differs (1,467 in 180 cases), and Choose the best colours is the same in all 180. Of the 819 presses of Keep this, fix the rest, 57 are as they were, 760 change fewer pieces, two as many and none more. The pieces that still fail after it are the same 221. These outfits are random and nearly all have something against them; `tests/keep.js` holds the quiet ones. `tests/flows.json` was made again too: the line beside the button has new words, and the one press of it on each window changes the trousers only, where it changed the shirt as well; both give "Good outfit". The steps after it carry that shirt.
+
+**Tests:** `tests/keep.js`, with quiet outfits, vivid trousers repeated at the neck and random outfits that can be worn, on three invented colourings; five faults put back are each caught, the code of 1.56 among them. `tests/vivid.js` still finds the same search with the echo's credit and without.
+
+**The register** gains three entries, the verdict's two lines read again in `js/suggest.js`: 203 bare numbers.

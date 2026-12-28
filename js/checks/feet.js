@@ -22,7 +22,8 @@
     // the same colour is a uniform, which "one colour, one piece" (colours.js) judges.
     // Only a repeat you chose is taken as intended: the fix search (suggest.js) scores every outfit it tries with
     // o.searching set, and then no repeat counts, so no fix, Choose the best colours or Keep this, fix the rest ever
-    // adds or changes a piece to earn this advice, nor keeps one for it (tests/vivid.js). Until 1.40 was finished,
+    // adds or changes a piece to earn this advice (tests/vivid.js). Keep this, fix the rest does keep a repeat that is
+    // there, whatever it earns (suggest.js, repeatsOf, 1.57). Until 1.40 was finished,
     // Keep the trousers put a royal blue pocket square with royal blue trousers.
     if (L.trousers && okc(L.trousers.mean)[1] >= PARAMS.trouserLoudC) {
       const tl = VC.hexToLab(L.trousers.mean);

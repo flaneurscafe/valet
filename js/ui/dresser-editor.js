@@ -22,7 +22,7 @@
       const why = DR.kindBlocked(k, t);
       return '<button type="button" role="radio" class="kind" data-kind="' + t.id + '" aria-checked="' + (t.id === cur.id) + '"' + (why ? ' disabled title="' + esc(why) + '"' : ' title="' + esc(DR.kindNote(t)) + '"') + '>' + t.name + '</button>';
     }).join('') + '</div><p class="ed-note kind-note">' + esc(DR.kindNote(cur)) + '</p>' : '';
-    const keepRow = '<div class="keep-row"><button type="button" class="btn small ghost ov-keep">Keep this, fix the rest</button><span class="ed-note">For a piece you own: Valet changes the other open pieces, and adds or removes a layer, to make it work. If nothing can, it says so.</span></div>';
+    const keepRow = '<div class="keep-row"><button type="button" class="btn small ghost ov-keep">Keep this, fix the rest</button><span class="ed-note">For a piece you own: Valet changes the other open pieces, or adds or removes a layer, where that mends a failure or a note. It leaves the rest. If nothing can make the piece work, it says so.</span></div>';
     // the cut that sets where the piece meets the next ): trousers' rise, a knit's length
     const CUTS = { trousers: { key: 'rise', label: 'Rise', opts: [['high', 'High: at the natural waist or above'], ['mid', 'Mid: a little below it'], ['low', 'Low: on the hips']], def: 'mid' },
       mid: { key: 'length', label: 'Length', opts: [['short', 'Short: to a high waistband (1930s)'], ['regular', 'Regular: over the waistband'], ['long', 'Long: to the hips']], def: 'regular' } };

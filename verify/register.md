@@ -9,7 +9,7 @@ Written by `node tools/register.js` from `register.json`: change that, not this.
 
 **A** is measured or a definition, **B** a published convention, **W** a working value of Valet's own, **A/W** a measured quantity with a working value as its threshold. **Open** means that the letter is in doubt, or that the page or a comment says another.
 
-301 entries: 9 A, 26 B, 259 W, 7 A/W. 27 are open. 180 are not stated in How it works.
+304 entries: 9 A, 26 B, 262 W, 7 A/W. 27 are open. 183 are not stated in How it works.
 
 ## Named, in PARAMS (`js/rules.js`)
 
@@ -292,6 +292,9 @@ What each is for is in its comment there.
 | `` return c.score < 0.7; }); }; `` | W | the list judges a colour by every check under 0.7. Note: a third line between a note (0.85) and a failure (0.5): a check from 0.7 to 0.85 is a note in the verdict and no mark in the list (AUDIT-2, item 5) | not stated |
 | `` (best[c.id] \|\| 0) + 0.05 `` | W | a colour is held to a check only when another does better by 0.05 | not stated |
 | `` issues[0].score < 0.5 ? 'out' : 'care' `` | W | the verdict's failure line, in the colour list | not stated |
+| `` return c.score < 0.85; }))]; `` | W | Keep this, fix the rest: the notes and failures weighed, the verdict's line | not stated |
+| `` c.score < 0.85 && E.kindOf(c) !== 'context' `` | W | Keep this, fix the rest: the notes and failures that can free a repeat, the verdict's line | not stated |
+| `` (c.score < 0.5 \|\| s.indexOf(keep) >= 0) `` | W | Keep this, fix the rest: a repeat that fails a rule is not kept, the verdict's failure line | not stated |
 | `` return x.score < 0.5; }).length; `` | W | the same, for what stays wrong | not stated |
 | `` fails: chk.filter(function (x) { return x.score < 0.5; }) `` | W | the same, for a suggestion | not stated |
 | `` ref.probs.filter(function (x) { return x.score < 0.5; }) `` | W | the same, for what no colour mends | not stated |
