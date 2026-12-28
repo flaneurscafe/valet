@@ -925,7 +925,35 @@ OFFERS = r"""async () => {
       $('#ovUndo').click(); await W(); if (JSON.stringify(V.state.outfit.shirt) !== at0) out.push(at + 'Undo does not bring it back');
     }
   }
-  if (!n.swap || !n.none || !n.lower || !n.sug || !n.collar) out.push('nothing offered: this proves nothing');
+  // the light-dark step under a contrast collar (1.59): the button beside it changes the collar, never the shirt, and the step is mended
+  { const o = V.state.outfit; o.tie.on = false; o.jacket.on = true;
+    for (const wear of ['Navy, White', 'Mid grey, Sky blue', 'Charcoal, White']) {
+      const [k, s] = wear.split(', '), at = 'step: ' + k + ' collar and jacket, ' + s + ' shirt: '; o.shirt.kind = 'shirt'; o.shirt.hex = hex(s); o.shirt.collarHex = hex(k); o.jacket.hex = hex(k); V.update(); await W();
+      const low = () => E.checkOutfit(VWARD.engineOutfit(), V.analysis).find(c => c.id === 'step' && c.score < 0.85), st = low(); if (!st) { out.push(at + 'the step is not held against it, so this proves nothing'); continue; }
+      const want = X.collarFor(VWARD.engineOutfit(), V.analysis, 'step'), li = $$('#tab-outfit li').find(l => /^Light-dark step/.test((l.querySelector('.ck-text') || l).textContent.trim()) || l.textContent.includes(st.text.slice(0, 60)));
+      const b = li && [...li.querySelectorAll('[data-c][data-f]')].find(b => / collar$|own colour$| shirt$/.test(b.textContent.trim()));
+      if (!!b !== !!want) { out.push(at + (b ? 'offers ' + b.textContent.trim() : li ? 'offers no collar' : 'the check is not on the page')); continue; }
+      if (!b) continue; n.step = (n.step || 0) + 1; b.click(); await W();
+      if (V.state.outfit.shirt.hex !== hex(s)) out.push(at + b.textContent.trim() + ' changed the shirt');
+      if (low()) out.push(at + 'the step is as it was after ' + b.textContent.trim());
+    }
+  }
+  // More colours (1.59): beside a clashing collar it opens the editor at the collar's colours, beside a clashing shirt at the top of the piece
+  { const o = V.state.outfit, seen = e => { const r = e.getBoundingClientRect(), q = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.top >= 0 && r.bottom <= innerHeight && !!q && (q === e || e.contains(q)); };
+    o.jacket.hex = hex('Mid grey'); o.trousers.hex = hex('Navy');
+    for (const [s, k] of [['White', 'Orange'], ['Tomato', '']]) {
+      const at = 'more: ' + s + ' shirt' + (k ? ', ' + k + ' collar: ' : ': '); o.shirt.hex = hex(s); if (k) o.shirt.collarHex = hex(k); else delete o.shirt.collarHex; V.update(); await W();
+      if ($('.ov-piece.open')) { $('.ov-piece.open .ov-pick').click(); await W(); }
+      const eo = VWARD.engineOutfit(), i = E.skinClashes(eo, V.analysis, E.checkOutfit(eo, V.analysis)).findIndex(c => c.slot === 'shirt' && c.collar === !!k), b = i < 0 ? null : $$('.ov-clash li')[i].querySelector('[data-act=open]');
+      if (!b) { out.push(at + 'no button, so this proves nothing'); continue; }
+      b.focus(); b.click(); await W();
+      const p = $('.ov-piece[data-k=shirt]'), any = p.querySelector('.collar-any'), row = any && any.closest('.kind-row'), there = () => k ? !!row && seen(any) && row.contains(document.activeElement) : Math.abs(p.getBoundingClientRect().top) < 90;
+      for (let t = 0; t < 150 && !there(); t++) await window.__settle.sleep(40);
+      if (!p.classList.contains('open')) out.push(at + 'the editor did not open');
+      if (!there()) out.push(at + (k ? 'the collar\'s colours are at ' + Math.round(any.getBoundingClientRect().top) + ' px of ' + innerHeight + ', with the keyboard on ' + (document.activeElement.className || document.activeElement.tagName) : 'the piece is at ' + Math.round(p.getBoundingClientRect().top) + ' px')); else n.more = (n.more || 0) + 1;
+    }
+  }
+  if (!n.swap || !n.none || !n.lower || !n.sug || !n.collar || !n.step || n.more !== 2 && !out.length) out.push('nothing offered: this proves nothing');
   return { out, n };
 }"""
 OFFERS_BROKEN = [
@@ -933,6 +961,9 @@ OFFERS_BROKEN = [
     ('a body colour for a clashing collar, as until 1.57', 'js/ui/dresser.js', 'c.collar ? X.collarFor(o, a) : X.offerFor', 'X.offerFor', 'collar'),
     ('the collar\'s colour given to the shirt', 'js/ui/dresser.js', "if (act === 'swap' && c.collar) {", "if (act === 'swap' && false) {", 'collar'),
     ('a clashing collar offered as trousers, as until 1.57', 'js/ui/dresser.js', "lower = !c.collar && c.kind", "lower = c.kind", 'collar'),
+    ('a body colour for the light-dark step, as until 1.58', 'js/dress.js', "const step = c.id === 'step'", "const step = false && c.id === 'step'", 'step'),
+    ('More colours beside a collar opening at the shirt, as until 1.58', 'js/ui/dresser.js', 'openAt(c.slot, c.collar);', 'openAt(c.slot, false);', 'more'),
+    ('More colours beside a collar without the keyboard', 'js/ui/dresser.js', "any).focus({ preventScroll: true });", "any);", 'more'),
     ('as trousers with the colour chosen for the old ones, as until 1.53', 'js/ui/dresser.js', '? X.lowerFor(o, a, c.slot) : null', '? best : null', 'lower'),
     ('fourteen suggestions cut before the fit, as until 1.53', 'js/ui/dresser-editor.js', "E.suggest(DR.engineOutfit(), a, k, 8, function (q) { q.j = fitS.judge(q.hex, q.name); return q.j.state !== 'out'; })", "E.suggest(DR.engineOutfit(), a, k, 14).map(function (q) { return Object.assign(q, { j: fitS.judge(q.hex, q.name) }); }).filter(function (q) { return q.j.state !== 'out'; }).slice(0, 8)", 'editor'),
 ]
@@ -949,7 +980,7 @@ async def offers(browser, ctx):
     def case(what, bad): part(f'The colours offered: {what}, ' + (f'{len(bad)} problems' if bad else 'as it should')); errs.extend(f'The colours offered, {what}: {b}' for b in bad[:12])
     lost = [w for w, f, a, b, kind in OFFERS_BROKEN if (INDEX.parent / f).read_text().count(a) != 1]
     jobs = await asyncio.gather(*[ask(view) for name, view in VIEWS], *[ask(VIEWS[0][1], (f, a, b)) for w, f, a, b, kind in ([] if lost else OFFERS_BROKEN)])
-    for (name, view), r in zip(VIEWS, jobs): case(f"{name}, {r['n']['swap']} to swap for ({r['n']['none']} none), {r['n'].get('collar', 0)} for a collar, {r['n']['lower']} as trousers ({r['n']['nolower']} none), {r['n']['sug']} suggested", r['out'])
+    for (name, view), r in zip(VIEWS, jobs): case(f"{name}, {r['n']['swap']} to swap for ({r['n']['none']} none), {r['n'].get('collar', 0)} for a collar, {r['n'].get('step', 0)} for a step at the collar, {r['n'].get('more', 0)} opened, {r['n']['lower']} as trousers ({r['n']['nolower']} none), {r['n']['sug']} suggested", r['out'])
     bad = [f'mutation check: nothing to change for {w}' for w in lost]
     for (w, f, a, b, kind), r in zip(OFFERS_BROKEN, jobs[2:]):
         if not any(x.startswith(kind + ':') for x in r['out']): bad.append(f"mutation check: {w} is not caught ({r['out'][:2]})")

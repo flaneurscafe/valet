@@ -91,8 +91,9 @@
      never mends it, and until 1.58 that was what the buttons offered. A colour mends it when the collar no longer clashes,
      no rule fails that another collar here would keep, and the verdict has no more failures, nor as many and more notes.
      Of those, first the ones that bend no rule another collar would keep; then the fewest failures and notes; then white, what such a collar nearly always is (js/checks/collar.js); then the shirt's own colour, which
-     makes it a plain collar again (own); then the least against it. */
-  function collarFor(eo, a) {
+     makes it a plain collar again (own); then the least against it.
+     id: a check that is read from the collar and must pass with the new one too: 'step', the light-dark step (1.59). */
+  function collarFor(eo, a, id) {
     if (!eo.shirt || !G.contrastCollar('shirt', eo.shirt)) return null;
     const f = E.fitFor(eo, a, 'collar'), now = E.verdict(E.checkOutfit(eo, a)), own = { hex: eo.shirt.hex, name: eo.shirt.name, own: true }, lib = window.VDATA.colours;
     const isOwn = function (h) { return h.toLowerCase() === own.hex.toLowerCase(); };
@@ -102,7 +103,7 @@
       const st = f.judge(c.hex, c.name).state;
       if (st === 'out') return;
       const t = E.withPiece(eo, 'collar', c.hex, c.name), checks = E.checkOutfit(t, a), v = E.verdict(checks);
-      if (v.fails > now.fails || v.fails === now.fails && v.warns > now.warns || E.skinClashes(t, a, checks).some(function (x) { return x.collar; })) return;
+      if (v.fails > now.fails || v.fails === now.fails && v.warns > now.warns || id && checks.some(function (x) { return x.id === id && x.score < 0.85; }) || E.skinClashes(t, a, checks).some(function (x) { return x.collar; })) return;
       const at = [st === 'ok' ? 0 : 1, v.fails, v.warns, Math.min(i, 2), E.penalty(checks)], j = best ? at.findIndex(function (x, m) { return x !== best.at[m]; }) : 0;
       if (!best || (j >= 0 && at[j] < best.at[j])) best = { at: at, c: c };
     });
@@ -176,8 +177,10 @@
       if (out.length >= 2 || !o[k] || locks[k] || !worn(o, k)) return;
       // a clash of the contrast collar is mended at the collar; the body gets its own fix only when it clashes too (1.58)
       const mine = c.id === 'face' && k === 'shirt' && c.parts ? c.parts.filter(function (x) { return x.slot === 'shirt'; }) : [];
-      if (mine.some(function (x) { return x.collar; })) {
-        const cb = collarFor(eo, ctx.a);
+      // the light-dark step is read from a contrast collar, so no colour of the body mends it (1.59)
+      const step = c.id === 'step' && k === 'shirt' && !!G.contrastCollar('shirt', o.shirt);
+      if (step || mine.some(function (x) { return x.collar; })) {
+        const cb = collarFor(eo, ctx.a, step ? 'step' : null);
         if (cb) out.push({ label: cb.own ? 'A collar in the shirt\'s own colour' : 'Try a ' + cb.name + ' collar', hex: cb.hex, slot: k, apply: function (o) { return wearCollar(o, cb); } });
         if (out.length >= 2 || !mine.some(function (x) { return !x.collar; })) return;
       }

@@ -9,7 +9,7 @@ Written by `node tools/register.js` from `register.json`: change that, not this.
 
 **A** is measured or a definition, **B** a published convention, **W** a working value of Valet's own, **A/W** a measured quantity with a working value as its threshold. **Open** means that the letter is in doubt, or that the page or a comment says another.
 
-304 entries: 9 A, 26 B, 262 W, 7 A/W. 27 are open. 183 are not stated in How it works.
+305 entries: 9 A, 26 B, 263 W, 7 A/W. 27 are open. 184 are not stated in How it works.
 
 ## Named, in PARAMS (`js/rules.js`)
 
@@ -316,6 +316,7 @@ What each is for is in its comment there.
 | Code | Letter | What it is | How it works |
 |---|---|---|---|
 | `` c.score >= 0.85 && !(c.id === 'pecho' `` | W | the verdict's note line: a passing check needs no fix | not stated |
+| `` x.id === id && x.score < 0.85 `` | W | the collar for the light-dark step: the step must pass with it, the verdict's note line | not stated |
 | `` Math.min(9, Math.round(pat.scale * 2.2 * 10) / 10) `` | W | a larger pattern to offer: 2.2 times, up to 9 cm | not stated |
 | `` small: 1.5, medium: 4, large: 9 `` | W | a smaller pattern to offer, by the garment's limit | not stated |
 | `` \|\| 1.5; `` | W | the same, when the garment gives no limit | not stated |

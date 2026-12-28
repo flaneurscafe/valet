@@ -225,6 +225,7 @@
     {"file":"js/suggest.js","code":"c < now - 0.1","letter":"W","what":"Keep this, fix the rest adds or takes off a piece only for a gain of 0.1","page":false},
     {"file":"js/suggest.js","code":"c.score < 0.5 && (c.slots || []).indexOf(keep) >= 0","letter":"W","what":"the failure line, for the piece kept","page":false},
     {"file":"js/dress.js","code":"c.score >= 0.85 && !(c.id === 'pecho'","letter":"W","what":"the verdict's note line: a passing check needs no fix","page":false},
+    {"file":"js/dress.js","code":"x.id === id && x.score < 0.85","letter":"W","what":"the collar for the light-dark step: the step must pass with it, the verdict's note line","page":false,"move":"noteLine"},
     {"file":"js/dress.js","code":"Math.min(9, Math.round(pat.scale * 2.2 * 10) / 10)","letter":"W","what":"a larger pattern to offer: 2.2 times, up to 9 cm","page":false},
     {"file":"js/dress.js","code":"small: 1.5, medium: 4, large: 9","letter":"W","what":"a smaller pattern to offer, by the garment's limit","page":false},
     {"file":"js/dress.js","code":"|| 1.5;","letter":"W","what":"the same, when the garment gives no limit","page":false},

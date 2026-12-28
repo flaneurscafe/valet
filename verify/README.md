@@ -886,3 +886,17 @@ Choose the best colours is not changed, and no check, score or verdict is.
 **The change.** After pressing a link the check waits until the section is where the link should bring it: its own scroll margin from the top of the window, or as far down as the page scrolls. The limit is 15 s a link; then it says which link, where the section is and where it should be. Only when the section is there does it ask, as before, whether the heading can be seen, and it says what is in front of it. Under the same held-up browser it finds nothing wrong in 46 links.
 
 **Mutation checks** (in the run, on the phone's window): the sections brought under the tabs, as until 1.51; a heading that cannot be seen; a link that leads nowhere; a link that stops half way. Each must be found, with the right message. A scroll that rests for half a second on its way must not be taken for a fault. No page file changes.
+
+## 1.59: the light-dark step under a contrast collar, and More colours (2026-12-28)
+
+**The faults** (seen while 1.58 was built). The light-dark step is read from a contrast collar, but "Try … shirt" under it offered another colour for the shirt's body, which left the step as it was: 86 of 86 on the demo. And "More colours" beside a clashing collar opened the shirt's editor at its top, where the colours are the shirt's.
+
+**The change.** Under the step, with a contrast collar, the button offers a collar. `collarFor` in `js/dress.js` chooses it as in 1.58, and the step must also pass with it: no clash of the collar with the skin, no rule broken that another collar would keep, no worse verdict; then those that bend no rule, the fewest failures and notes, white, the shirt's own colour, the rest. When none mends the step there is no button for the shirt. "More colours" beside a clashing collar opens the editor at the row "Collar colour", with the keyboard on the collar's present colour. For every other piece it opens as before. No check, score or verdict changes.
+
+**The record.** `tests/fixes.json` (180 cases, 1,467 fixes, 999 presses) and `tests/flows.json` (170 steps) are as they were.
+
+**Tests.** `tests/offers.js`, full size: on the 738 outfits with a contrast collar, all with a jacket and every third with the jacket in the collar's colour, the step is held against 369 (267 fail). White mends 102, the shirt's own colour 158, another collar 109; none is left without. "No button" is tested on 43 more with a library of only the colours that do not mend it. Four faults put back are each caught, the code of 1.58 among them. `tools/smoke.py --offers`, on both windows: the button changes the collar, not the shirt, and the step passes; More colours brings the collar's colours into view beside a collar, and the top of the piece beside a shirt. Three faults put back are each caught.
+
+**The register** gains one entry, the verdict's note line read again in `js/dress.js`: 204 bare numbers.
+
+**Seen, not changed:** a collar chosen in the shirt's own colour is stored as a colour of its own. When the shirt then changes, it stays behind and becomes a contrast collar: on a white shirt with the collar set to White, under a stone jacket, "Try Sky blue shirt" leaves the step as it was (0.65), where a plain collar goes with the shirt (1).

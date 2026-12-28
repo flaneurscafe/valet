@@ -157,9 +157,16 @@
           snapshot(true); piece('trousers').hex = piece(c.slot).hex; piece('trousers').pat = { type: 'solid' };
           S().outfit.locks[c.slot] = false; piece(c.slot).hex = b.dataset.hex;
           commit('Moved ' + c.name + ' below the belt as trousers, and gave the ' + c.piece + ' ' + DR.api.nameOf(b.dataset.hex) + '.');
-        } else if (act === 'open') { open = c.slot; DR.tab = 'colour'; render(); const el = $('.ov-piece[data-k="' + c.slot + '"]'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        } else if (act === 'open') { open = c.slot; DR.tab = 'colour'; render(); openAt(c.slot, c.collar); }
       });
     });
+  }
+  /* The piece's editor, just opened, brought into view: from its top, or for a contrast collar at the row of the collar's
+     own colours, with the keyboard there too (1.59; the list further down is the shirt's). */
+  function openAt(slot, collar) {
+    const el = $('.ov-piece[data-k="' + slot + '"]'), any = collar && el ? $('.collar-any', el) : null, row = any && any.closest('.kind-row');
+    if (row) { ($('.collar-col[aria-checked=true]', row) || any).focus({ preventScroll: true }); row.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    else if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   // near the face, the Palette's word on a colour that hangs on a check
   function doubtWord(hex, k) { const d = G.NEAR.indexOf(k) >= 0 ? window.VAPP.doubtOf(hex) : null; return window.VAPP.doubtMark(d); }
