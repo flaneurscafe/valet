@@ -13,13 +13,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Valet — dressing from theory</title>
 <meta name="description" content="Valet: a browser tool that works out which colours suit you from colour science and tailoring theory, and charts an outfit's lightness against your own colouring. Nothing leaves your browser.">
-<link rel="stylesheet" href="css/valet.css?v=1.55">
+<link rel="stylesheet" href="css/valet.css?v=1.56">
 </head>
 <body>
 <header class="masthead">
   <div class="brand">
     <h1>Valet</h1>
-    <p class="tagline">Dressing from theory, not from cases <button type="button" class="ver" id="verTag" title="What Valet is and how to use it">v1.55</button></p>
+    <p class="tagline">Dressing from theory, not from cases <button type="button" class="ver" id="verTag" title="What Valet is and how to use it">v1.56</button></p>
   </div>
   <div class="season-bar"><span class="flabel" id="seasonLabel">Season</span>
     <div class="seg" id="season" role="radiogroup" aria-labelledby="seasonLabel">
@@ -700,7 +700,7 @@
           <ul>
             <li><strong>Struck through:</strong> it would make a rule fail. At the face that includes every tier 3 and 4 colour; below the belt it does not.</li>
             <li><strong>"!":</strong> it would bend a rule, for example a second deliberate colour.</li>
-            <li><strong>Unmarked:</strong> it keeps every rule as well as any colour could.</li>
+            <li><strong>Unmarked, or under Works here in the Outfit editor:</strong> it makes no rule fail, and bends none enough for a mark, where another colour would do better. It can still bring a small note in the verdict that another colour would not, about the socks for example.</li>
           </ul>
           <p>A colour is blamed only for what it causes. If two other pieces already clash, no choice for this garment can mend that, so nothing is struck out on that account and the problem is named separately. The marks change when you select another piece or place, because the rules differ by place. A shirt has to make a light-dark step with the jacket; a tie has to stand clear of the shirt; trousers have to separate from the top; shoes should be no lighter than the trousers. Nothing is hidden: seeing what is ruled out, and reading why, is how the rules become your own.</p>
           </details>
@@ -1014,6 +1014,7 @@
             <li>Until 1.53, while the piece worn broke or bent a rule, its own ✕ or "!" stood on every colour of the list open under it, also on those that work there. The line above the list, the crossed-out colours and every verdict were right.</li>
             <li>Until 1.54 the Dresser's buttons that offer a colour took the best-ranked few and then looked whether any of them works in its place, or did not look. So "Try …" and Suggested for this outfit could be missing or short although a colour works, and "Swap for …" and "… as trousers instead" could offer one that breaks another rule. Since 1.54 the colours that work are chosen first. When none does, "Swap for …" offers one that only bends a rule, then one that leaves fewer rules broken than now, or nothing.</li>
             <li>Until 1.55 the Dresser's colour list stood in the library's order, with every colour that breaks or bends a rule marked among those that work. Since 1.55 it is sorted by what each colour would do to the outfit: Works here first and open, then one folded group for each rule that colours would bend, then those that would break one. No verdict changed.</li>
+            <li>Until 1.56 the mark on a piece in the Dresser could stay as it was after a daylight test was recorded or cleared, while the verdict beside it had changed. And this page said that a colour that works here keeps every rule as well as any colour could, though it can bring a small note that another would not.</li>
             <li>Up to version 1.16 half the high-contrast band was enough for the outfit's range.</li>
             <li>Up to version 1.16 dark trousers under a pale top hid a tonal top in the outfit's contrast.</li>
             <li>Until 1.29 a light-dark step under 80% of the face's bound failed, so a white shirt under a light grey knit, which the Style Guide recommends, was "One fix away" on most faces.</li>
@@ -1288,7 +1289,7 @@
         <summary>What it cannot do</summary>
         <p>A colour reading from a photo is only as good as the light it was taken in. Numbers cannot see one shoulder lower than the other, feel how a cloth hangs, or know how a house cuts its sizes, so the sizes are ranges to take into a fitting room, not a replacement for one. And it covers everyday dress, from casual to evening; the codes of black tie, white tie and morning dress are not checked. How it works, section 1, says more.</p>
       </details>
-      <p class="small muted">Version 1.55. Proportion and Fit are still being refined: their numbers are tailoring rules and survey averages, so treat them as a starting point and trust a garment that fits you.</p>
+      <p class="small muted">Version 1.56. Proportion and Fit are still being refined: their numbers are tailoring rules and survey averages, so treat them as a starting point and trust a garment that fits you.</p>
       <div class="wl-foot" id="welcomeFoot"></div>
       <div class="ov-actions">
         <button type="button" class="btn" id="welcomeStart">Set my colouring</button>
@@ -1325,51 +1326,51 @@
 </div>
 
 <div id="printCard" class="print-card" aria-hidden="true"></div>
-<script src="js/colour.js?v=1.55"></script>
-<script src="js/vision.js?v=1.55"></script>
-<script src="js/patterns.js?v=1.55"></script>
-<script src="js/measure-art.js?v=1.55"></script>
-<script src="js/data.js?v=1.55"></script>
-<script src="js/garments.js?v=1.55"></script>
-<script src="js/rules.js?v=1.55"></script>
-<script src="js/engine.js?v=1.55"></script>
-<script src="js/checks/skin.js?v=1.55"></script>
-<script src="js/checks/contrast.js?v=1.55"></script>
-<script src="js/checks/frame.js?v=1.55"></script>
-<script src="js/checks/colours.js?v=1.55"></script>
-<script src="js/checks/feet.js?v=1.55"></script>
-<script src="js/checks/square.js?v=1.55"></script>
-<script src="js/checks/accents.js?v=1.55"></script>
-<script src="js/checks/pattern.js?v=1.55"></script>
-<script src="js/checks/hat.js?v=1.55"></script>
-<script src="js/checks/whole.js?v=1.55"></script>
-<script src="js/checks/collar.js?v=1.55"></script>
-<script src="js/checks/lines.js?v=1.55"></script>
-<script src="js/checks/accessories.js?v=1.55"></script>
-<script src="js/suggest.js?v=1.55"></script>
-<script src="js/outfit.js?v=1.55"></script>
-<script src="js/dress.js?v=1.55"></script>
-<script src="js/study.js?v=1.55"></script>
-<script src="js/closet.js?v=1.55"></script>
-<script src="js/chart.js?v=1.55"></script>
-<script src="js/body.js?v=1.55"></script>
-<script src="js/proportion.js?v=1.55"></script>
-<script src="js/fit.js?v=1.55"></script>
-<script src="js/ui/why.js?v=1.55"></script>
-<script src="js/ui/photos.js?v=1.55"></script>
-<script src="js/ui/closet.js?v=1.55"></script>
-<script src="js/ui/dresser.js?v=1.55"></script>
-<script src="js/ui/dresser-saved.js?v=1.55"></script>
-<script src="js/ui/dresser-editor.js?v=1.55"></script>
-<script src="js/ui/dresser-acc.js?v=1.55"></script>
-<script src="js/ui/dresser-card.js?v=1.55"></script>
-<script src="js/ui/core.js?v=1.55"></script>
-<script src="js/ui/you.js?v=1.55"></script>
-<script src="js/ui/palette.js?v=1.55"></script>
-<script src="js/ui/chart-host.js?v=1.55"></script>
-<script src="js/ui/fit.js?v=1.55"></script>
-<script src="js/ui/shape.js?v=1.55"></script>
-<script src="js/ui/main.js?v=1.55"></script>
-<script src="js/ui/mobile.js?v=1.55"></script>
+<script src="js/colour.js?v=1.56"></script>
+<script src="js/vision.js?v=1.56"></script>
+<script src="js/patterns.js?v=1.56"></script>
+<script src="js/measure-art.js?v=1.56"></script>
+<script src="js/data.js?v=1.56"></script>
+<script src="js/garments.js?v=1.56"></script>
+<script src="js/rules.js?v=1.56"></script>
+<script src="js/engine.js?v=1.56"></script>
+<script src="js/checks/skin.js?v=1.56"></script>
+<script src="js/checks/contrast.js?v=1.56"></script>
+<script src="js/checks/frame.js?v=1.56"></script>
+<script src="js/checks/colours.js?v=1.56"></script>
+<script src="js/checks/feet.js?v=1.56"></script>
+<script src="js/checks/square.js?v=1.56"></script>
+<script src="js/checks/accents.js?v=1.56"></script>
+<script src="js/checks/pattern.js?v=1.56"></script>
+<script src="js/checks/hat.js?v=1.56"></script>
+<script src="js/checks/whole.js?v=1.56"></script>
+<script src="js/checks/collar.js?v=1.56"></script>
+<script src="js/checks/lines.js?v=1.56"></script>
+<script src="js/checks/accessories.js?v=1.56"></script>
+<script src="js/suggest.js?v=1.56"></script>
+<script src="js/outfit.js?v=1.56"></script>
+<script src="js/dress.js?v=1.56"></script>
+<script src="js/study.js?v=1.56"></script>
+<script src="js/closet.js?v=1.56"></script>
+<script src="js/chart.js?v=1.56"></script>
+<script src="js/body.js?v=1.56"></script>
+<script src="js/proportion.js?v=1.56"></script>
+<script src="js/fit.js?v=1.56"></script>
+<script src="js/ui/why.js?v=1.56"></script>
+<script src="js/ui/photos.js?v=1.56"></script>
+<script src="js/ui/closet.js?v=1.56"></script>
+<script src="js/ui/dresser.js?v=1.56"></script>
+<script src="js/ui/dresser-saved.js?v=1.56"></script>
+<script src="js/ui/dresser-editor.js?v=1.56"></script>
+<script src="js/ui/dresser-acc.js?v=1.56"></script>
+<script src="js/ui/dresser-card.js?v=1.56"></script>
+<script src="js/ui/core.js?v=1.56"></script>
+<script src="js/ui/you.js?v=1.56"></script>
+<script src="js/ui/palette.js?v=1.56"></script>
+<script src="js/ui/chart-host.js?v=1.56"></script>
+<script src="js/ui/fit.js?v=1.56"></script>
+<script src="js/ui/shape.js?v=1.56"></script>
+<script src="js/ui/main.js?v=1.56"></script>
+<script src="js/ui/mobile.js?v=1.56"></script>
 </body>
 </html>

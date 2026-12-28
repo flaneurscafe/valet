@@ -24,6 +24,7 @@ Run from the project folder:          python tools/smoke.py
                                       python tools/smoke.py --words    (only the words beside a colour and the reasons they open; --page too)
                                       python tools/smoke.py --offers   (only the colours the Dresser offers; --page too)
                                       python tools/smoke.py --sorted   (only the colour list by reason; --page too)
+                                      python tools/smoke.py --marks    (only the pieces' marks after a daylight test; --page too)
                                       python tools/smoke.py --how      (only the links to the sections of How it works; --page too)
                                       python tools/smoke.py --erase --firefox   (the same in Firefox; python -m playwright install firefox)
 Exit code 1 if there was an error, or the page never finished (tools/settle.py).
@@ -54,6 +55,7 @@ HOW_ONLY = '--how' in sys.argv
 WORDS_ONLY = '--words' in sys.argv
 OFFERS_ONLY = '--offers' in sys.argv
 SORTED_ONLY = '--sorted' in sys.argv
+MARKS_ONLY = '--marks' in sys.argv
 FIREFOX = '--firefox' in sys.argv
 SKIP = r'/delete|remove|clear|reset|import|export|print|save|photo|undo|start over/i'
 
@@ -1003,6 +1005,49 @@ async def by_reason(browser, ctx):
     case(f'{len(SORTED_BROKEN)} faults put back are caught', bad)
     return errs
 
+# The mark on a piece (1.56) follows every daylight test: a shirt in a colour whose mark the test moves is worn, the Dresser is
+# looked at, the test recorded on the You tab with its own control, the Dresser looked at again, the test cleared, and once more.
+# Each time every row says what the engine says of its piece now, and the shirt's mark must have moved, or the case proves nothing.
+MARKS = r"""() => { const f = VWARD.engineOutfit(), a = VENGINE.analyseProfile(VENGINE.seasonProfile(VAPP.state)), out = [], state = r => r.classList.contains('st-out') ? 'out' : r.classList.contains('st-care') ? 'care' : 'ok';
+  let shirt = null; document.querySelectorAll('.ov-piece:not(.off)').forEach(r => { const k = r.dataset.k; if (!f[k]) return; const j = VENGINE.fitFor(f, a, k).judge(f[k].hex, f[k].name), s = state(r); if (k === 'shirt') shirt = s;
+    if (s !== j.state || (r.title || '') !== (j.why || '')) out.push(`${k} is marked ${s}, and the engine says ${j.state}`); });
+  return { out, shirt }; }"""
+MARK_CASES = [('undertone', 'cool', 'Camel'), ('clarity', 'clear', 'Cobalt'), ('clarity', 'soft', 'Royal blue'), ('paleTest', 'blends', 'Stone')]
+MARKS_BROKEN = [
+    ('the reading left out of the key', "key === statusKey && statusOf === a", "key === statusKey"),
+    ('the four fields that stood for the reading until 1.56', "key = JSON.stringify(o);\n    if (key === statusKey && statusOf === a)", "key = JSON.stringify(o) + '|' + a.contrast + '|' + a.lean + '|' + a.redness + '|' + a.underEye;\n    if (key === statusKey)"),
+]
+async def marks(browser, ctx):
+    errs = []; page = serve(INDEX.parent); src = (INDEX.parent / 'js/ui/dresser.js').read_text()
+    async def ask(change=None):
+        c = await browser.new_context(**ctx); pg = await c.new_page(); bad = []
+        pg.on('pageerror', lambda e: errs.append('error: ' + str(e)) if not change else None)
+        if change: await pg.route('**/js/ui/dresser.js*', lambda r: r.fulfill(content_type='text/javascript', body=src.replace(*change)))
+        await pg.add_init_script("Object.defineProperty(window, 'Worker', { value: undefined }); if (!localStorage.length) { localStorage.setItem('valet.welcome.v1', '1'); localStorage.setItem('valet.start.v1', '1'); localStorage.setItem('valet.profile.v1', " + json.dumps(json.dumps(MAN)) + "); }")
+        await arm(pg); await pg.goto(page + '#outfit'); await settled(pg, 'the Dresser', skin=False)
+        async def tab(t): await pg.evaluate("t => document.querySelector('.tabs [data-tab=' + t + ']').click()", t); await settled(pg, t, skin=False)
+        async def look(what):
+            await tab('outfit'); r = await pg.evaluate(MARKS); bad.extend(f'{x} ({what})' for x in r['out']); return r['shirt']
+        for test, result, colour in MARK_CASES:
+            await pg.evaluate("n => { const c = VDATA.colours.find(c => c.name === n), o = VAPP.state.outfit; o.shirt.hex = c.hex; o.shirt.pat = { type: 'solid' }; VAPP.update(); }", colour)
+            first = await look(f'{colour}, before'); await tab('you'); await pg.select_option('#' + test, result); await settled(pg, test, skin=False)
+            if await pg.evaluate("t => VAPP.state[t]", test) != result: bad.append(f'{test}: {result} was not recorded')
+            then = await look(f'{colour}, {test} recorded: {result}'); await tab('you'); await pg.select_option('#' + test, ''); await settled(pg, test, skin=False)
+            if await pg.evaluate("t => VAPP.state[t]", test): bad.append(f'{test} was not cleared')
+            last = await look(f'{colour}, {test} cleared')
+            if not change and first == then: bad.append(f'{colour}: {test} does not move its mark, so this proves nothing')
+            if not change and first != last: bad.append(f'{colour}: the mark is {last} after the test is cleared, {first} before it')
+        await c.close(); return bad
+    def case(what, bad): part(f'The marks on the pieces: {what}, ' + (f'{len(bad)} problems' if bad else 'as it should')); errs.extend(f'The marks on the pieces, {what}: {b}' for b in bad[:12])
+    lost = [w for w, a, b in MARKS_BROKEN if src.count(a) != 1]
+    jobs = await asyncio.gather(ask(), *[ask((a, b)) for w, a, b in ([] if lost else MARKS_BROKEN)])
+    case(f'{len(MARK_CASES)} daylight tests recorded and cleared', jobs[0])
+    bad = [f'mutation check: nothing to change for {w}' for w in lost]
+    for (w, a, b), r in zip(MARKS_BROKEN, jobs[1:]):
+        for t in dict.fromkeys(t for t, v, n in MARK_CASES):
+            if not any(f', {t} recorded' in x for x in r): bad.append(f'mutation check: {w} is not caught by {t}')
+    case(f'{len(MARKS_BROKEN)} faults put back are caught by every test', bad)
+    return errs
 async def headings(pg, name):
     errs = []; done = lambda: settled(pg, name + ', How it works', skin=False)
     # How it works: every link in the contents shows its section from the heading, below the tabs (1.52)
@@ -1113,11 +1158,11 @@ async def main():
     async with async_playwright() as p:
         b = await (p.firefox if FIREFOX else p.chromium).launch()
         if not SUMMER_ONLY:   # on one window only: nothing in the first two depends on the width
-            for only, c, view in [(PAIRS_ONLY, pair_face, 0), (ERASE_ONLY, erasing, 0), (SLICES_ONLY, slicing, 1), (CARD_ONLY, card, 0), (BOXES_ONLY, boxes, 0), (WORDS_ONLY, words, 0), (OFFERS_ONLY, offers, 0), (SORTED_ONLY, by_reason, 0)]:
-                if not only and (PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY or WORDS_ONLY or OFFERS_ONLY or SORTED_ONLY or HOW_ONLY): continue
+            for only, c, view in [(PAIRS_ONLY, pair_face, 0), (ERASE_ONLY, erasing, 0), (SLICES_ONLY, slicing, 1), (CARD_ONLY, card, 0), (BOXES_ONLY, boxes, 0), (WORDS_ONLY, words, 0), (OFFERS_ONLY, offers, 0), (SORTED_ONLY, by_reason, 0), (MARKS_ONLY, marks, 0)]:
+                if not only and (PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY or WORDS_ONLY or OFFERS_ONLY or SORTED_ONLY or MARKS_ONLY or HOW_ONLY): continue
                 try: errs += await c(b, VIEWS[view][1])
                 except NotSettled as e: errs.append(str(e))
-        for name, ctx in [] if PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY or WORDS_ONLY or OFFERS_ONLY or SORTED_ONLY else VIEWS:
+        for name, ctx in [] if PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY or WORDS_ONLY or OFFERS_ONLY or SORTED_ONLY or MARKS_ONLY else VIEWS:
             if HOW_ONLY:
                 c = await b.new_context(**ctx); pg = await c.new_page(); await arm(pg); await pg.goto(PAGE); await settled(pg, 'opening the page', skin=False); await pg.evaluate(NO_WINDOWS); errs += await headings(pg, name); await c.close(); continue
             errs += await run(b, name, ctx)

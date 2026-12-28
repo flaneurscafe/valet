@@ -9,7 +9,9 @@
        inside a group the library's order stands;
      - a colour's place depends on the rest of the outfit only: with other colours worn in the piece itself, plain or
        patterned, every list is the same.
-   Mutation checks: four faults must each be caught. */
+   And the page's sentence on such a colour (How it works, What still works here) is true of the same lists: no rule fails
+   or bends enough for a mark where another colour does better, and some bring a small note that another would not (1.56).
+   Mutation checks: six faults must each be caught. */
 'use strict';
 const list = require('./list'), size = require('./size');
 global.window = {};
@@ -70,6 +72,28 @@ const MUT = [
   ['the notes in no order', again(gs => { const c = gs.filter(x => /^care-/.test(x.id)).reverse(); return [gs[0]].concat(c, gs.filter(x => x.id === 'out')); })],
   ['an empty Works here left out', again(gs => gs.filter(g => g.colours.length))]
 ];
-let caught = 0; MUT.forEach(([what, f]) => { if (problems(f).bad.length) caught++; else bad.push('mutation check: "' + what + '" is not caught'); });
+/* The sentence, from the checks themselves: every colour of the library worn in the piece, on some of the lists. */
+const HTML = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8'), context = c => E.kindOf(c) === 'context';
+const lists = cases.filter((c, i) => i % 4 === 0).map(c => {
+  const all = D.colours.map(q => ({ q, ch: E.checkOutfit(E.withPiece(c.o, c.k, q.hex, q.name), c.a).filter(x => !context(x)) }));
+  const short = (ch, id) => ch.filter(x => x.id === id && x.score < 0.7).reduce((s, x) => s + (1 - x.score) * (x.n || 1), 0), small = (ch, id) => ch.some(x => x.id === id && x.score >= 0.7 && x.score < 0.85);
+  return { c, all, ids: [...new Set(all.flatMap(z => z.ch.map(x => x.id)))], short, small };
+});
+function sentence(html, byReason) {
+  const out = []; let works = 0, notes = 0;
+  const li = (html.match(/<li><strong>Unmarked[\s\S]*?<\/li>/) || [''])[0].replace(/<[^>]*>/g, '');
+  lists.forEach(z => { const ok = new Set(byReason(z.c.fit, D.colours, z.c.o[z.c.k].hex)[0].colours.map(q => q.name));
+    z.ids.forEach(id => { const best = Math.min(...z.all.map(x => z.short(x.ch, id))), free = z.all.some(x => !z.small(x.ch, id));
+      z.all.forEach(x => { if (!ok.has(x.q.name)) return; works++; if (z.short(x.ch, id) > best + 0.05 && x.ch.some(y => y.id === id && y.score < 0.7 && !z.all.every(v => v.ch.some(u => u.id === id && u.text === y.text)))) out.push('outfit ' + z.c.i + ', ' + z.c.k + ': ' + x.q.name + ' is under Works here, and ' + id + ' bends where another colour does better'); if (free && z.small(x.ch, id)) notes++; }); }); });
+  if (!works) out.push('the sentence: no colour works in any list, so this proves nothing');
+  if (!/makes no rule fail, and bends none enough for a mark, where another colour would do better/.test(li)) out.push('the page does not say what Works here keeps');
+  if (notes && !/can still bring a small note in the verdict that another colour would not/.test(li)) out.push('the page does not say that a colour that works can bring a small note: ' + notes + ' do');
+  if (!notes) out.push('the page speaks of small notes, and no colour brings one');
+  return { out, notes };
+}
+const told = sentence(HTML, X.byReason); told.out.forEach(x => bad.push(x));
+[['the sentence as it stood until 1.56', HTML.replace(/<li><strong>Unmarked[\s\S]*?<\/li>/, '<li><strong>Unmarked:</strong> it keeps every rule as well as any colour could.</li>'), X.byReason],
+  ['a colour that bends a rule under Works here, for the sentence', HTML, MUT[1][1]]].forEach(([w, h, f]) => MUT.push([w, null, () => sentence(h, f).out.length]));
+let caught = 0; MUT.forEach(([what, f, own]) => { if (own ? own() : problems(f).bad.length) caught++; else bad.push('mutation check: "' + what + '" is not caught'); });
 console.log('byreason: ' + n.lists + ' lists of ' + D.colours.length + ' colours, ' + n.notes + ' groups with a note, ' + n.out + ' that break a rule, ' + n.none + ' lists where nothing works; ' + n.others + ' with another colour worn there, the same; ' + caught + ' of ' + MUT.length + ' faults caught; ' + bad.length + ' problems');
 if (bad.length) { list.show('the colour list by reason', bad, 12); process.exit(1); }

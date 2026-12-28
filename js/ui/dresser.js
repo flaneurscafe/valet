@@ -59,9 +59,10 @@
      the marks on the colour swatches (fitFor), for the colour the piece already has. A piece is
      flagged only when another colour in its place would do better, so a problem between two
      pieces flags both, and one that no colour here can mend flags neither. Recomputed whenever
-     anything in the outfit changes, so a piece that becomes a problem because of another change
-     says so on its own row. */
-  let statusKey = '', statusVal = {};
+     anything in the outfit or in the reading changes, so a piece that becomes a problem because of another
+     change says so on its own row. V.analysis is a new object after every change of it, a daylight test recorded or
+     cleared among them; until 1.56 four of its fields stood for it, and the tests move others. */
+  let statusKey = '', statusOf = /** @type {any} */ (null), statusVal = {};
   /* How every library colour would sit in piece k (E.fitFor), worked out once per outfit and reading: the rows, the
      clash list and the open editor ask for the same ones (1.54). V.analysis is a new object after every change of it. */
   let fitsKey = '', fitsOf = /** @type {any} */ (null), fits = /** @type {any} */ ({});
@@ -72,11 +73,11 @@
   }
   function status() {
     const a = DR.api.analysis(); if (!a) return {};
-    const o = engineOutfit(), key = JSON.stringify(o) + '|' + a.contrast + '|' + a.lean + '|' + a.redness + '|' + a.underEye;
-    if (key === statusKey) return statusVal;
+    const o = engineOutfit(), key = JSON.stringify(o);
+    if (key === statusKey && statusOf === a) return statusVal;
     const out = {};
     PIECES.forEach(function (p) { if (o[p.key]) out[p.key] = fitOf(p.key, a, o).judge(o[p.key].hex, o[p.key].name); });
-    statusKey = key; statusVal = out;
+    statusKey = key; statusOf = a; statusVal = out;
     return out;
   }
   // The row line and class for one piece's status.

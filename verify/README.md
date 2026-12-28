@@ -809,3 +809,13 @@ Until 1.52 the Skin, Hair and Eyes boxes on the You tab started from the photo's
 **`trouserLoudC`** is recorded as W, 0.145, with the range 0.125 to 0.165. The range is the author's judgement of the comparison images. Of the 800 outfits of `tests/regression.js`, the note falls on 91 at 0.125, 64 at 0.135, 47 at 0.145, 32 at 0.155 and 23 at 0.165.
 
 **Mutation checks:** fifteen faults, each caught: a value, a letter or a name changed in `PARAMS`; a new bare number in a check; the ankle's 35, the assumed white of the eye and a verdict line changed; an entry taken out; a letter changed, unknown or without a source; the page's words changed; a table's first words changed; a new file in `js/`; `register.md` out of date.
+
+## 1.56: the pieces' marks, and the sentence on Works here (2026-12-27)
+
+**The fault** (the second audit, on the way). `status` in `js/ui/dresser.js` kept the pieces' marks between redraws by the outfit and four fields of the reading: contrast, lean, redness and under the eyes. The daylight tests move others. So after a test was recorded or cleared, a piece kept its old mark while the verdict beside it was new: a Camel shirt after "I am cool", Cobalt after "I carry clear colour", Royal blue after "I suit soft colour", Stone after "It blends". The outfit card takes its marks from the same place. Anything else that leaves the four fields as they are had the same fault, such as the end of the background check of a photo's skin range.
+
+**The change.** The marks are kept by the reading itself, which is a new object after every change, as the colour list's already were. No rule, score or verdict changes.
+
+**The sentence.** How it works said of a colour that works here that "it keeps every rule as well as any colour could". It does for failures and for marks (scores under 0.7), not for small notes (0.7 to 0.85): 22% of those colours bring one that another would not (AUDIT-2, item 5). The page now says so. The groups are unchanged.
+
+**Tests:** `tools/smoke.py --marks` records and clears each test with its own control on the page and compares every row with the engine; the code of 1.55 and a key without the reading are each caught by every test. `tests/byreason.js` checks both halves of the sentence on the lists themselves; the old sentence, and a colour that bends a rule put under Works here, are caught.
