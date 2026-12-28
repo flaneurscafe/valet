@@ -866,3 +866,15 @@ Choose the best colours is not changed, and no check, score or verdict is.
 **Tests:** `tests/keep.js`, with quiet outfits, vivid trousers repeated at the neck and random outfits that can be worn, on three invented colourings; five faults put back are each caught, the code of 1.56 among them. `tests/vivid.js` still finds the same search with the echo's credit and without.
 
 **The register** gains three entries, the verdict's two lines read again in `js/suggest.js`: 203 bare numbers.
+
+## 1.58: a contrast collar that clashes (2026-12-27)
+
+**The fault** (the second audit). When only a shirt's contrast collar clashed with the skin, "Swap for" in the verdict and "Try" under the check offered another colour for the shirt. The collar stayed, and so did the clash: 8 cases of 8. "As trousers instead" was offered for a collar too.
+
+**The change.** `collarFor` in `js/dress.js` tries every library colour and the shirt's own as the collar. One mends it when the collar no longer clashes, it breaks no rule that another collar would keep, and the verdict has no more failures, nor as many and more notes. First come those that bend no rule another would keep, then the fewest failures and notes, then white, then the shirt's own colour (a plain collar again), then the rest. When none mends it there is no button. The shirt keeps its colour; it is offered a colour of its own only when it clashes as well. No check, score or verdict changes.
+
+**The record.** `tests/fixes.json` (180 cases) and `tests/flows.json` (170 steps) are as they were: none of their outfits has a contrast collar that clashes.
+
+**Tests:** `tests/offers.js` tries every collar on 738 outfits with a contrast collar, on three invented colourings and three occasions. In 149 the collar clashes, in 48 of them the shirt too; white mends 65 and the shirt's own colour 84, and none is left without. So "no button" is tested with small libraries of colours that all fail to mend it. Six faults put back are each caught, the code of 1.57 among them. `tools/smoke.py --offers` presses the button on both windows and undoes it; three faults put back are each caught.
+
+**Seen, not changed:** the light-dark step is read from the collar too, and "Try … shirt" under it still offers a colour for the shirt's body, which cannot mend it: 86 of 86 on the demo (two shirts, four jackets, 82 collars).

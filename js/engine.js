@@ -1369,7 +1369,7 @@
     return !face ? [] : face.parts.map(function (x) {
       const L = look(o[x.slot]), collar = !!x.collar;
       return { slot: x.slot, name: collar ? o.shirt.collarName || x.hex.toUpperCase() : L.name, piece: collar ? 'shirt collar' : G.kind(x.slot, o[x.slot]).name.toLowerCase(),
-        tier: x.tier, hex: x.hex, reasons: skinReasons(x.hex, p), patterned: !collar && L.pat.type !== 'solid', summed: x.hex === L.mean, kind: x.kind, warm: scoreCached(x.hex, p).temperature > 0 };
+        tier: x.tier, hex: x.hex, collar: collar, reasons: skinReasons(x.hex, p), patterned: !collar && L.pat.type !== 'solid', summed: x.hex === L.mean, kind: x.kind, warm: scoreCached(x.hex, p).temperature > 0 };
     });
   }
 

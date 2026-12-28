@@ -142,12 +142,15 @@
     $$('#ovVerdict [data-cl]').forEach(function (b) {
       const c = clashes[+b.dataset.cl], act = b.dataset.act;
       if (act === 'swap' && b.dataset.hex) {
-        b.addEventListener('pointerenter', function () { DR.api.preview(c.slot, { hex: b.dataset.hex }); });
+        b.addEventListener('pointerenter', function () { DR.api.preview(c.slot, c.collar ? { collarHex: b.dataset.hex } : { hex: b.dataset.hex }); });
         b.addEventListener('pointerleave', function () { DR.api.preview(null); });
       }
       b.addEventListener('click', function () {
         DR.api.preview(null);
-        if (act === 'swap') {
+        if (act === 'swap' && c.collar) {   // the collar alone: the shirt keeps its colour (1.58)
+          snapshot(true); S().outfit.locks[c.slot] = false;
+          commit('Swapped the ' + what(c) + '. ' + X.wearCollar(S().outfit, { hex: b.dataset.hex, name: DR.api.nameOf(b.dataset.hex), own: b.dataset.own === '1' }));
+        } else if (act === 'swap') {
           snapshot(true); S().outfit.locks[c.slot] = false; piece(c.slot).hex = b.dataset.hex;
           commit('Swapped the ' + what(c) + ' for ' + DR.api.nameOf(b.dataset.hex) + '.');
         } else if (act === 'lower') {
@@ -174,8 +177,8 @@
     // a warning only when a piece fails; notes are read with the verdict they stand in, which is announced anyway
     const hard = clashes.some(function (c) { return c.kind === 'fail'; });
     return '<div class="ov-clash' + (hard ? '" role="alert"' : ' to-note"') + '><p class="cl-h">' + (hard ? 'Against your skin' : 'At your face, to note') + '</p><ul>' + clashes.map(function (c, i) {
-      const best = X.offerFor(o, a, c.slot, fitOf(c.slot, a, o));
-      const soft = c.kind !== 'fail', lower = c.kind !== 'small' && c.slot !== 'trousers' && !locks.trousers && o.trousers && !c.patterned ? X.lowerFor(o, a, c.slot) : null;
+      const best = c.collar ? X.collarFor(o, a) : X.offerFor(o, a, c.slot, fitOf(c.slot, a, o));
+      const soft = c.kind !== 'fail', lower = !c.collar && c.kind !== 'small' && c.slot !== 'trousers' && !locks.trousers && o.trousers && !c.patterned ? X.lowerFor(o, a, c.slot) : null;
       const r = c.reasons.length ? c.reasons.join('; ') : 'weak against your colouring', why = c.kind === 'skin' ? 'as read, ' + r : r;
       const ghost = soft ? ' ghost' : '';   // nothing to mend in a note, so no button is pressed on the reader
       return '<li class="' + (soft ? 'soft' : '') + '"><span class="d" style="background:' + c.hex + '"></span><span class="cl-t">' +
@@ -185,7 +188,7 @@
         (SOFT_SAY[c.kind] || '') +
         (c.patterned ? (c.summed ? ' Judged by the colour the pattern adds up to from a step away.' : ' Judged by the better of its two colours.') : '') + '</span>' +
         '<span class="cl-act">' +
-        (best ? '<button type="button" class="btn small' + ghost + '" data-cl="' + i + '" data-act="swap" data-hex="' + best.hex + '"><span class="dd" style="background:' + best.hex + '"></span>' + (locks[c.slot] ? 'Unlock and swap for ' : 'Swap for ') + esc(best.name) + '</button>' : '') +
+        (best ? '<button type="button" class="btn small' + ghost + '" data-cl="' + i + '" data-act="swap"' + (best.own ? ' data-own="1"' : '') + ' data-hex="' + best.hex + '"><span class="dd" style="background:' + best.hex + '"></span>' + (locks[c.slot] ? 'Unlock and swap for ' : 'Swap for ') + (best.own ? 'the shirt\'s own colour' : esc(best.name)) + '</button>' : '') +
         (lower ? '<button type="button" class="btn small ghost" data-cl="' + i + '" data-act="lower" data-hex="' + lower.hex + '">Wear ' + esc(c.name) + ' as trousers instead</button>' : '') +
         '<button type="button" class="btn small ghost" data-cl="' + i + '" data-act="open">More colours</button>' +
         '</span></span></li>';

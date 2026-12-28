@@ -38,6 +38,7 @@
 
   function withPiece(o, slot, hex, name) {
     const n = Object.assign({}, o);           // keeps the occasion, accessories and study flag too
+    if (slot === 'collar') { n.shirt = Object.assign({}, o.shirt, { collarHex: hex, collarName: name || hex }); return n; }   // the shirt's contrast collar (1.58)
     n[slot] = Object.assign({}, o[slot], { hex: hex, name: name || hex });
     return n;
   }

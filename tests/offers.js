@@ -12,8 +12,11 @@
      - Swap for: a colour that works when there is one, else one that only bends a rule, else one with which fewer
        rules fail, else no button;
      - as trousers: no more rules fail than now, and neither the trousers nor the new colour above them breaks a rule
-       that another colour would keep (the new colour may when fewer rules fail).
-   Mutation checks: the code of 1.53 put back at each place, and four smaller faults, must each be caught. */
+       that another colour would keep (the new colour may when fewer rules fail);
+     - a contrast collar that clashes with the skin (1.58): what mends it is a colour for the collar, one with which it no
+       longer clashes and the verdict is no worse, and the shirt's body stays; no colour only when none does that. The body gets
+       a colour only when it clashes too.
+   Mutation checks: the code of 1.53 put back at each place, that of 1.57 for the collar, and nine smaller faults, must each be caught. */
 'use strict';
 const list = require('./list'), fs = require('fs'), path = require('path');
 global.window = {};
@@ -91,8 +94,52 @@ function problems(which, use) {
   });
   return { bad, n };
 }
-const REAL = { fixesFor: X.fixesFor, editorList, offerFor: X.offerFor, lowerFor: X.lowerFor };
-const { bad, n } = problems({ try: 1, list: 1, swap: 1, lower: 1 }, REAL);
+
+/* Contrast collars: every library colour as the collar of three shirts in turn, on the three colourings and occasions, at the
+   full size; a part of them before a commit. Every colour a collar may have is tried: the library's and the shirt's own. */
+const collars = []; for (let i = 0, m = size.n(41, 738); i < m; i++) {
+  const p = PROFILES[i % 3], o = O.normOutfit(null), c = D.colours[(i * 5 + Math.floor(i / 82)) % 82]; o.locks = {}; o.occasion = ['smart', 'casual', 'business'][Math.floor(i / 3) % 3];
+  o.shirt.kind = 'shirt'; o.shirt.pat = { type: 'solid' }; o.shirt.hex = D.colours.find(q => q.name === ['White', 'Sky blue', 'Orange'][Math.floor(i / 9) % 3]).hex; o.shirt.collarHex = c.hex; o.jacket.on = i % 2 === 0; o.tie.on = i % 4 === 0;
+  collars.push({ i, name: c.name, o, p, a: E.analyseProfile(E.seasonProfile(p)) });
+}
+const LIB = D.colours;
+function collarProblems(use) {
+  const r = collarPass(use, collars);
+  /* The whole library always holds a collar that mends it, so "nothing to offer" is met with a library of the colours that
+     do not (those that clash too, or leave more against the outfit), on a shirt whose own colour clashes as well. */
+  try {
+    collars.slice(0, size.n(41, 246)).forEach((c, i) => {
+      const o = JSON.parse(JSON.stringify(c.o)); o.shirt.hex = LIB.find(q => q.name === ['Orange', 'Tomato', 'Cobalt'][i % 3]).hex;
+      const eo = O.engineOutfit(o, c.p, nameOf), was = E.checkOutfit(eo, c.a), v0 = E.verdict(was); if (!E.skinClashes(eo, c.a, was).some(x => x.collar)) return;
+      D.colours = LIB.filter(q => { const t = E.withPiece(eo, 'collar', q.hex, q.name), ch = E.checkOutfit(t, c.a), v = E.verdict(ch); return E.skinClashes(t, c.a, ch).some(x => x.collar) || v.fails > v0.fails || v.fails === v0.fails && v.warns > v0.warns; });
+      const s = collarPass(use, [Object.assign({}, c, { o })]); D.colours = LIB; s.bad.forEach(b => r.bad.push('a small library, ' + b)); r.n.few = (r.n.few || 0) + s.n.collar; r.n.none += s.n.none;
+    });
+  } finally { D.colours = LIB; }
+  return r;
+}
+function collarPass(use, of) {
+  const bad = [], n = { collar: 0, both: 0, own: 0, white: 0, other: 0, bends: 0, none: 0 };
+  of.forEach(c => {
+    const say = t => bad.push('collar ' + c.i + ', ' + c.name + ': ' + t), eo = O.engineOutfit(c.o, c.p, nameOf), checks = E.checkOutfit(eo, c.a), cl = E.skinClashes(eo, c.a, checks), now = E.verdict(checks);
+    if (!cl.some(x => x.collar)) return;
+    n.collar++; const body = cl.some(x => x.slot === 'shirt' && !x.collar), b = use.collarFor(eo, c.a); if (body) n.both++;
+    const f = E.fitFor(eo, c.a, 'collar'), mends = h => { const t = E.withPiece(eo, 'collar', h, nameOf(h)), v = E.verdict(E.checkOutfit(t, c.a)); return f.judge(h, nameOf(h)).state !== 'out' && !E.skinClashes(t, c.a).some(x => x.collar) && (v.fails < now.fails || v.fails === now.fails && v.warns <= now.warns); };
+    if (!b) { n.none++; const w = D.colours.map(q => q.hex).concat(eo.shirt.hex).find(mends); if (w) say('no collar offered, though ' + nameOf(w) + ' works'); }
+    else { if (!mends(b.hex)) say(b.name + ' is offered, and does not mend it'); if (f.judge(b.hex, b.name).state !== 'ok') { n.bends++; const w = D.colours.map(q => q.hex).concat(eo.shirt.hex).find(h => mends(h) && f.judge(h, nameOf(h)).state === 'ok'); if (w) say(b.name + ' bends a rule, though ' + nameOf(w) + ' keeps every one'); } if (!!b.own !== same(b.hex, eo.shirt.hex)) say('the shirt\'s own colour is not said as that'); n[b.own ? 'own' : b.name === 'White' ? 'white' : 'other']++; }
+    const fixes = use.fixesFor(checks.find(x => x.id === 'face'), { o: c.o, a: c.a, nameOf, profile: c.p }), forBody = fixes.filter(x => /^Try .* shirt$/.test(x.label));
+    if (!body && forBody.length) say('"' + forBody[0].label + '" for a clash of the collar alone');
+    if (b) {
+      const o2 = JSON.parse(JSON.stringify(c.o)), was = o2.shirt.hex; if (!fixes[0]) { say('no fix under the check'); return; }
+      fixes[0].apply(o2); const e2 = O.engineOutfit(o2, c.p, nameOf);
+      if (o2.shirt.hex !== was) say('the fix changes the shirt'); if (E.skinClashes(e2, c.a).some(x => x.collar)) say('the fix leaves the collar clashing: ' + fixes[0].label);
+      if (b.own && o2.shirt.collarHex) say('a collar in the shirt\'s own colour is kept as a contrast collar');
+    }
+  });
+  return { bad, n };
+}
+const REAL = { collarFor: X.collarFor, fixesFor: X.fixesFor, editorList, offerFor: X.offerFor, lowerFor: X.lowerFor };
+const { bad, n } = problems({ try: 1, list: 1, swap: 1, lower: 1 }, REAL), col = collarProblems(REAL); bad.push(...col.bad);
+['collar', 'both', 'own', 'white', 'none'].forEach(k => { if (!col.n[k]) bad.push('no contrast collar of "' + k + '": this proves nothing about it'); });
 ['try', 'none', 'short', 'swap', 'noswap', 'bends', 'fewer', 'lower', 'nolower'].forEach(k => { if (!n[k]) bad.push('no case of "' + k + '": this proves nothing about it'); });
 
 /* js/dress.js with a fault put back, run beside the real one. */
@@ -111,7 +158,16 @@ const MUT = [
   ['as trousers: a colour that breaks a rule, counted against the outfit half changed', { lower: 1 }, () => ({ lowerFor: dressWith('best = offerFor(low, a, k, null, now);', 'best = offerFor(low, a, k);').lowerFor })],
   ['as trousers: the trousers not asked about', { lower: 1 }, () => ({ lowerFor: dressWith(" || E.fitFor(then, a, 'trousers').judge(x.hex, x.name).state === 'out'", '').lowerFor })]
 ];
+const COLLAR = [
+  ['a body colour for the collar, as until 1.57', () => ({ collarFor: (eo, a) => X.offerFor(eo, a, 'shirt'), fixesFor: dressWith("mine.some(function (x) { return x.collar; })", 'false').fixesFor })],
+  ['the collar not asked whether it still clashes', () => { const w = dressWith(" || E.skinClashes(t, a, checks).some(function (x) { return x.collar; })", '').collarFor; return { collarFor: (eo, a) => { const x = w(eo, a); return x && x.own ? { hex: eo.shirt.hex, name: eo.shirt.name, own: true } : x; } }; }],
+  ['a collar that bends a rule before one that keeps them all', () => ({ collarFor: dressWith("[st === 'ok' ? 0 : 1, v.fails, v.warns,", "[st === 'ok' ? 1 : 0, v.fails, v.warns,").collarFor })],
+  ['a collar with more notes', () => ({ collarFor: dressWith(' || v.fails === now.fails && v.warns > now.warns', '').collarFor })],
+  ['never a collar', () => ({ collarFor: () => null })],
+  ["the shirt's own colour kept as a contrast", () => ({ fixesFor: dressWith('if (c.own) delete o.shirt.collarHex; else o.shirt.collarHex = c.hex;', 'o.shirt.collarHex = c.hex;').fixesFor })]
+];
 let caught = 0;
+COLLAR.forEach(([what, make]) => { const r = collarProblems(Object.assign({}, REAL, make())); if (process.env.SHOW) console.log(what, r.bad.length, r.bad[0]); if (r.bad.length) caught++; else bad.push('mutation check: "' + what + '" is not caught'); });
 MUT.forEach(([what, which, make]) => { const r = problems(which, Object.assign({}, REAL, make())); if (r.bad.length) caught++; else bad.push('mutation check: "' + what + '" is not caught'); });
-console.log('offers: ' + cases.length + ' outfits; Try ' + n.try + ' (none works: ' + n.none + '); ' + n.lists + ' lists of suggestions (' + n.short + ' under eight); Swap for ' + n.swap + ' that work, ' + n.bends + ' that bend a rule, ' + n.fewer + ' with fewer failures, ' + n.noswap + ' none; as trousers ' + n.lower + ' (none: ' + n.nolower + '); ' + caught + ' of ' + MUT.length + ' faults caught; ' + bad.length + ' problems');
+console.log('offers: ' + cases.length + ' outfits; Try ' + n.try + ' (none works: ' + n.none + '); ' + n.lists + ' lists of suggestions (' + n.short + ' under eight); Swap for ' + n.swap + ' that work, ' + n.bends + ' that bend a rule, ' + n.fewer + ' with fewer failures, ' + n.noswap + ' none; as trousers ' + n.lower + ' (none: ' + n.nolower + '); ' + col.n.collar + ' contrast collars that clash (the shirt too: ' + col.n.both + '), mended by ' + col.n.white + ' white, ' + col.n.own + ' in the shirt\'s own colour, ' + col.n.other + ' other (' + col.n.bends + ' bend a rule where none keeps them all); ' + col.n.few + ' more with a small library, ' + col.n.none + ' of them with none to offer; ' + caught + ' of ' + (MUT.length + COLLAR.length) + ' faults caught; ' + bad.length + ' problems');
 if (bad.length) { list.show('the colours offered', bad, 12); process.exit(1); }

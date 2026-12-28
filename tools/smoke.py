@@ -909,11 +909,30 @@ OFFERS = r"""async () => {
       if (got.some(h => f.judge(h, '').state === 'out')) out.push('editor: ' + at + 'suggests a colour that breaks a rule');
     }
   }
-  if (!n.swap || !n.none || !n.lower || !n.sug) out.push('nothing offered: this proves nothing');
+  // a contrast collar (1.58): the button gives it another colour, the shirt keeps its own, nothing is offered as trousers, and Undo brings it back
+  { const o = V.state.outfit; o.tie.on = false; o.jacket.on = true; o.jacket.hex = hex('Mid grey'); o.trousers.hex = hex('Navy');
+    for (const wear of ['White, Orange', 'Sky blue, Tomato', 'Navy, Orange']) {
+      const [s, k] = wear.split(', '), at = 'collar: ' + wear + ' collar: '; o.shirt.kind = 'shirt'; o.shirt.hex = hex(s); o.shirt.collarHex = hex(k); V.update(); await W();
+      const at0 = JSON.stringify(V.state.outfit.shirt), eo = VWARD.engineOutfit(), cl = E.skinClashes(eo, V.analysis, E.checkOutfit(eo, V.analysis)), i = cl.findIndex(c => c.collar), want = X.collarFor(eo, V.analysis), li = $$('.ov-clash li')[i];
+      if (i < 0) { out.push(at + 'does not clash, so this proves nothing'); continue; }
+      const b = li.querySelector('[data-act=swap]'); if (li.querySelector('[data-act=lower]')) out.push(at + 'the collar is offered as trousers');
+      if ((b ? b.dataset.hex : null) !== (want ? want.hex : null)) { out.push(at + 'offered ' + (b ? b.textContent : 'nothing') + ', not ' + (want ? want.name : 'nothing')); continue; }
+      if (!b) continue; n.collar = (n.collar || 0) + 1; b.click(); await W();
+      const x = V.state.outfit.shirt, e2 = VWARD.engineOutfit();
+      if (x.hex !== hex(s)) out.push(at + 'the shirt changed too');
+      if ((x.collarHex || x.hex).toLowerCase() !== want.hex.toLowerCase() || want.own && x.collarHex) out.push(at + 'the collar is ' + x.collarHex + ', not ' + want.name);
+      if (E.skinClashes(e2, V.analysis, E.checkOutfit(e2, V.analysis)).some(c => c.collar)) out.push(at + 'still clashes after ' + b.textContent);
+      $('#ovUndo').click(); await W(); if (JSON.stringify(V.state.outfit.shirt) !== at0) out.push(at + 'Undo does not bring it back');
+    }
+  }
+  if (!n.swap || !n.none || !n.lower || !n.sug || !n.collar) out.push('nothing offered: this proves nothing');
   return { out, n };
 }"""
 OFFERS_BROKEN = [
     ('Swap for without asking whether it fits, as until 1.53', 'js/ui/dresser.js', 'X.offerFor(o, a, c.slot, fitOf(c.slot, a, o))', 'E.suggest(o, a, c.slot, 1)[0]', 'swap'),
+    ('a body colour for a clashing collar, as until 1.57', 'js/ui/dresser.js', 'c.collar ? X.collarFor(o, a) : X.offerFor', 'X.offerFor', 'collar'),
+    ('the collar\'s colour given to the shirt', 'js/ui/dresser.js', "if (act === 'swap' && c.collar) {", "if (act === 'swap' && false) {", 'collar'),
+    ('a clashing collar offered as trousers, as until 1.57', 'js/ui/dresser.js', "lower = !c.collar && c.kind", "lower = c.kind", 'collar'),
     ('as trousers with the colour chosen for the old ones, as until 1.53', 'js/ui/dresser.js', '? X.lowerFor(o, a, c.slot) : null', '? best : null', 'lower'),
     ('fourteen suggestions cut before the fit, as until 1.53', 'js/ui/dresser-editor.js', "E.suggest(DR.engineOutfit(), a, k, 8, function (q) { q.j = fitS.judge(q.hex, q.name); return q.j.state !== 'out'; })", "E.suggest(DR.engineOutfit(), a, k, 14).map(function (q) { return Object.assign(q, { j: fitS.judge(q.hex, q.name) }); }).filter(function (q) { return q.j.state !== 'out'; }).slice(0, 8)", 'editor'),
 ]
@@ -930,7 +949,7 @@ async def offers(browser, ctx):
     def case(what, bad): part(f'The colours offered: {what}, ' + (f'{len(bad)} problems' if bad else 'as it should')); errs.extend(f'The colours offered, {what}: {b}' for b in bad[:12])
     lost = [w for w, f, a, b, kind in OFFERS_BROKEN if (INDEX.parent / f).read_text().count(a) != 1]
     jobs = await asyncio.gather(*[ask(view) for name, view in VIEWS], *[ask(VIEWS[0][1], (f, a, b)) for w, f, a, b, kind in ([] if lost else OFFERS_BROKEN)])
-    for (name, view), r in zip(VIEWS, jobs): case(f"{name}, {r['n']['swap']} to swap for ({r['n']['none']} none), {r['n']['lower']} as trousers ({r['n']['nolower']} none), {r['n']['sug']} suggested", r['out'])
+    for (name, view), r in zip(VIEWS, jobs): case(f"{name}, {r['n']['swap']} to swap for ({r['n']['none']} none), {r['n'].get('collar', 0)} for a collar, {r['n']['lower']} as trousers ({r['n']['nolower']} none), {r['n']['sug']} suggested", r['out'])
     bad = [f'mutation check: nothing to change for {w}' for w in lost]
     for (w, f, a, b, kind), r in zip(OFFERS_BROKEN, jobs[2:]):
         if not any(x.startswith(kind + ':') for x in r['out']): bad.append(f"mutation check: {w} is not caught ({r['out'][:2]})")
