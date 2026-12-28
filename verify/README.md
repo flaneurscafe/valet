@@ -830,7 +830,7 @@ Until 1.52 the Skin, Hair and Eyes boxes on the You tab started from the photo's
 
 Mutation checks: nine faults planted in the two records; the winter skin put back in summer; and in the fixes replay 16 faults planted in one outfit, which must be 16 differences (the two early returns put back give 1 and 15).
 
-**The comparison.** The same 1,600 outfits, judged by the code of each release on 17 faces: the demo in winter, summer and autumn, the demo in summer with marked redness, a deep skin, twelve of the grid's word skins. The owner's profile, in three seasons, was read at run time on 1.44, 1.45, 1.46, 1.52, 1.53 and 1.56.
+**The comparison.** The same 1,600 outfits, judged by the code of each release on 17 faces: the demo in winter, summer and autumn, the demo in summer with marked redness, a deep skin in winter, twelve of the grid's word skins in winter. (108 more faces were added on 28 December: see "What the comparison covers" below.) The owner's profile, in three seasons, was read at run time on 1.44, 1.45, 1.46, 1.52, 1.53 and 1.56.
 
 | step | the old 800 | the 800 that can be worn |
 |---|---|---|
@@ -848,6 +848,34 @@ On the owner's profile no verdict, count or score changes in any step, on either
 - **1.45, "no failure becomes a note, so no score and no verdict moves"** (above, best tier at the neck). It was measured on the grid, the demo and the owner's profile, none of which has marked redness. With marked redness in summer, a tie, scarf or cravat too close to the skin failed on 1.44 and is a note since 1.45 (0.3 → 0.6), because another skin in the photo's range would carry it: 4 of the old outfits, 2 of the new. No title changes. It is what 1.45 meant to do, a clash that hangs on the exact skin being a note, so nothing is wrong in the result, only in the sentence. The old test could not see it: its marked redness in summer had winter's skin.
 - **1.46, 4 verdicts of 88 outfits:** right for the old 800. On outfits that can be worn it is 8 titles of 99.
 - **How it works, section 3, "across the 800 recorded outfits it changes no verdict"** (the eyes' lean left out): holds on both sets, counts included.
+
+**What the comparison covers** (2026-12-28). The first pass judged the grid in winter only, where the summer changes of 1.45 and 1.46 cannot show. The other seasons and the photo skins were added. Every face below was judged on all thirteen releases, on the old 800 outfits and on the 800 that can be worn:
+
+| skins | winter | spring | summer | autumn | summer, marked redness |
+|---|---|---|---|---|---|
+| the demo (a photo, with white paper) | yes | no | yes | yes | yes, with a deep under-eye |
+| one deep skin | yes | no | no | no | no |
+| 12 of the grid's 60 word skins: six skins from very fair to very deep, each with the demo's hair and with dark hair | yes | yes | yes | yes | yes |
+| 12 of the grid's 228 photo skins, no paper: six skins from L* 20 to 84, each with the demo's hair and with dark hair | yes | yes | yes | yes | yes |
+
+That is 125 faces. The owner's profile is apart: three seasons, six of the releases, counts only. **Not covered:** the rest of the grid, marked redness outside summer, and a summer skin that is "same as winter" or the wearer's own (the grid's is the estimate).
+
+What the 108 added faces show, old 800 / the 800 that can be worn, summed over the twelve faces of a row:
+
+| step | 12 word skins | 12 photo skins |
+|---|---|---|
+| 1.44 → 1.45 | nothing, words included | summer: 428 / 401 scores, autumn: 456 / 424, no title and no count |
+| the same, summer with marked redness | nothing | the counts of 48 / 16, no title |
+| 1.45 → 1.46, summer | 0 / 2 titles, the counts of 131 / 137 more | no title, the counts of 27 / 22 |
+| the same, autumn | no title, the counts of 28 / 18 | no title, the counts of 2 / 12 |
+| the same, summer with marked redness | no title, the counts of 116 / 118 | no title, the counts of 27 / 22 |
+| 1.46 → 1.52, six steps | nothing, words included | nothing, words included |
+| 1.52 → 1.53 | words only | words only |
+| 1.53 → 1.56 | nothing, words included | nothing, words included |
+
+In winter and spring only 1.53 changes anything, and only words.
+
+**1.45's sentence is still the only claim that fails**, and again only with marked redness in summer. On the photo skins 64 failures at the neck became notes (0.3 → 0.6), on 8 of the 12 faces. In 30 of them the outfit has one failure less. In the other 34 the new note is the third about colour, so "Colours that fight" now fails (section 9), and the outfit has as many failures as before and one note more. Both follow the rules as the page states them. 1.46 claimed its figures for the demo and the owner's profile only, and they hold there. No release from 1.47 to 1.56 changes a verdict, a count or a score on any face here.
 
 ## 1.57: Keep this, fix the rest (2026-12-27)
 
