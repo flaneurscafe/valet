@@ -878,3 +878,11 @@ Choose the best colours is not changed, and no check, score or verdict is.
 **Tests:** `tests/offers.js` tries every collar on 738 outfits with a contrast collar, on three invented colourings and three occasions. In 149 the collar clashes, in 48 of them the shirt too; white mends 65 and the shirt's own colour 84, and none is left without. So "no button" is tested with small libraries of colours that all fail to mend it. Six faults put back are each caught, the code of 1.57 among them. `tools/smoke.py --offers` presses the button on both windows and undoes it; three faults put back are each caught.
 
 **Seen, not changed:** the light-dark step is read from the collar too, and "Try … shirt" under it still offers a colour for the shirt's body, which cannot mend it: 86 of 86 on the demo (two shirts, four jackets, 82 collars).
+
+## The links of How it works, waited for by place (2026-12-28)
+
+**The fault, in the test only.** `tools/smoke.py` took 60 ms without movement for the end of a smooth scroll. On a busy machine a scroll can stand still for longer half way. The first release run on 1.54 failed so, on one link of 23 on the phone's window; the second passed. With the browser's drawing process held up again and again, the old check calls 18 of 23 links broken on the wide window and 22 of 23 on the phone's, on a page where all are right.
+
+**The change.** After pressing a link the check waits until the section is where the link should bring it: its own scroll margin from the top of the window, or as far down as the page scrolls. The limit is 15 s a link; then it says which link, where the section is and where it should be. Only when the section is there does it ask, as before, whether the heading can be seen, and it says what is in front of it. Under the same held-up browser it finds nothing wrong in 46 links.
+
+**Mutation checks** (in the run, on the phone's window): the sections brought under the tabs, as until 1.51; a heading that cannot be seen; a link that leads nowhere; a link that stops half way. Each must be found, with the right message. A scroll that rests for half a second on its way must not be taken for a fault. No page file changes.

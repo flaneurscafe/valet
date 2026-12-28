@@ -1067,21 +1067,55 @@ async def marks(browser, ctx):
             if not any(f', {t} recorded' in x for x in r): bad.append(f'mutation check: {w} is not caught by {t}')
     case(f'{len(MARKS_BROKEN)} faults put back are caught by every test', bad)
     return errs
-async def headings(pg, name):
-    errs = []; done = lambda: settled(pg, name + ', How it works', skin=False)
-    # How it works: every link in the contents shows its section from the heading, below the tabs (1.52)
+# How it works: every link in the contents shows its section from the heading, below the tabs (1.52). The scroll is smooth, and on a
+# busy machine it can stand still half way (28 December: one false failure in a release run), so the check waits until the section is where
+# the link should bring it: its own scroll margin from the top, or as far as the page scrolls. After HOW_LIMIT ms it says where it is
+# instead. Only then does it ask whether the heading can be seen there.
+HOW_LIMIT = 15000
+ARRIVED = r"""async ([h, limit]) => {
+  const s = document.querySelector(h), root = document.scrollingElement, px = v => parseFloat(v) || 0, t0 = performance.now();
+  const want = px(getComputedStyle(s).scrollMarginTop) + px(getComputedStyle(root).scrollPaddingTop);
+  for (;;) {
+    const top = s.getBoundingClientRect().top, end = root.scrollTop >= root.scrollHeight - root.clientHeight - 1;
+    if (Math.abs(top - want) < 2 || end && top > want) break;
+    if (performance.now() - t0 > limit) return `not brought into place: after ${limit / 1000} s the section is ${Math.round(top)} px from the top, not ${Math.round(want)}`;
+    await window.__settle.sleep(30);
+  }
+  const e = s.matches('h2,h3') ? s : s.querySelector('h2,h3') || s, r = e.getBoundingClientRect(), at = document.elementFromPoint(r.left + 5, r.top + 3);
+  return r.top > -1 && r.top < innerHeight && at && (at === e || e.contains(at)) ? '' : 'the heading is hidden' + (at && !e.contains(at) ? ' behind ' + (at.id ? '#' + at.id : at.className ? '.' + String(at.className).split(' ')[0] : at.tagName.toLowerCase()) : '');
+}"""
+async def follow(pg, what, only=None, limit=HOW_LIMIT):
+    """Presses the links of the contents; returns how many there are and what is wrong, by link."""
+    done = lambda: settled(pg, what, skin=False); wrong = {}
     await pg.evaluate("document.querySelector('.tabs [data-tab=how]').click()"); await done()
-    hid = []; links = await pg.evaluate("() => [...document.querySelectorAll('#howToc a[href^=\"#\"]')].map(a => a.getAttribute('href'))")
-    for h in links:
+    links = await pg.evaluate("() => [...document.querySelectorAll('#howToc a[href^=\"#\"]')].map(a => a.getAttribute('href'))")
+    for h in only or links:
         await pg.evaluate("h => document.querySelector('#howToc a[href=\"' + h + '\"]').click()", h); await done()
-        for _ in range(40):   # a smooth scroll is still moving
-            y = await pg.evaluate("() => scrollY"); await pg.wait_for_timeout(60)
-            if y == await pg.evaluate("() => scrollY"): break
-        ok = await pg.evaluate("h => { const s = document.querySelector(h), e = s.matches('h2,h3') ? s : s.querySelector('h2,h3') || s, r = e.getBoundingClientRect(), at = document.elementFromPoint(r.left + 5, r.top + 3); return r.top > -1 && r.top < innerHeight && !!at && (at === e || e.contains(at)); }", h)
-        if not ok: hid.append(h)
-    if hid or len(links) < 20: errs.append(f'{name}: How it works: {len(hid)} of {len(links)} links hide the heading: ' + ', '.join(hid[:5]))
-    part(f'{name}: How it works, {len(links)} links to a section, {len(hid)} with the heading hidden')
-    return errs
+        w = await pg.evaluate(ARRIVED, [h, limit])
+        if w: wrong[h] = w
+    return len(links), wrong
+async def headings(pg, name):
+    n, wrong = await follow(pg, name + ', How it works')
+    part(f'{name}: How it works, {n} links to a section, {len(wrong)} that do not show its heading')
+    return ([f'{name}: How it works: only {n} links in the contents'] if n < 20 else []) + [f'{name}: How it works: the link to {h}: {w}' for h, w in wrong.items()]
+# The check itself, on the phone's window, where the tabs stay at the top: what it must find, and a slow scroll it must not take for a fault
+HOW_BROKEN = [
+    ('sections brought under the tabs, as until 1.51', "document.head.insertAdjacentHTML('beforeend', '<style>#tab-how [id] { scroll-margin-top: 0 !important; }</style>')", 'the heading is hidden'),
+    ('a heading that cannot be seen', "document.querySelectorAll('#howArticle h2').forEach(e => { e.style.visibility = 'hidden'; })", 'the heading is hidden'),
+    ('a link that leads nowhere', "Element.prototype.scrollIntoView = function () {}", 'not brought into place'),
+    ('a link that stops half way', "{ const to = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = function () { const y = scrollY; to.call(this, { block: 'start' }); scrollTo(0, (y + scrollY) / 2); }; }", 'not brought into place'),
+    ('a scroll that rests for half a second on its way', "{ const to = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = function () { const y = scrollY; to.call(this, { block: 'start' }); scrollTo(0, (y + scrollY) / 2); window.__settle.sleep(500).then(() => to.call(this, { block: 'start' })); }; }", None)
+]
+async def how_check(browser, ctx):
+    async def ask(what, change, want):
+        c = await browser.new_context(**ctx); pg = await c.new_page(); await arm(pg); await pg.goto(PAGE); await settled(pg, 'opening the page', skin=False); await pg.evaluate(NO_WINDOWS); await pg.evaluate(change)
+        links = await pg.evaluate("() => [...document.querySelectorAll('#howToc a[href^=\"#\"]')].map(a => a.getAttribute('href'))"); some = [links[len(links) // 2], links[3], links[len(links) - 6]]
+        n, wrong = await follow(pg, what, some, 2500 if want else HOW_LIMIT); await c.close()
+        if want and any(want not in wrong.get(h, '') for h in some): return f'mutation check: {what} is not caught ({wrong or "nothing found"})'
+        if not want and wrong: return f'mutation check: {what} is taken for a fault ({wrong})'
+    bad = [x for x in await asyncio.gather(*[ask(*f) for f in HOW_BROKEN]) if x]
+    part(f'How it works, the check of its links: {len(HOW_BROKEN) - 1} faults to find and a slow scroll to wait for, ' + (f'{len(bad)} problems' if bad else 'as it should'))
+    return bad
 
 async def run(browser, name, ctx):
     c = await browser.new_context(**ctx); pg = await c.new_page(); errs = []
@@ -1183,8 +1217,11 @@ async def main():
                 except NotSettled as e: errs.append(str(e))
         for name, ctx in [] if PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY or WORDS_ONLY or OFFERS_ONLY or SORTED_ONLY or MARKS_ONLY else VIEWS:
             if HOW_ONLY:
-                c = await b.new_context(**ctx); pg = await c.new_page(); await arm(pg); await pg.goto(PAGE); await settled(pg, 'opening the page', skin=False); await pg.evaluate(NO_WINDOWS); errs += await headings(pg, name); await c.close(); continue
+                c = await b.new_context(**ctx); pg = await c.new_page(); await arm(pg); await pg.goto(PAGE); await settled(pg, 'opening the page', skin=False); await pg.evaluate(NO_WINDOWS); errs += await headings(pg, name); await c.close()
+                if name == 'phone': errs += await how_check(b, ctx)
+                continue
             errs += await run(b, name, ctx)
+            if name == 'phone' and not SUMMER_ONLY: errs += await how_check(b, ctx)
             try: errs += await summer_photo(b, name, ctx)
             except NotSettled as e: errs.append(str(e))   # the problems found before it are still listed
         await b.close()
