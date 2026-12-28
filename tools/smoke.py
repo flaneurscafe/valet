@@ -955,7 +955,32 @@ OFFERS = r"""async () => {
       if (!there()) out.push(at + (k ? 'the collar\'s colours are at ' + Math.round(any.getBoundingClientRect().top) + ' px of ' + innerHeight + ', with the keyboard on ' + (document.activeElement.className || document.activeElement.tagName) : 'the piece is at ' + Math.round(p.getBoundingClientRect().top) + ' px')); else n.more = (n.more || 0) + 1;
     }
   }
-  if (!n.swap || !n.none || !n.lower || !n.sug || !n.collar || !n.step || n.more !== 2 && !out.length) out.push('nothing offered: this proves nothing');
+  // a collar in the shirt's own colour goes with the shirt (1.60), by each way to choose it; a contrast collar stays, also by way of a shirt of its colour
+  { const o = V.state.outfit, white = hex('White'), sh = () => V.state.outfit.shirt, pickShirt = async h => { $('.ov-editor .swatch[data-hex="' + h + '" i]').click(); await W(); };
+    const editor = async () => { if (!$('.ov-piece[data-k=shirt]').classList.contains('open')) { $('.ov-piece[data-k=shirt] .ov-pick').click(); await W(); } };
+    const ways = { 'the White button': async () => $('.collar-col[data-ccol="#f7f6f2"]').click(), 'any colour': async () => { const c = $('.collar-any'); c.value = sh().hex; c.dispatchEvent(new Event('change')); } };
+    for (const [w, go] of Object.entries(ways)) {
+      const at = 'follow: ' + w + ': '; o.tie.on = false; o.jacket.on = true; o.jacket.hex = hex('Cream'); o.shirt.hex = white; delete o.shirt.collarHex; V.update(); await W(); await editor(); await go(); await W();
+      if (!/shirt's own colour/.test(($('.ov-note') || {}).textContent)) out.push(at + 'it is not said that the collar is in the shirt\'s own colour');
+      const low = () => E.checkOutfit(VWARD.engineOutfit(), V.analysis).find(c => c.id === 'step' && c.score < 0.85), li = low() && $$('#tab-outfit li').find(l => l.textContent.includes(low().text.slice(0, 60))), b = li && [...li.querySelectorAll('[data-c][data-f]')].find(b => / shirt$/.test(b.textContent.trim()));
+      if (!b) { out.push(at + 'no shirt offered under the step, so this proves nothing'); continue; }
+      const t = b.textContent.trim(); b.click(); await W(); n.follow = (n.follow || 0) + 1;
+      if (sh().hex.toLowerCase() === white) out.push(at + t + ' did not change the shirt');
+      if (sh().collarHex) out.push(at + 'the collar stays ' + sh().collarHex + ' after ' + t);
+      if (low()) out.push(at + 'the step is as it was after ' + t);
+    }
+    // a contrast collar, the shirt changed to its colour and on
+    { o.shirt.hex = hex('Sky blue'); delete o.shirt.collarHex; V.update(); await W(); await editor(); await ways['the White button'](); await W(); const was = sh().collarHex; await pickShirt(white); await pickShirt(hex('Navy'));
+      if (!was || sh().collarHex !== was || sh().hex !== hex('Navy')) out.push('stays: a white collar on a sky blue shirt is ' + sh().collarHex + ' after a white and a navy shirt'); else n.stays = 1; }
+    // the form in My garments: saved, and then its colour changed
+    { const at = 'garment: ', set = async (k, h) => { const e = $('#clEdit [data-col=' + k + ']'); e.value = h; e.dispatchEvent(new Event('change')); await W(); }, find = h => [...$('#clEdit [data-col=hex]').options].find(q => q.value.toLowerCase() === h.toLowerCase()).value;
+      $('.dr-views [data-view=garments]').click(); await W(); const add = $('#clAdd') || $$('[data-gadd], #tab-outfit button').find(b => /add a garment/i.test(b.textContent)); add.click(); await W();
+      const slot = $('#clEdit [data-f=slot]'); slot.value = 'shirt'; slot.dispatchEvent(new Event('change')); await W(); await set('hex', find(white)); await set('collar', find(white)); await set('hex', find(hex('Navy')));
+      const c = $('#clEdit [data-col=collar]').value; if (c) out.push(at + 'the collar stays ' + c); 
+      await set('collar', find(white)); await set('hex', find(white)); await set('hex', find(hex('Navy'))); const d = $('#clEdit [data-col=collar]').value; if (d.toLowerCase() !== white) out.push(at + 'a white collar given to a navy shirt is ' + (d || 'gone')); n.form = 1;
+      $('#clEdit [data-ecancel]').click(); await W(); $('.dr-views [data-view=outfit]').click(); await W(); }
+  }
+  if (!n.swap || !n.none || !n.lower || !n.sug || !n.collar || !n.step || (n.more !== 2 || n.follow !== 2 || !n.stays || !n.form) && !out.length) out.push('nothing offered: this proves nothing');
   return { out, n };
 }"""
 OFFERS_BROKEN = [
@@ -966,6 +991,10 @@ OFFERS_BROKEN = [
     ('a body colour for the light-dark step, as until 1.58', 'js/dress.js', "const step = c.id === 'step'", "const step = false && c.id === 'step'", 'step'),
     ('More colours beside a collar opening at the shirt, as until 1.58', 'js/ui/dresser.js', 'openAt(c.slot, c.collar);', 'openAt(c.slot, false);', 'more'),
     ('More colours beside a collar without the keyboard', 'js/ui/dresser.js', "any).focus({ preventScroll: true });", "any);", 'more'),
+    ('White on a white shirt kept as a colour of its own, as until 1.59', 'js/ui/dresser-editor.js', "const other = G.setCollar(DR.piece(k), b.dataset.ccol);", "const other = !!b.dataset.ccol; if (other) DR.piece(k).collarHex = b.dataset.ccol; else delete DR.piece(k).collarHex;", 'follow'),
+    ('any colour, the same', 'js/ui/dresser-editor.js', "const other = G.setCollar(DR.piece(k), cany.value);", "const other = true; DR.piece(k).collarHex = cany.value;", 'follow'),
+    ('the form in My garments, the same', 'js/ui/closet.js', "G.setCollar(e.piece, hex);", "e.piece.collarHex = hex;", 'garment'),
+    ('a contrast collar dropped when the shirt takes its colour', 'js/ui/dresser-editor.js', "DR.snapshot(); DR.piece(k).hex = hex;", "DR.snapshot(); DR.piece(k).hex = hex; G.setCollar(DR.piece(k), DR.piece(k).collarHex);", 'stays'),
     ('as trousers with the colour chosen for the old ones, as until 1.53', 'js/ui/dresser.js', '? X.lowerFor(o, a, c.slot) : null', '? best : null', 'lower'),
     ('fourteen suggestions cut before the fit, as until 1.53', 'js/ui/dresser-editor.js', "E.suggest(DR.engineOutfit(), a, k, 8, function (q) { q.j = fitS.judge(q.hex, q.name); return q.j.state !== 'out'; })", "E.suggest(DR.engineOutfit(), a, k, 14).map(function (q) { return Object.assign(q, { j: fitS.judge(q.hex, q.name) }); }).filter(function (q) { return q.j.state !== 'out'; }).slice(0, 8)", 'editor'),
 ]
@@ -982,7 +1011,7 @@ async def offers(browser, ctx):
     def case(what, bad): part(f'The colours offered: {what}, ' + (f'{len(bad)} problems' if bad else 'as it should')); errs.extend(f'The colours offered, {what}: {b}' for b in bad[:12])
     lost = [w for w, f, a, b, kind in OFFERS_BROKEN if (INDEX.parent / f).read_text().count(a) != 1]
     jobs = await asyncio.gather(*[ask(view) for name, view in VIEWS], *[ask(VIEWS[0][1], (f, a, b)) for w, f, a, b, kind in ([] if lost else OFFERS_BROKEN)])
-    for (name, view), r in zip(VIEWS, jobs): case(f"{name}, {r['n']['swap']} to swap for ({r['n']['none']} none), {r['n'].get('collar', 0)} for a collar, {r['n'].get('step', 0)} for a step at the collar, {r['n'].get('more', 0)} opened, {r['n']['lower']} as trousers ({r['n']['nolower']} none), {r['n']['sug']} suggested", r['out'])
+    for (name, view), r in zip(VIEWS, jobs): case(f"{name}, {r['n']['swap']} to swap for ({r['n']['none']} none), {r['n'].get('collar', 0)} for a collar, {r['n'].get('step', 0)} for a step at the collar, {r['n'].get('more', 0)} opened, {r['n'].get('follow', 0)} collars gone with the shirt, {r['n']['lower']} as trousers ({r['n']['nolower']} none), {r['n']['sug']} suggested", r['out'])
     bad = [f'mutation check: nothing to change for {w}' for w in lost]
     for (w, f, a, b, kind), r in zip(OFFERS_BROKEN, jobs[2:]):
         if not any(x.startswith(kind + ':') for x in r['out']): bad.append(f"mutation check: {w} is not caught ({r['out'][:2]})")

@@ -13,13 +13,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Valet — dressing from theory</title>
 <meta name="description" content="Valet: a browser tool that works out which colours suit you from colour science and tailoring theory, and charts an outfit's lightness against your own colouring. Nothing leaves your browser.">
-<link rel="stylesheet" href="css/valet.css?v=1.59">
+<link rel="stylesheet" href="css/valet.css?v=1.60">
 </head>
 <body>
 <header class="masthead">
   <div class="brand">
     <h1>Valet</h1>
-    <p class="tagline">Dressing from theory, not from cases <button type="button" class="ver" id="verTag" title="What Valet is and how to use it">v1.59</button></p>
+    <p class="tagline">Dressing from theory, not from cases <button type="button" class="ver" id="verTag" title="What Valet is and how to use it">v1.60</button></p>
   </div>
   <div class="season-bar"><span class="flabel" id="seasonLabel">Season</span>
     <div class="seg" id="season" role="radiogroup" aria-labelledby="seasonLabel">
@@ -1018,6 +1018,7 @@
             <li>Until 1.57 Keep this, fix the rest could change or take off a piece that nothing was wrong with, most often the tie of a quiet outfit, because the search also weighed advice and the usual colours of a place. It also took off a tie or scarf that repeated the kept piece's colour. Since 1.57 it changes only what mends a failure or a note, and keeps such a repeat unless a rule or a note is against it. Choose the best colours works as before.</li>
             <li>Until 1.58, when only a contrast collar clashed with your skin, "Swap for" and "Try" offered another colour for the shirt, which left the collar as it was, and the clash with it. Since 1.58 they offer another collar, or nothing when no collar would do.</li>
             <li>Until 1.59, "Try" under the light-dark step did the same: the step is read from a contrast collar, and it offered another colour for the shirt, which left the step as it was. Since 1.59 it offers a collar that mends the step, or nothing when none would. "More colours" beside a clashing collar opened the shirt's colours; now it opens at the collar's.</li>
+            <li>Until 1.60 a collar chosen in the shirt's own colour was kept as a colour of its own: when the shirt then changed, the collar stayed behind and became a contrast collar. Since 1.60 it goes with the shirt. A contrast collar still keeps its colour whatever the shirt does. In an outfit saved before, the two cannot be told apart, so such a collar stays as it was until you choose "The shirt's own" for it.</li>
             <li>Up to version 1.16 half the high-contrast band was enough for the outfit's range.</li>
             <li>Up to version 1.16 dark trousers under a pale top hid a tonal top in the outfit's contrast.</li>
             <li>Until 1.29 a light-dark step under 80% of the face's bound failed, so a white shirt under a light grey knit, which the Style Guide recommends, was "One fix away" on most faces.</li>
@@ -1292,7 +1293,7 @@
         <summary>What it cannot do</summary>
         <p>A colour reading from a photo is only as good as the light it was taken in. Numbers cannot see one shoulder lower than the other, feel how a cloth hangs, or know how a house cuts its sizes, so the sizes are ranges to take into a fitting room, not a replacement for one. And it covers everyday dress, from casual to evening; the codes of black tie, white tie and morning dress are not checked. How it works, section 1, says more.</p>
       </details>
-      <p class="small muted">Version 1.59. Proportion and Fit are still being refined: their numbers are tailoring rules and survey averages, so treat them as a starting point and trust a garment that fits you.</p>
+      <p class="small muted">Version 1.60. Proportion and Fit are still being refined: their numbers are tailoring rules and survey averages, so treat them as a starting point and trust a garment that fits you.</p>
       <div class="wl-foot" id="welcomeFoot"></div>
       <div class="ov-actions">
         <button type="button" class="btn" id="welcomeStart">Set my colouring</button>
@@ -1329,51 +1330,51 @@
 </div>
 
 <div id="printCard" class="print-card" aria-hidden="true"></div>
-<script src="js/colour.js?v=1.59"></script>
-<script src="js/vision.js?v=1.59"></script>
-<script src="js/patterns.js?v=1.59"></script>
-<script src="js/measure-art.js?v=1.59"></script>
-<script src="js/data.js?v=1.59"></script>
-<script src="js/garments.js?v=1.59"></script>
-<script src="js/rules.js?v=1.59"></script>
-<script src="js/engine.js?v=1.59"></script>
-<script src="js/checks/skin.js?v=1.59"></script>
-<script src="js/checks/contrast.js?v=1.59"></script>
-<script src="js/checks/frame.js?v=1.59"></script>
-<script src="js/checks/colours.js?v=1.59"></script>
-<script src="js/checks/feet.js?v=1.59"></script>
-<script src="js/checks/square.js?v=1.59"></script>
-<script src="js/checks/accents.js?v=1.59"></script>
-<script src="js/checks/pattern.js?v=1.59"></script>
-<script src="js/checks/hat.js?v=1.59"></script>
-<script src="js/checks/whole.js?v=1.59"></script>
-<script src="js/checks/collar.js?v=1.59"></script>
-<script src="js/checks/lines.js?v=1.59"></script>
-<script src="js/checks/accessories.js?v=1.59"></script>
-<script src="js/suggest.js?v=1.59"></script>
-<script src="js/outfit.js?v=1.59"></script>
-<script src="js/dress.js?v=1.59"></script>
-<script src="js/study.js?v=1.59"></script>
-<script src="js/closet.js?v=1.59"></script>
-<script src="js/chart.js?v=1.59"></script>
-<script src="js/body.js?v=1.59"></script>
-<script src="js/proportion.js?v=1.59"></script>
-<script src="js/fit.js?v=1.59"></script>
-<script src="js/ui/why.js?v=1.59"></script>
-<script src="js/ui/photos.js?v=1.59"></script>
-<script src="js/ui/closet.js?v=1.59"></script>
-<script src="js/ui/dresser.js?v=1.59"></script>
-<script src="js/ui/dresser-saved.js?v=1.59"></script>
-<script src="js/ui/dresser-editor.js?v=1.59"></script>
-<script src="js/ui/dresser-acc.js?v=1.59"></script>
-<script src="js/ui/dresser-card.js?v=1.59"></script>
-<script src="js/ui/core.js?v=1.59"></script>
-<script src="js/ui/you.js?v=1.59"></script>
-<script src="js/ui/palette.js?v=1.59"></script>
-<script src="js/ui/chart-host.js?v=1.59"></script>
-<script src="js/ui/fit.js?v=1.59"></script>
-<script src="js/ui/shape.js?v=1.59"></script>
-<script src="js/ui/main.js?v=1.59"></script>
-<script src="js/ui/mobile.js?v=1.59"></script>
+<script src="js/colour.js?v=1.60"></script>
+<script src="js/vision.js?v=1.60"></script>
+<script src="js/patterns.js?v=1.60"></script>
+<script src="js/measure-art.js?v=1.60"></script>
+<script src="js/data.js?v=1.60"></script>
+<script src="js/garments.js?v=1.60"></script>
+<script src="js/rules.js?v=1.60"></script>
+<script src="js/engine.js?v=1.60"></script>
+<script src="js/checks/skin.js?v=1.60"></script>
+<script src="js/checks/contrast.js?v=1.60"></script>
+<script src="js/checks/frame.js?v=1.60"></script>
+<script src="js/checks/colours.js?v=1.60"></script>
+<script src="js/checks/feet.js?v=1.60"></script>
+<script src="js/checks/square.js?v=1.60"></script>
+<script src="js/checks/accents.js?v=1.60"></script>
+<script src="js/checks/pattern.js?v=1.60"></script>
+<script src="js/checks/hat.js?v=1.60"></script>
+<script src="js/checks/whole.js?v=1.60"></script>
+<script src="js/checks/collar.js?v=1.60"></script>
+<script src="js/checks/lines.js?v=1.60"></script>
+<script src="js/checks/accessories.js?v=1.60"></script>
+<script src="js/suggest.js?v=1.60"></script>
+<script src="js/outfit.js?v=1.60"></script>
+<script src="js/dress.js?v=1.60"></script>
+<script src="js/study.js?v=1.60"></script>
+<script src="js/closet.js?v=1.60"></script>
+<script src="js/chart.js?v=1.60"></script>
+<script src="js/body.js?v=1.60"></script>
+<script src="js/proportion.js?v=1.60"></script>
+<script src="js/fit.js?v=1.60"></script>
+<script src="js/ui/why.js?v=1.60"></script>
+<script src="js/ui/photos.js?v=1.60"></script>
+<script src="js/ui/closet.js?v=1.60"></script>
+<script src="js/ui/dresser.js?v=1.60"></script>
+<script src="js/ui/dresser-saved.js?v=1.60"></script>
+<script src="js/ui/dresser-editor.js?v=1.60"></script>
+<script src="js/ui/dresser-acc.js?v=1.60"></script>
+<script src="js/ui/dresser-card.js?v=1.60"></script>
+<script src="js/ui/core.js?v=1.60"></script>
+<script src="js/ui/you.js?v=1.60"></script>
+<script src="js/ui/palette.js?v=1.60"></script>
+<script src="js/ui/chart-host.js?v=1.60"></script>
+<script src="js/ui/fit.js?v=1.60"></script>
+<script src="js/ui/shape.js?v=1.60"></script>
+<script src="js/ui/main.js?v=1.60"></script>
+<script src="js/ui/mobile.js?v=1.60"></script>
 </body>
 </html>

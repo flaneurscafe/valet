@@ -66,8 +66,8 @@
     $$('.cut', ed).forEach(function (b) { b.addEventListener('click', function () { DR.snapshot(); DR.piece(k)[cut.key] = b.dataset.cut; DR.commit(cut.label + ': ' + b.textContent.toLowerCase() + '.'); }); });
     $$('.collar-opt', ed).forEach(function (b) { b.addEventListener('click', function () { DR.snapshot(); DR.piece(k).collar = b.dataset.collar; DR.commit('Collar: ' + b.textContent.toLowerCase() + '.'); }); });
     $$('.collar-band', ed).forEach(function (b) { b.addEventListener('click', function () { DR.snapshot(); DR.piece(k).collarBand = b.dataset.cband; DR.commit('Collar band: ' + b.textContent.toLowerCase() + '.'); }); });
-    $$('.collar-col', ed).forEach(function (b) { b.addEventListener('click', function () { DR.snapshot(); if (b.dataset.ccol) DR.piece(k).collarHex = b.dataset.ccol; else delete DR.piece(k).collarHex; DR.commit(b.dataset.ccol ? 'Collar: white, a contrast collar.' : 'Collar in the shirt\'s own colour.'); }); });
-    const cany = $('.collar-any', ed); if (cany) cany.addEventListener('change', function () { DR.snapshot(); DR.piece(k).collarHex = cany.value; DR.commit('Collar colour: ' + DR.api.nameOf(cany.value) + '.'); });
+    $$('.collar-col', ed).forEach(function (b) { b.addEventListener('click', function () { DR.snapshot(); const other = G.setCollar(DR.piece(k), b.dataset.ccol); DR.commit(other ? 'Collar: white, a contrast collar.' : 'Collar in the shirt\'s own colour.'); }); });
+    const cany = $('.collar-any', ed); if (cany) cany.addEventListener('change', function () { DR.snapshot(); const other = G.setCollar(DR.piece(k), cany.value); DR.commit(other ? 'Collar colour: ' + DR.api.nameOf(cany.value) + '.' : 'Collar in the shirt\'s own colour.'); });
     $('.ov-keep', ed).addEventListener('click', function () { DR.keepAndFix(k); });
     window.VCLOSETUI.wireEditor(ed, k);
     const body = $('.ed-body', ed);

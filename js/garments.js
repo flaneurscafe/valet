@@ -314,6 +314,13 @@
     if (!k || !k.collars || typeof h !== 'string' || !/^#[0-9a-f]{6}$/i.test(h)) return null;
     return h.toLowerCase() === String(piece.hex).toLowerCase() ? null : h;
   }
+  /* Giving a shirt's collar a colour (1.60). The shirt's own is stored as no colour, so the collar goes with the shirt when
+     that changes; until 1.60 one chosen in the shirt's own colour stayed behind and became a contrast collar. Asked only
+     when the collar is set: a contrast collar keeps its colour, also while the shirt happens to be the same. Whether it is one. */
+  function setCollar(piece, hex) {
+    if (hex && hex.toLowerCase() !== String(piece.hex).toLowerCase()) { piece.collarHex = hex; return true; }
+    delete piece.collarHex; return false;
+  }
   /* Brimmed hats: brim widths (cm at the side) and band colours offered first. */
   const BRIMS = [{ id: 'narrow', name: 'Narrow', cm: 'under 5 cm' }, { id: 'medium', name: 'Medium', cm: '5 to 6.5 cm' }, { id: 'wide', name: 'Wide', cm: 'over 6.5 cm' }];
   const BANDS = ['#161616', '#1d2a44', '#3d4045', '#5e1f2c', '#4a3326', '#8e9196', '#f7f6f2'];
@@ -417,6 +424,6 @@
   function inSeason(cl, s) { return !cl || !offSeason(s) || cl.season !== offSeason(s); }
 
   window.VGARM = { SEASONS4: SEASONS4, normSeason: normSeason, offSeason: offSeason, inSeason: inSeason, FRAMES: FRAMES, FRAME_COLOURS: FRAME_COLOURS, STRAPS: STRAPS, BUTTONS: BUTTONS, CLOTH_PATS: CLOTH_PATS, patOK: patOK, BRIMS: BRIMS, BANDS: BANDS, CLOTHS: CLOTHS, cloth: cloth, formality: formality, OCCASIONS: OCCASIONS, POSITIONS: POSITIONS, SLOTS: SLOTS, FACE: FACE, NEAR: NEAR, METALS: METALS, STONES: STONES, ACCESSORIES: ACCESSORIES, metalBy: metalBy, stoneBy: stoneBy, accBy: accBy, byKey: byKey, kind: kind, neckwearAllowed: neckwearAllowed, scaleOver: scaleOver,
-    COLLARS: COLLARS, COLLAR_BANDS: COLLAR_BANDS, collarBy: collarBy, collarOf: collarOf, contrastCollar: contrastCollar,
+    COLLARS: COLLARS, COLLAR_BANDS: COLLAR_BANDS, collarBy: collarBy, collarOf: collarOf, contrastCollar: contrastCollar, setCollar: setCollar,
     PIECE_FIELDS: PIECE_FIELDS, PIECE_KEYS: PIECE_KEYS, KNITS: KNITS, knitBy: knitBy, BROGUES: BROGUES };
 })();

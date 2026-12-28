@@ -927,7 +927,7 @@ Choose the best colours is not changed, and no check, score or verdict is.
 
 **The register** gains one entry, the verdict's note line read again in `js/dress.js`: 204 bare numbers.
 
-**Seen, not changed:** a collar chosen in the shirt's own colour is stored as a colour of its own. When the shirt then changes, it stays behind and becomes a contrast collar: on a white shirt with the collar set to White, under a stone jacket, "Try Sky blue shirt" leaves the step as it was (0.65), where a plain collar goes with the shirt (1).
+**Seen, not changed:** a collar chosen in the shirt's own colour is stored as a colour of its own. When the shirt then changes, it stays behind and becomes a contrast collar: on a white shirt with the collar set to White, under a stone jacket, "Try Sky blue shirt" leaves the step as it was (0.65), where a plain collar goes with the shirt (1). (Changed in 1.60, below.)
 
 ## The browser tools wait for the background skin check as long as it moves on (2026-12-28, after 1.59)
 
@@ -936,3 +936,15 @@ Choose the best colours is not changed, and no check, score or verdict is.
 **The change** (`tools/settle.py`; the page and its worker are as they were). The page hears nothing from the check until it is done, so the tools' own server adds a counter to `js/skinworker.js` as it sends it: how many colours have been read, told at most five times a second on a channel of that worker's own. The limit is now 120 s without progress. Three things count as stuck, and the message says which: the check has not begun, it stopped after so many colours, or it goes on without an end. The last is a cap on the work, not on the time: 200 million colours, where a photo needs 7 to 24 million (the demo, and the darkest and the middle one of the grid's photos). Waits for the end of the check alone, 180 s in three places of `tools/smoke.py`, go the same way.
 
 **The check of the wait** (`tools/smoke.py --settle`, and in the whole run: 69 parts). With 8 s for 120: a check that never begins, one that stops half way and one without an end must each be reported for what it is, and a slow one, longer in all than the limit, must be waited for and give its result. **Mutation checks:** progress left out of the limit: the slow check is given up. The cap left out: the check without an end is waited for. The counter left out: three of the four fail. Progress claimed all the time: two stuck checks are waited for.
+
+## 1.60: a collar in the shirt's own colour goes with the shirt (2026-12-28)
+
+**The fault** (N9). A collar given the shirt's own colour, White on a white shirt say, was stored as a colour of its own. When the shirt then changed, the collar stayed behind as a contrast collar, so "Try … shirt" under the light-dark step left the step as it was.
+
+**The change.** `setCollar` in `js/garments.js` stores the shirt's own colour as no colour, which is what "The shirt's own" always did. The three places that give a collar a colour use it: White and the colour picker in the shirt's editor, and the form in My garments. The Dresser then says "Collar in the shirt's own colour." It asks only when the collar is set. A contrast collar keeps its colour, also when the shirt is changed to that colour, or stored then, and changed again. No check, score or verdict changes.
+
+**Not changed:** an outfit saved before 1.60 with a collar equal to its shirt. Nothing in it tells a collar set to the shirt's colour from a shirt changed to the collar's, so it stays as stored until "The shirt's own", or the colour itself, is chosen again.
+
+**Tests.** `tests/outfit.js`: each library colour as the shirt, with its own colour for the collar, in both spellings, and with another; then the shirt changed, by way of the collar's colour too, and stored in between. 1.59's setting leaves every such collar behind, and one that drops a contrast collar when the shirt meets its colour loses every one; both are caught. `tools/smoke.py --offers`, on both windows, with real clicks: White and any colour on a white shirt, then "Try … shirt" under the step, which must mend it; a white collar on a sky blue shirt, changed to white and then to navy; the form in My garments, both ways. Four faults put back are each caught.
+
+**The record.** `tests/flows.json` is made again, for one step on each window. The walk clicks White for the collar of the demo's white shirt, which is the fault itself: recorded as "a contrast collar", with `collarHex` in the outfit, it is now "Collar in the shirt's own colour." The text of the step is, word for word, the one recorded for the next step, "The shirt's own", which now changes nothing. The other 166 of the 170 steps are the same. So the walk has no true contrast collar in it any more, and did not have one before; `tools/smoke.py --offers` has.

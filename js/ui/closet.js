@@ -233,7 +233,7 @@
       else if (id === 'hex2') e.piece.pat = Object.assign({}, e.piece.pat, { hex2: hex });
       else if (id === 'spec') e.piece.hex2 = hex;
       else if (id === 'band') { if (hex) e.piece.band = hex; else delete e.piece.band; }
-      else if (id === 'collar') { if (hex) e.piece.collarHex = hex; else delete e.piece.collarHex; }
+      else if (id === 'collar') G.setCollar(e.piece, hex);
       paintEdit();
     };
     $$('[data-col]', f).forEach(function (el) { el.addEventListener('change', function () { setCol(el.dataset.col, el.value); }); });

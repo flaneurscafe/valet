@@ -11,6 +11,21 @@ let n = 0, failed = 0;
 function check(name, ok, info) { n++; if (!ok) { failed++; console.log('FAIL ' + name + (info !== undefined ? '  ' + JSON.stringify(info) : '')); } }
 const nameOf = h => (D.colours.find(c => c.hex.toLowerCase() === h.toLowerCase()) || { name: h.toUpperCase() }).name;
 
+/* ---------- a collar's colour (1.60): the shirt's own goes with the shirt, another stays ---------- */
+{
+  const lib = D.colours.map(c => c.hex), miss = set => { let own = 0, other = 0, stored = 0;   // every library colour as the shirt, its collar given, the shirt then changed
+    lib.forEach((h, i) => { const next = lib[(i + 7) % lib.length], c = lib[(i + 31) % lib.length], sh = hex => ({ kind: 'shirt', hex: hex, collar: 'spread' });
+      [h, h.toUpperCase()].forEach(same => { const x = sh(h), was = set(x, same); x.hex = next; if (was || G.contrastCollar('shirt', x)) own++; });
+      const y = sh(h), is = set(y, c); y.hex = c; y.hex = next; if (!is || G.contrastCollar('shirt', y) !== c) other++;   // by way of a shirt of the collar's own colour
+      const z = sh(h); set(z, c); z.hex = c; const kept = O.normOutfit(JSON.parse(JSON.stringify({ shirt: z }))).shirt; kept.hex = next; if (G.contrastCollar('shirt', kept) !== c) stored++; });   // and stored while it is
+    return [own, other, stored]; };
+  check('a collar in the shirt\'s own colour goes with it, a contrast collar stays (' + lib.length + ' shirts)', miss(G.setCollar).join() === '0,0,0', miss(G.setCollar));
+  const old = (x, hex) => { if (hex) x.collarHex = hex; else delete x.collarHex; return !!x.collarHex; };   // as until 1.59
+  check('mutation check: the setting of 1.59 leaves every such collar behind', miss(old)[0] === 2 * lib.length, miss(old));
+  const eager = (x, hex) => { let v = x.hex; const own = G.setCollar(x, hex); Object.defineProperty(x, 'hex', { enumerable: true, get: () => v, set: h => { v = h; if (x.collarHex === h) delete x.collarHex; } }); return own; };
+  check('mutation check: a contrast collar dropped when the shirt meets its colour is caught', miss(eager)[1] === lib.length && miss(eager)[2] === lib.length, miss(eager));
+}
+
 /* ---------- normOutfit: whatever a file holds, the result is safe to draw and to check ---------- */
 const d = O.normOutfit(null);
 check('an empty outfit becomes the default', G.SLOTS.every(k => d[k] && O.isHex(d[k].hex)) && d.occasion === 'smart');
