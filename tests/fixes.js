@@ -5,7 +5,9 @@
    (Choose the best colours; Keep this, fix the rest). For 60 seeded outfits in winter, summer and autumn, every check must
    offer the same fix buttons as the page (label, colour, disabled), and pressing each must change the
    same pieces in the same way and show the same note. A difference means the page and the module
-   disagree: if the change was meant, record the page again with python tools/fixes.py --update. */
+   disagree: if the change was meant, record the page again with python tools/fixes.py --update.
+   Every difference is counted. Checks and fixes are paired by their labels, in order, then by their place, and what has no
+   partner is one difference; the rest are compared all the same (until 1.56 the first missing one hid the others). */
 'use strict';
 const list = require('./list');
 const fs = require('fs'), path = require('path');
@@ -19,10 +21,21 @@ const nameOf = h => { const c = D.colours.find(x => x.hex.toLowerCase() === Stri
 const rgb = h => { const n = parseInt(h.slice(1), 16); return 'rgb(' + (n >> 16) + ', ' + ((n >> 8) & 255) + ', ' + (n & 255) + ')'; };
 const clone = x => JSON.parse(JSON.stringify(x));
 
-let cases = 0, fixes = 0, applied = 0; const diffs = [];
+/* Two lists paired: first the longest run of equal keys in the same order, then what is left by the same place.
+   Returns [mine or null, the page's or null], in order. */
+function pair(a, b, key, place) {
+  const n = a.length, m = b.length, len = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) len[i][j] = key(a[i]) === key(b[j]) ? len[i + 1][j + 1] + 1 : Math.max(len[i + 1][j], len[i][j + 1]);
+  const ofA = new Array(n).fill(-1), used = new Array(m).fill(false);
+  for (let i = 0, j = 0; i < n && j < m;) { if (key(a[i]) === key(b[j])) { ofA[i] = j; used[j] = true; i++; j++; } else if (len[i + 1][j] >= len[i][j + 1]) i++; else j++; }
+  a.forEach((x, i) => { if (ofA[i] >= 0) return; const j = b.findIndex((y, q) => !used[q] && place(y, q) === place(x, i)); if (j >= 0) { ofA[i] = j; used[j] = true; } });
+  return a.map((x, i) => [x, ofA[i] >= 0 ? b[ofA[i]] : null]).concat(b.filter((y, j) => !used[j]).map(y => [null, y]));
+}
+const labels = r => r.fixes.map(f => f.label).join(' · ');
 const analyses = {};
-rec.cases.forEach(cs => {
-  cases++;
+/** One case replayed: its differences from the page go to `diffs`. */
+function replay(cs, diffs, n) {
+  n.cases++;
   const state = Object.assign(clone(rec.state), { season: cs.season });
   // a photo's range judged whole, as the page has it once its background check is done (tools/fixes.py waits for it)
   if (!analyses[cs.season]) E.exactSkin.settle(E.seasonProfile(state));
@@ -31,19 +44,22 @@ rec.cases.forEach(cs => {
   const checks = E.checkOutfit(O.engineOutfit(o, state, nameOf), a);
   const rows = checks.map((c, ci) => ({ ci, fixes: X.fixesFor(c, { o, a, nameOf, profile: state }) })).filter(r => r.fixes.length);
   const where = 'outfit ' + cs.i + ' ' + cs.season;
-  if (rows.map(r => r.ci).join() !== cs.rows.map(r => r.ci).join()) { diffs.push(where + ': fixes under checks ' + rows.map(r => r.ci) + ', the page ' + cs.rows.map(r => r.ci)); return; }
-  rows.forEach((r, ri) => {
-    const pr = cs.rows[ri];
-    if (r.fixes.length !== pr.fixes.length) { diffs.push(where + ' check ' + r.ci + ': ' + r.fixes.map(f => f.label) + ' | page: ' + pr.fixes.map(f => f.label)); return; }
-    r.fixes.forEach((f, j) => {
-      fixes++;
-      const pf = pr.fixes[j], tag = where + ' check ' + r.ci + ' fix ' + j + ' ';
+  pair(rows, cs.rows, labels, r => r.ci).forEach(([r, pr]) => {
+    if (!r) { diffs.push(where + ' check ' + pr.ci + ': the page has fixes here, the module none: ' + labels(pr)); return; }
+    if (!pr) { diffs.push(where + ' check ' + r.ci + ': the module has fixes here, the page none: ' + labels(r)); return; }
+    if (r.ci !== pr.ci) diffs.push(where + ' check ' + r.ci + ': is check ' + pr.ci + ' on the page');
+    pair(r.fixes, pr.fixes, f => f.label, (f, j) => j).forEach(([f, pf]) => {
+      const j = f ? r.fixes.indexOf(f) : pr.fixes.indexOf(pf), tag = where + ' check ' + r.ci + ' fix ' + j + ' ';
+      if (!f) { diffs.push(tag + 'only on the page: "' + pf.label + '"'); return; }
+      if (!pf) { diffs.push(tag + 'not on the page: "' + f.label + '"'); return; }
+      if (pr.fixes.indexOf(pf) !== j) diffs.push(tag + 'is fix ' + pr.fixes.indexOf(pf) + ' on the page');
+      n.fixes++;
       if (f.label !== pf.label) diffs.push(tag + 'label "' + f.label + '" | page "' + pf.label + '"');
       if ((f.hex ? rgb(f.hex) : null) !== (pf.hex || null)) diffs.push(tag + 'colour ' + f.hex + ' | page ' + pf.hex);
       if (!!f.disabled !== !!pf.disabled) diffs.push(tag + 'disabled ' + !!f.disabled + ' | page ' + !!pf.disabled);
       if (f.disabled || pf.disabled) return;
       // pressing it: a fresh copy, the fix, then what the page's commit does (a pattern the cloth cannot carry becomes plain)
-      applied++;
+      n.applied++;
       const o2 = O.normOutfit(clone(src)), before = clone(o2);
       const note = [f.apply(o2), O.fitPatterns(o2)].filter(Boolean).join(' '), now = clone(o2), changed = {};
       Object.keys(Object.assign({}, now, before)).forEach(k => { if (JSON.stringify(now[k]) !== JSON.stringify(before[k])) changed[k] = now[k] === undefined ? null : now[k]; });
@@ -51,7 +67,17 @@ rec.cases.forEach(cs => {
       if (JSON.stringify(changed) !== JSON.stringify(pf.changed)) diffs.push(tag + 'changed ' + list.cut(JSON.stringify(changed), 160) + ' | page ' + list.cut(JSON.stringify(pf.changed), 160));
     });
   });
-});
+}
+const diffs = [], n = { cases: 0, fixes: 0, applied: 0 }; rec.cases.forEach(cs => replay(cs, diffs, n));
+const { cases, fixes, applied } = n;
+/* Faults planted in a copy of one case, together: a check's fixes gone, a fix gone from another check, and the note of
+   every other fix changed. Each must be one difference, neither more nor fewer. */
+{
+  const cs = clone(rec.cases.slice().sort((x, y) => y.rows.length - x.rows.length || y.rows.reduce((s, r) => s + r.fixes.length, 0) - x.rows.reduce((s, r) => s + r.fixes.length, 0))[0]), two = cs.rows.findIndex((r, i) => i > 0 && r.fixes.length > 1);
+  cs.rows[two].fixes.pop(); cs.rows.shift(); let want = 2; cs.rows.forEach(r => r.fixes.forEach(f => { if (!f.disabled) { f.note += '!'; want++; } }));
+  const got = []; replay(cs, got, { cases: 0, fixes: 0, applied: 0 });
+  if (two < 1 || want < 8 || got.length !== want) diffs.push('mutation check: ' + want + ' faults planted in one outfit, ' + got.length + ' differences found');
+}
 // the two buttons that change several pieces at once
 let presses = 0;
 const pressCheck = (where, act, pw) => {

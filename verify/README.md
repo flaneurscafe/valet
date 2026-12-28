@@ -343,6 +343,7 @@ These are the same figures that were measured against 1.43 before the split. 1.4
   - Of the changed rows, 24, 26 and 32 are tier 1 or 2 at the neck as read, where the face check never asks.
   - All the others (948, 984 and 1,046) were already notes for closeness to the skin, and 6 in autumn for heaviness.
   - No failure becomes a note, so no score and no verdict moves. On the demo, the same holds for 5, 5 and 4 rows.
+    (Found later: with marked redness in summer it does. See "Outfits that can be worn", at the end.)
 - **On the Palette tab nothing shows it.**
   - The colour lists and their marks use the tier as read and the worst tier ("depends on your exact skin").
   - The study's Accent place runs the face check, but in the study that check gives the same sentence, the same score (0.6) and the same "Works" for the three examples on both trees.
@@ -819,3 +820,31 @@ Until 1.52 the Skin, Hair and Eyes boxes on the You tab started from the photo's
 **The sentence.** How it works said of a colour that works here that "it keeps every rule as well as any colour could". It does for failures and for marks (scores under 0.7), not for small notes (0.7 to 0.85): 22% of those colours bring one that another would not (AUDIT-2, item 5). The page now says so. The groups are unchanged.
 
 **Tests:** `tools/smoke.py --marks` records and clears each test with its own control on the page and compares every row with the engine; the code of 1.55 and a key without the reading are each caught by every test. `tests/byreason.js` checks both halves of the sentence on the lists themselves; the old sentence, and a colour that bends a rule put under Works here, are caught.
+
+## Outfits that can be worn, and the releases 1.44 to 1.56 compared on them (2026-12-27)
+
+**The tests** (AUDIT-2, item 10). Three faults, repaired without touching a rule:
+- 686 of the 800 outfits of `tests/regression.json` are not possible as set, so nothing else can be their verdict. `tests/worn.json` adds 800 later draws of the same generator that can be worn: 532 "Start again", 182 "One fix away", 86 "Works".
+- The summer colouring was judged with winter's skin. It now goes through `seasonProfile`, as on the page. The record of the old 800 differs in 128 of the 267 outfits on that colouring, 16 of them in the verdict or its counts, and in none of the 533 on the other two.
+- `tests/fixes.js` left an outfit at its first missing check and a check at its first missing fix. It now pairs what is left and counts every difference. The record passes: 180 cases, 1,467 fixes, no difference.
+
+Mutation checks: nine faults planted in the two records; the winter skin put back in summer; and in the fixes replay 16 faults planted in one outfit, which must be 16 differences (the two early returns put back give 1 and 15).
+
+**The comparison.** The same 1,600 outfits, judged by the code of each release on 17 faces: the demo in winter, summer and autumn, the demo in summer with marked redness, a deep skin, twelve of the grid's word skins. The owner's profile, in three seasons, was read at run time on 1.44, 1.45, 1.46, 1.52, 1.53 and 1.56.
+
+| step | the old 800 | the 800 that can be worn |
+|---|---|---|
+| 1.44 → 1.45 | demo, summer and autumn: the face score of 40 (1 → 0.9), no verdict | 49 in summer, 46 in autumn, no verdict |
+| the same, marked redness | the counts of 4 change, no title | the counts of 2, no title |
+| 1.45 → 1.46 | demo in summer: 4 titles, the counts of 84 more | 8 titles, the counts of 91 more |
+| the same, marked redness | 4 titles, 68 more | 6 titles, 70 more |
+| 1.46 → 1.52, six steps | nothing, words included | nothing |
+| 1.52 → 1.53 | words only | words only |
+| 1.53 → 1.56 | nothing, words included | nothing |
+
+On the owner's profile no verdict, count or score changes in any step, on either set; 1.53 changes words.
+
+**The earlier claims that no verdict changes.** All hold as they were measured, and on the outfits that can be worn too, but for one that was put more generally than it was measured:
+- **1.45, "no failure becomes a note, so no score and no verdict moves"** (above, best tier at the neck). It was measured on the grid, the demo and the owner's profile, none of which has marked redness. With marked redness in summer, a tie, scarf or cravat too close to the skin failed on 1.44 and is a note since 1.45 (0.3 → 0.6), because another skin in the photo's range would carry it: 4 of the old outfits, 2 of the new. No title changes. It is what 1.45 meant to do, a clash that hangs on the exact skin being a note, so nothing is wrong in the result, only in the sentence. The old test could not see it: its marked redness in summer had winter's skin.
+- **1.46, 4 verdicts of 88 outfits:** right for the old 800. On outfits that can be worn it is 8 titles of 99.
+- **How it works, section 3, "across the 800 recorded outfits it changes no verdict"** (the eyes' lean left out): holds on both sets, counts included.
