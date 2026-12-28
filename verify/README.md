@@ -928,3 +928,11 @@ Choose the best colours is not changed, and no check, score or verdict is.
 **The register** gains one entry, the verdict's note line read again in `js/dress.js`: 204 bare numbers.
 
 **Seen, not changed:** a collar chosen in the shirt's own colour is stored as a colour of its own. When the shirt then changes, it stays behind and becomes a contrast collar: on a white shirt with the collar set to White, under a stone jacket, "Try Sky blue shirt" leaves the step as it was (0.65), where a plain collar goes with the shirt (1).
+
+## The browser tools wait for the background skin check as long as it moves on (2026-12-28, after 1.59)
+
+**The fault** (N8). The tools gave the page 120 s to finish, whatever it was doing. A photo's skin check takes 11 to 37 s on a free machine and several times that on a full one. On 28 December the release run of 1.56 failed on it, with nothing wrong in the page; repeated on a free machine it passed.
+
+**The change** (`tools/settle.py`; the page and its worker are as they were). The page hears nothing from the check until it is done, so the tools' own server adds a counter to `js/skinworker.js` as it sends it: how many colours have been read, told at most five times a second on a channel of that worker's own. The limit is now 120 s without progress. Three things count as stuck, and the message says which: the check has not begun, it stopped after so many colours, or it goes on without an end. The last is a cap on the work, not on the time: 200 million colours, where a photo needs 7 to 24 million (the demo, and the darkest and the middle one of the grid's photos). Waits for the end of the check alone, 180 s in three places of `tools/smoke.py`, go the same way.
+
+**The check of the wait** (`tools/smoke.py --settle`, and in the whole run: 69 parts). With 8 s for 120: a check that never begins, one that stops half way and one without an end must each be reported for what it is, and a slow one, longer in all than the limit, must be waited for and give its result. **Mutation checks:** progress left out of the limit: the slow check is given up. The cap left out: the check without an end is waited for. The counter left out: three of the four fail. Progress claimed all the time: two stuck checks are waited for.

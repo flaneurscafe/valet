@@ -26,6 +26,7 @@ Run from the project folder:          python tools/smoke.py
                                       python tools/smoke.py --sorted   (only the colour list by reason; --page too)
                                       python tools/smoke.py --marks    (only the pieces' marks after a daylight test; --page too)
                                       python tools/smoke.py --how      (only the links to the sections of How it works; --page too)
+                                      python tools/smoke.py --settle   (only the wait for the background skin check; --page too)
                                       python tools/smoke.py --erase --firefox   (the same in Firefox; python -m playwright install firefox)
 Exit code 1 if there was an error, or the page never finished (tools/settle.py).
 The mutation check of the Summer skin control (1.47): on 1.46's page it must fail, for its disabled "My own"
@@ -37,14 +38,15 @@ The mutation checks of the slices (1.50): --slices on 1.49's page must fail; the
 The mutation checks of 1.52: --boxes, --erase and --how on 1.51's page must fail; --boxes also puts seven faults back itself.
 The mutation checks of 1.53: --words puts thirteen faults back itself.
 """
-import asyncio, json, pathlib, struct, sys, zlib
+import asyncio, json, pathlib, struct, sys, time, zlib
 from playwright.async_api import async_playwright
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from settle import arm, settled, serve, NotSettled, run as run_tool
+from settle import arm, settled, skin_over, serve, NotSettled, run as run_tool
 
 INDEX = pathlib.Path(sys.argv[sys.argv.index('--page') + 1]).resolve() if '--page' in sys.argv else pathlib.Path(__file__).resolve().parent.parent / 'index.html'
 PAGE = INDEX.as_uri()
+SETTLE_ONLY = '--settle' in sys.argv
 SUMMER_ONLY = '--summer' in sys.argv
 PAIRS_ONLY = '--pairs' in sys.argv
 ERASE_ONLY = '--erase' in sys.argv
@@ -341,7 +343,7 @@ async def erasing(browser, ctx):
     case('what a file lacks is kept and named', bad)
     # erased while the check runs, and its answer comes all the same
     pg = await window({k: v for k, v in FULL.items() if k != 'valet.exactSkin'}, LATE); going = await pg.evaluate("() => !!window.VAPP.skinChecking"); await twice(pg, '#clearBtn')
-    stopped = await pg.evaluate("() => window.__late.stopped"); await pg.wait_for_function("() => window.__late.answers > 0", timeout=180000); await settled(pg, 'the late answer'); s = await store(pg)
+    stopped = await pg.evaluate("() => window.__late.stopped"); await skin_over(pg, 'the late answer', "() => window.__late.answers > 0"); await settled(pg, 'the late answer'); s = await store(pg)
     case('erased while the skin is checked', left(s) + ([] if going else ['no check was running, so this proves nothing']) + ([] if stopped else ['the check was not stopped']) + (['a result was saved'] if 'valet.exactSkin' in s else []))
     # the photo on the page
     PIXELS = "() => ['photoCanvas', 'loupe'].map(i => { const c = document.getElementById(i); return c.width && c.height ? [...c.getContext('2d').getImageData(0, 0, c.width, c.height).data].some(x => x) : false; }).concat(document.querySelector('#photoInput').files.length > 0, !document.querySelector('#canvasWrap').hidden)"
@@ -500,7 +502,7 @@ async def slicing(browser, ctx):
     case('changed on another tab', bad)
     # the background skin check ends: the lists stay, under the Palette's line, and change once
     pg = await window(first=ANSWER); await pg.evaluate("document.querySelector('#welcomeDemo').click()"); was = await opened(pg, skin=False); await hold(pg); going = await pg.evaluate("() => !!window.VAPP.skinChecking"); bad = []
-    await pg.wait_for_function("() => !window.VAPP.skinChecking", timeout=180000); seen = await rest(pg, 'the check\'s answer'); f = await fresh(pg, 'after the check'); ran = await pg.evaluate("window.__gate.ran")
+    await skin_over(pg, 'the end of the check'); seen = await rest(pg, 'the check\'s answer'); f = await fresh(pg, 'after the check'); ran = await pg.evaluate("window.__gate.ran")
     if not going or ran < 4 or not any(s['busy'] for s in seen): bad.append(f'the check was over before ({not going}) or the work was not seen ({ran} slices), so this proves nothing')
     if was['says'] != 'checking': bad.append('nothing says that the check is running')
     if was['lists'] == seen[-1]['lists']: bad.append('the answer changes nothing, so this proves nothing')
@@ -509,7 +511,7 @@ async def slicing(browser, ctx):
     if not same(seen[-1], f) or seen[-1]['says']: bad.append('it does not end as a fresh load does')
     if seen[-1]['heard'] != 'What goes together is worked out again for your exact skin.': bad.append(f"a screen reader hears {seen[-1]['heard']!r}")
     # and with a tap in between: the new colour is marked at once, the Palette's line stays until the combinations are new too
-    pg = await window(first=ANSWER); await pg.evaluate("document.querySelector('#welcomeDemo').click()"); was = await opened(pg, skin=False); await hold(pg); await pg.wait_for_function("() => !window.VAPP.skinChecking", timeout=180000); await step(pg, 3)
+    pg = await window(first=ANSWER); await pg.evaluate("document.querySelector('#welcomeDemo').click()"); was = await opened(pg, skin=False); await hold(pg); await skin_over(pg, 'the end of the check, held'); await step(pg, 3)
     h = [x for x in await pg.evaluate(FACES) if x != was['on'] and x != GREY][-1]; await pg.evaluate(FACE, h); a = await now(pg); seen = await rest(pg, 'a tap after the check')
     if a['on'] != h or any(s['says'] != 'checking' for s in [a] + seen if s['busy']) or seen[-1]['says'] or seen[-1]['on'] != h or seen[-1]['trios'] != f['trios']: bad.append('a colour tapped before the new lists are ready: it is not marked at once, or the end is wrong')
     case('the skin check ends', bad)
@@ -1236,17 +1238,44 @@ async def run(browser, name, ctx):
     await c.close()
     return errs
 
+# The wait itself (tools/settle.py): a skin check that is slow is waited for however long it takes, one that is stuck ends the
+# wait with a message that says how. Each fault is code added to the worker; the wait gives up after LIMIT s without
+# progress, instead of 120. The slow one is made to take longer than that in all, so a fixed limit would fail on it.
+LIMIT = 8
+SETTLE = [
+    ('a slow check', "const one = VC.hexToLab, t0 = Date.now(); let u = 0; VC.hexToLab = h => { if (!(++u % 200000) && Date.now() - t0 < 20000) { const t = Date.now(); while (Date.now() - t < 300) ; } return one(h); };", None),
+    ('a check that never begins', "self.onmessage = () => {};", 'stuck: it has not begun'),
+    ('a check that stops half way', "const one = VC.hexToLab; let u = 0; VC.hexToLab = h => { if (++u > 2000000) for (;;) ; return one(h); };", 'colours read. Nothing was read'),
+    ('a check without an end', "self.onmessage = () => { for (;;) VC.hexToLab('#808080'); };", 'it goes on without an end'),
+]
+async def settle_check(browser, ctx):
+    async def ask(what, fault, want):
+        c = await browser.new_context(**ctx); pg = await c.new_page(); await arm(pg)
+        if want and 'end' in want: await pg.add_init_script("window.__settle.work = 3000000")   # its own cap, or it would take minutes to reach
+        await pg.goto(serve(INDEX.parent, fault)); await settled(pg, 'opening the page', skin=False); await pg.evaluate("document.querySelector('#welcomeDemo').click()")
+        t = time.monotonic(); said = ''
+        try: await asyncio.wait_for(settled(pg, what, timeout=LIMIT), 9 * LIMIT)   # a wait that never gives up is a fault too
+        except NotSettled as e: said = str(e)
+        except asyncio.TimeoutError: said = f'still waiting after {9 * LIMIT} s'
+        t = time.monotonic() - t; got = await pg.evaluate("() => !!window.VENGINE.exactSkin.get(window.VAPP.analysis.skinKey)"); await c.close()
+        if want: return None if want in said else f'{what} is not caught ({said or "nothing said"})'
+        if said or not got: return f'{what} is not waited for ({said or "no result"})'
+        if t < 1.5 * LIMIT: return f'{what} was over in {t:.0f} s, so this proves nothing'
+    bad = [x for x in await asyncio.gather(*[ask(*f) for f in SETTLE]) if x]
+    part('The wait for the skin check: 3 that are stuck, and a slow one to wait for, ' + (f'{len(bad)} problems' if bad else 'as it should'))
+    return ['The wait for the skin check: ' + b for b in bad]
+
 VIEWS = [('wide', {'viewport': {'width': 1280, 'height': 900}}), ('phone', {'viewport': {'width': 390, 'height': 844}, 'has_touch': True, 'is_mobile': True})]
 async def main():
     errs = []
     async with async_playwright() as p:
         b = await (p.firefox if FIREFOX else p.chromium).launch()
         if not SUMMER_ONLY:   # on one window only: nothing in the first two depends on the width
-            for only, c, view in [(PAIRS_ONLY, pair_face, 0), (ERASE_ONLY, erasing, 0), (SLICES_ONLY, slicing, 1), (CARD_ONLY, card, 0), (BOXES_ONLY, boxes, 0), (WORDS_ONLY, words, 0), (OFFERS_ONLY, offers, 0), (SORTED_ONLY, by_reason, 0), (MARKS_ONLY, marks, 0)]:
-                if not only and (PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY or WORDS_ONLY or OFFERS_ONLY or SORTED_ONLY or MARKS_ONLY or HOW_ONLY): continue
+            for only, c, view in [(PAIRS_ONLY, pair_face, 0), (ERASE_ONLY, erasing, 0), (SLICES_ONLY, slicing, 1), (CARD_ONLY, card, 0), (BOXES_ONLY, boxes, 0), (WORDS_ONLY, words, 0), (OFFERS_ONLY, offers, 0), (SORTED_ONLY, by_reason, 0), (MARKS_ONLY, marks, 0), (SETTLE_ONLY, settle_check, 0)]:
+                if not only and (PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY or WORDS_ONLY or OFFERS_ONLY or SORTED_ONLY or MARKS_ONLY or HOW_ONLY or SETTLE_ONLY): continue
                 try: errs += await c(b, VIEWS[view][1])
                 except NotSettled as e: errs.append(str(e))
-        for name, ctx in [] if PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY or WORDS_ONLY or OFFERS_ONLY or SORTED_ONLY or MARKS_ONLY else VIEWS:
+        for name, ctx in [] if PAIRS_ONLY or ERASE_ONLY or SLICES_ONLY or CARD_ONLY or BOXES_ONLY or WORDS_ONLY or OFFERS_ONLY or SORTED_ONLY or MARKS_ONLY or SETTLE_ONLY else VIEWS:
             if HOW_ONLY:
                 c = await b.new_context(**ctx); pg = await c.new_page(); await arm(pg); await pg.goto(PAGE); await settled(pg, 'opening the page', skin=False); await pg.evaluate(NO_WINDOWS); errs += await headings(pg, name); await c.close()
                 if name == 'phone': errs += await how_check(b, ctx)
